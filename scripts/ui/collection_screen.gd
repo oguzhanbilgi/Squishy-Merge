@@ -8,16 +8,19 @@ extends CanvasLayer
 ##            "KOLEKSİYON" kurdelesi · Hamur pill'i + nane "+" (→ Mağaza:
 ##            kilitli parçaların satın alma yeri).
 ##   BAŞLIK   (sabit, satırın altında) albüm plakası: KOLEKSİYON N/20 + nane
-##            ilerleme rayı (20/20 altın + yıldız) · altın VİTRİN N/3 çipi ·
-##            rarity başına sayaç çipleri (YAYGIN / NADİR / EPİK / EFSANEVİ).
-##   ALBÜM    gerçek ScrollContainer (başlığın altından tabana): rarity bölüm
-##            plakaları + 3 sütun `CollectionSkinCard` (20 katalog parçası,
+##            ilerleme rayı (20/20 altın + yıldız) · altın VİTRİN N/3 çipi.
+##            (TASK/064: rarity sayaçları plakadan albümün rarity alt
+##            başlıklarına taşındı — aynı bilgi iki kez gösterilmez.)
+##   ALBÜM    gerçek ScrollContainer (başlığın altından tabana): rarity alt
+##            başlıkları (TASK/064, Mağaza V3 dili: rarity hapı + "n/m" + ince
+##            çizgi) + 3 sütun `CollectionSkinCard` (20 katalog parçası,
 ##            katalog sırası). "Varsayılan" kart YOK (TASK/044: takılacak bir
 ##            görünüm kalmadı; kanonik Squishy bir koleksiyon parçası değil).
 ##   DETAY    karta dokunmak detay penceresini açar (`UiKit.modal_shell`,
 ##            "SQUISHY" kurdelesi): `CollectibleStage` (rarity halesi + candy
-##            kaide + nefes alan GERÇEK sanat) · KOLEKSİYON PARÇASI · ad ·
-##            rarity etiketi + durum çipi · kısa açıklama · eylem:
+##            kaide + nefes alan GERÇEK sanat) · ad · rarity etiketi + durum
+##            çipi · kısa not (TASK/064 TEXT-LIGHT) · eylem (V3 `SquishyButton`
+##            84 px — Mağaza V3 onay penceresiyle aynı aile):
 ##              sahip, vitrinde değil → VİTRİNE EKLE (vitrin doluysa AÇIK bir
 ##                                       "hangisinin yerine?" adımı — sessiz /
 ##                                       rastgele değiştirme YOK)
@@ -59,20 +62,14 @@ const BOTTOM_PADDING: float = 64.0
 ## Üst haze: yalnız satır bandında; son HAZE_FADE px sıfıra solar.
 const HAZE_FADE: float = 24.0
 const HEADER_GAP: float = 10.0
-const HEADER_HEIGHT: float = 128.0
+## TASK/064: rarity çip satırı kalktı (sayaçlar albümün rarity alt başlıklarında) — plaka 128 → 84 px, albüme ~44 px.
+const HEADER_HEIGHT: float = 84.0
 const HEADER_AFTER: float = 6.0
 const PROGRESS_TEXT: String = "KOLEKSİYON"
 const SHOWCASE_CHIP_TEXT: String = "VİTRİN %d/%d"
 const STAR_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 const DOUGH_ART: Texture2D = ScreenTopBar.DOUGH_ART
-## Bölüm plakası tonu = rarity sözlüğü (etiket / halka ile aynı aile).
-const SECTION_TINTS: Dictionary = {
-	SkinData.Rarity.COMMON: Color("8a8aa8"),
-	SkinData.Rarity.RARE: Color("3f86d0"),
-	SkinData.Rarity.EPIC: Color("8e4fc0"),
-	SkinData.Rarity.LEGENDARY: Color("d99a2b"),
-}
-## Bölüm plakası ile ilk kart sırası arası.
+## Rarity alt başlığı ile ilk kart sırası arası.
 const HEADER_SECTION_GAP: float = 6.0
 const ENTRY_TIME: float = 0.18
 
@@ -80,7 +77,6 @@ const ENTRY_TIME: float = 0.18
 const DETAIL_TITLE: String = "SQUISHY"
 const DETAIL_WIDTH: float = 600.0
 const DETAIL_STAGE: Vector2 = Vector2(300.0, 282.0)
-const DETAIL_KICKER: String = "KOLEKSİYON PARÇASI"
 const ADD_TEXT: String = "VİTRİNE EKLE"
 const REMOVE_TEXT: String = "VİTRİNDEN ÇIKAR"
 const AVATAR_TEXT: String = "AVATAR YAP"
@@ -89,13 +85,15 @@ const CANCEL_TEXT: String = "VAZGEÇ"
 const OWNED_TEXT: String = "SAHİPSİN"
 const SHOWCASED_TEXT: String = "VİTRİNDE"
 const LOCKED_TEXT: String = "KİLİTLİ"
-const NOTE_OWNED: String = "Profil vitrinine ekle — en fazla %d Squishy sergileyebilirsin. Oyundaki parçaların görünümü değişmez."
-const NOTE_OWNED_FULL: String = "Vitrinin dolu (%d/%d). Eklemek için vitrindeki bir Squishy'nin yerine koyabilirsin."
-const NOTE_AVATAR: String = "Profil avatarın ve vitrininin ilk Squishy'si."
+## TASK/064 TEXT-LIGHT (§29): notlar tek kısa satır; eylemin kendisi CTA'da, durum çipte. Künye ("KOLEKSİYON
+## PARÇASI") kurdeleyi (SQUISHY) tekrarladığı için yalnız değiştirme adımında (VİTRİN DOLU · 3/3) görünür.
+const NOTE_OWNED: String = "Profil vitrininde sergile · en fazla %d Squishy."
+const NOTE_OWNED_FULL: String = "Vitrinin dolu (%d/%d) · birinin yerine koy."
+const NOTE_AVATAR: String = "Profil avatarın · vitrinin ilk yuvası."
 const NOTE_SLOT: String = "Profil vitrininde · %d. yuva."
-const NOTE_LOCKED: String = "Henüz keşfedilmedi. Sandıklardan çıkabilir ya da Mağaza'da %d Hamur."
+const NOTE_LOCKED: String = "Sandıktan çıkar · Mağaza'da %d Hamur."
 const REPLACE_KICKER: String = "VİTRİN DOLU · %d/%d"
-const REPLACE_NOTE: String = "Hangisinin yerine koyalım? Seçtiğin yuvaya girer, diğerleri yerinde kalır."
+const REPLACE_NOTE: String = "Hangisinin yerine? Yalnız seçtiğin yuva değişir."
 const SLOT_AVATAR_TEXT: String = "AVATAR"
 const SLOT_TEXT: String = "%d. YUVA"
 const REPLACE_TILE: Vector2 = Vector2(164.0, 200.0)
@@ -114,6 +112,8 @@ var _cards: Array[CollectionSkinCard] = []
 ## id (String) -> kart.
 var _card_by_id: Dictionary = {}
 var _headers: Array[Control] = []
+## rarity (int) -> rarity alt başlığı (TASK/064: sayaç "n/m" burada).
+var _rarity_headers: Dictionary = {}
 var _pending_focus: StringName = &""
 var _has_pending_focus: bool = false
 # Başlık
@@ -123,7 +123,6 @@ var _header_star: TextureRect
 var _header_bar: ProgressBar
 var _showcase_chip: PanelContainer
 var _showcase_chip_label: Label
-var _rarity_chips: Dictionary = {}
 # Detay
 var _detail: Control
 var _detail_dim: ColorRect
@@ -137,8 +136,8 @@ var _detail_chip: PanelContainer
 var _detail_chip_icon: TextureRect
 var _detail_chip_label: Label
 var _detail_note: Label
-var _detail_primary: Button
-var _detail_secondary: Button
+var _detail_primary: SquishyButton
+var _detail_secondary: SquishyButton
 var _replace_box: VBoxContainer
 var _replace_row: HBoxContainer
 var _replace_tiles: Array[Button] = []
@@ -178,6 +177,9 @@ func _ready() -> void:
 	_gallery_haze.texture = _seam_gradient(Color(UiTokens.WORLD_INDIGO, 0.82),
 		GALLERY_HAZE_ABOVE / (GALLERY_HAZE_ABOVE + GALLERY_HAZE_BELOW))
 	_bar = ScreenTopBar.new(TITLE, true)
+	# TASK/064: Hamur "+" görseli 48 px; dokunma alanı V3 ana hedefe (84) büyür — pill yalnız gösterim, satırda başka
+	# dokunma hedefi yok (kurdele dokunma almaz).
+	HitPadButton.extend_to(_bar.add_button(), _bar.add_button().custom_minimum_size, float(UiTokens.TOUCH_TARGET))
 	# TASK/054: gezinme yalnız ekrandaki üst çubuktan ve gerçek (iptal edilmemiş) bırakışla (bkz. `_own_gesture`).
 	# TASK/057 Tur 2: geri oku yok (Ana Sayfa'ya dönüş küresel gezinme kabuğunda + Android GERİ).
 	_own_gesture(_bar.add_button())
@@ -225,8 +227,8 @@ func _tune_backdrop() -> void:
 
 
 ## Albüm başlığı: Home üst satır pill'i dili (koyu lavanta gövde + açık halka +
-## erik gölge + gloss) — içinde KOLEKSİYON N/20 + altın VİTRİN çipi, nane ray,
-## rarity sayaç çipleri. Dashboard değil: tek candy plaka.
+## erik gölge + gloss) — içinde KOLEKSİYON N/20 + altın VİTRİN çipi, nane ray.
+## Dashboard değil: tek candy plaka (TASK/064: rarity sayaçları albümde).
 func _build_header() -> void:
 	_header = Control.new()
 	_header.name = "AlbumHeader"
@@ -247,7 +249,7 @@ func _build_header() -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", 8)
-	# Sabit 128 px plakada içerik dikeyde ortalı (altta boş bant kalmasın).
+	# Sabit plakada içerik dikeyde ortalı (altta boş bant kalmasın).
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	plate.add_child(column)
 	var row := HBoxContainer.new()
@@ -294,30 +296,6 @@ func _build_header() -> void:
 	_header_bar = UiKit.progress_bar(0.0, &"ProgressBarMint", 12.0)
 	_header_bar.name = "ProgressBar"
 	column.add_child(_header_bar)
-	var chips := HBoxContainer.new()
-	chips.name = "RarityChips"
-	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chips.add_theme_constant_override("separation", 8)
-	column.add_child(chips)
-	for rarity in [SkinData.Rarity.COMMON, SkinData.Rarity.RARE,
-			SkinData.Rarity.EPIC, SkinData.Rarity.LEGENDARY]:
-		var chip := PanelContainer.new()
-		chip.name = "Chip_%s" % SkinData.rarity_name(rarity)
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# `badge_round` (dikey 9-dilim payı 33) ≥ 34 px çipte düzgün hap; `label_round`'un
-		# 66 px payı 28 px'te sekme gibi çiziliyordu (TASK/044 incelemesi).
-		chip.add_theme_stylebox_override("panel",
-			UiKit.style("badge_round", (SECTION_TINTS[rarity] as Color).darkened(0.12), Vector4(8, 6, 8, 8)))
-		chip.custom_minimum_size = Vector2(0, 34.0)
-		var chip_label := UiKit.label("", &"LabelBadgeOnDark", HORIZONTAL_ALIGNMENT_CENTER)
-		chip_label.add_theme_font_size_override("font_size", 14)
-		chip_label.clip_text = true
-		chip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		chip.add_child(chip_label)
-		chip.set_meta(&"title_label", chip_label)
-		chips.add_child(chip)
-		_rarity_chips[rarity] = chip
 	var gloss := UiKit.patch("btn_bevel_light", Color(1, 1, 1, 0.24))
 	gloss.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	gloss.offset_left = 10.0
@@ -330,19 +308,21 @@ func _build_header() -> void:
 	_root.move_child(_header, _haze.get_index() + 1)
 
 
-## Albüm: rarity başına bölüm plakası + 3 sütunlu kart sıraları (katalog
+## Albüm: rarity başına alt başlık + 3 sütunlu kart sıraları (katalog
 ## sırası: SkinLibrary rarity + id). Sıralar `HBoxContainer` (ortalı): eksik
-## son sıra (YAYGIN 3+3+2, EPİK 3+1, EFSANEVİ 2) ortada durur.
+## son sıra (YAYGIN 3+3+2, EPİK 3+1, EFSANEVİ 2) ortada durur. TASK/064: alt
+## başlık Mağaza V3'ün rarity alt başlığıyla aynı dil (`SectionMarker.rarity`:
+## rarity hapı + gerçek sahiplik "n/m" + ince çizgi) — M8.6 oval plaka değil.
 func _build_gallery() -> void:
 	_content.add_theme_constant_override("separation", SECTION_GAP)
 	var sections: Dictionary = {}
 	for rarity in [SkinData.Rarity.COMMON, SkinData.Rarity.RARE,
 			SkinData.Rarity.EPIC, SkinData.Rarity.LEGENDARY]:
-		var header := UiKit.section_header(SkinData.rarity_display_upper(rarity),
-			SECTION_TINTS[rarity])
+		var header := SectionMarker.rarity(int(rarity))
 		header.name = "Header_%s" % SkinData.rarity_name(rarity)
 		_content.add_child(header)
 		_headers.append(header)
+		_rarity_headers[int(rarity)] = header
 		var spacer := Control.new()
 		spacer.custom_minimum_size = Vector2(0, HEADER_SECTION_GAP)
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -411,8 +391,10 @@ func _build_detail() -> void:
 	stage_host.add_child(_detail_stage)
 	var body: VBoxContainer = _detail_frame.get_meta(&"body")
 	body.add_theme_constant_override("separation", UiTokens.SPACE_SM)
-	_detail_kicker = UiKit.label(DETAIL_KICKER, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	# Künye: yalnız değiştirme adımında ("VİTRİN DOLU · 3/3"); normal detayda gizli (TASK/064 — kurdele zaten SQUISHY).
+	_detail_kicker = UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	_detail_kicker.name = "Kicker"
+	_detail_kicker.visible = false
 	_detail_kicker.add_theme_font_size_override("font_size", 15)
 	_detail_kicker.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 	body.add_child(_detail_kicker)
@@ -456,13 +438,15 @@ func _build_detail() -> void:
 	body.add_child(_detail_note)
 	_build_replace(body)
 	var footer: VBoxContainer = _detail_frame.get_meta(&"footer")
-	footer.add_theme_constant_override("separation", UiTokens.SPACE_SM)
-	_detail_primary = UiKit.candy_button(ADD_TEXT, &"ButtonPrimary", 64.0)
+	footer.add_theme_constant_override("separation", UiTokens.SPACE_MD)
+	# TASK/064: V3 CTA ailesi (`SquishyButton` NORMAL = 84 px = A36'da 48 dp; Mağaza V3 onay penceresiyle aynı) —
+	# M8.6 candy_button 64 / 58 px yerine. Tür (PRIMARY / SECONDARY) duruma göre `_set_button`'da.
+	_detail_primary = SquishyButton.new(ADD_TEXT, SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.NORMAL)
 	_detail_primary.name = "Primary"
 	_own_gesture(_detail_primary)
 	_detail_primary.pressed.connect(_on_detail_primary)
 	footer.add_child(_detail_primary)
-	_detail_secondary = UiKit.candy_button(REMOVE_TEXT, &"ButtonSecondary", 58.0)
+	_detail_secondary = SquishyButton.new(REMOVE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
 	_detail_secondary.name = "Secondary"
 	_own_gesture(_detail_secondary)
 	_detail_secondary.pressed.connect(_on_detail_secondary)
@@ -638,11 +622,9 @@ func _refresh_header() -> void:
 	_header_star.visible = complete
 	_header_count.add_theme_color_override("font_color", UiTokens.GOLD_BRIGHT if complete else UiTokens.TEXT_ON_DARK)
 	_showcase_chip_label.text = SHOWCASE_CHIP_TEXT % [SaveManager.profile_showcase().size(), SaveManager.SHOWCASE_MAX]
-	for rarity in _rarity_chips:
-		var chip: PanelContainer = _rarity_chips[rarity]
-		var label: Label = chip.get_meta(&"title_label")
-		label.text = "%s %d/%d" % [SkinData.rarity_display_upper(rarity),
-			SkinEntry.owned_count_by_rarity(rarity), SkinLibrary.by_rarity(rarity).size()]
+	for rarity: int in _rarity_headers:
+		SectionMarker.set_rarity_count(_rarity_headers[rarity], SkinEntry.owned_count_by_rarity(rarity as SkinData.Rarity),
+			SkinLibrary.by_rarity(rarity as SkinData.Rarity).size())
 
 
 ## Albümü bir kartın üstüne kaydırır ve kartı pop'lar (yeni keşif / Profil'den
@@ -749,27 +731,27 @@ func _apply_detail(entry: SkinEntry) -> void:
 	_detail_tag.size = _detail_tag_slot.custom_minimum_size
 	var showcase_size: int = SaveManager.profile_showcase().size()
 	var full: bool = showcase_size >= SaveManager.SHOWCASE_MAX
-	_detail_kicker.text = DETAIL_KICKER
+	_detail_kicker.visible = false
 	_replace_box.visible = false
 	if entry.is_locked():
 		_set_chip(LOCKED_TEXT, UiKit.icon_texture("lock"), UiTokens.NAVY_PURPLE, UiTokens.GOLD)
 		_detail_note.text = NOTE_LOCKED % entry.price
-		_set_button(_detail_primary, SHOP_TEXT, &"ButtonPrimary", true)
+		_set_button(_detail_primary, SHOP_TEXT, SquishyButton.Kind.PRIMARY, true)
 		_detail_secondary.visible = false
 	elif entry.showcased:
 		_set_chip(SHOWCASED_TEXT, STAR_ART, UiTokens.GOLD, UiTokens.TEXT_PRIMARY)
 		_detail_note.text = NOTE_AVATAR if entry.showcase_slot == 0 else NOTE_SLOT % (entry.showcase_slot + 1)
 		if entry.showcase_slot > 0:
-			_set_button(_detail_primary, AVATAR_TEXT, &"ButtonPrimary", true)
-			_set_button(_detail_secondary, REMOVE_TEXT, &"ButtonSecondary", true)
+			_set_button(_detail_primary, AVATAR_TEXT, SquishyButton.Kind.PRIMARY, true)
+			_set_button(_detail_secondary, REMOVE_TEXT, SquishyButton.Kind.SECONDARY, true)
 		else:
-			_set_button(_detail_primary, REMOVE_TEXT, &"ButtonSecondary", true)
+			_set_button(_detail_primary, REMOVE_TEXT, SquishyButton.Kind.SECONDARY, true)
 			_detail_secondary.visible = false
 	else:
 		_set_chip(OWNED_TEXT, UiKit.icon_texture("check"), UiTokens.MINT, UiTokens.TEXT_ON_ACCENT)
 		_detail_note.text = NOTE_OWNED_FULL % [showcase_size, SaveManager.SHOWCASE_MAX] if full \
 			else NOTE_OWNED % SaveManager.SHOWCASE_MAX
-		_set_button(_detail_primary, ADD_TEXT, &"ButtonPrimary", true)
+		_set_button(_detail_primary, ADD_TEXT, SquishyButton.Kind.PRIMARY, true)
 		_detail_secondary.visible = false
 	if _replacing and not entry.is_locked() and not entry.showcased and full:
 		_show_replace_step()
@@ -783,6 +765,7 @@ func _apply_detail(entry: SkinEntry) -> void:
 func _show_replace_step() -> void:
 	var showcase: Array[SkinEntry] = SkinEntry.showcase_entries()
 	_detail_kicker.text = REPLACE_KICKER % [showcase.size(), SaveManager.SHOWCASE_MAX]
+	_detail_kicker.visible = true
 	_detail_note.text = REPLACE_NOTE
 	for i in _replace_tiles.size():
 		var tile: Button = _replace_tiles[i]
@@ -795,7 +778,7 @@ func _show_replace_step() -> void:
 			tile.visible = false
 	_replace_box.visible = true
 	_detail_primary.visible = false
-	_set_button(_detail_secondary, CANCEL_TEXT, &"ButtonSecondary", true)
+	_set_button(_detail_secondary, CANCEL_TEXT, SquishyButton.Kind.SECONDARY, true)
 
 
 func _set_chip(text: String, icon: Texture2D, fill: Color, text_color: Color) -> void:
@@ -807,10 +790,10 @@ func _set_chip(text: String, icon: Texture2D, fill: Color, text_color: Color) ->
 	_detail_chip_label.add_theme_color_override("font_color", text_color)
 
 
-func _set_button(button: Button, text: String, variation: StringName, shown: bool) -> void:
+func _set_button(button: SquishyButton, text: String, kind: SquishyButton.Kind, shown: bool) -> void:
 	button.visible = shown
-	(button.get_meta(&"title_label") as Label).text = text
-	UiKit.set_candy_button_variation(button, variation)
+	button.set_title(text)
+	button.set_kind(kind)
 
 
 func _actions_locked() -> bool:
@@ -1096,8 +1079,14 @@ func showcase_chip_text() -> String:
 	return _showcase_chip_label.text
 
 
+## Rarity sayacı ("YAYGIN 3/8") — TASK/064'ten beri albümün rarity alt başlığından (hap + sayaç).
 func rarity_chip_text(rarity: SkinData.Rarity) -> String:
-	return ((_rarity_chips[rarity] as PanelContainer).get_meta(&"title_label") as Label).text
+	var header: Control = _rarity_headers.get(int(rarity))
+	return "%s %s" % [SectionMarker.title_text(header), (header.get_meta(&"count_label") as Label).text]
+
+
+func rarity_header(rarity: SkinData.Rarity) -> Control:
+	return _rarity_headers.get(int(rarity))
 
 
 func cards() -> Array[CollectionSkinCard]:
@@ -1148,20 +1137,24 @@ func detail_note_text() -> String:
 	return _detail_note.text
 
 
-func detail_primary() -> Button:
+func detail_primary() -> SquishyButton:
 	return _detail_primary
 
 
-func detail_secondary() -> Button:
+func detail_secondary() -> SquishyButton:
 	return _detail_secondary
 
 
 func detail_primary_text() -> String:
-	return (_detail_primary.get_meta(&"title_label") as Label).text if _detail_primary.visible else ""
+	return _detail_primary.title() if _detail_primary.visible else ""
 
 
 func detail_secondary_text() -> String:
-	return (_detail_secondary.get_meta(&"title_label") as Label).text if _detail_secondary.visible else ""
+	return _detail_secondary.title() if _detail_secondary.visible else ""
+
+
+func detail_kicker_text() -> String:
+	return _detail_kicker.text if _detail_kicker.visible else ""
 
 
 func replace_tiles() -> Array[Button]:

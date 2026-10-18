@@ -65,9 +65,15 @@ const SLOT_GAP: float = 6.0
 const TRAY_PAD: float = 0.0
 ## Ikili slot grubu ile ortadaki hedef plakasi arasi.
 const GOAL_GAP: float = 14.0
-## Kose butonlari (geri, ayarlar, cikis) ve Sıradaki plakasi.
+## Kose butonlari (geri, ayarlar, cikis) ve Sıradaki plakasi. TASK/064: kose butonlarinin GORSELI 56 px kalir;
+## DOKUNMA alani `CORNER_HIT` (= UiTokens.TOUCH_TARGET 84; A36'da 48 dp) kare, gorselin ortasinda (`HitPadButton`).
+## Geri ile ayarlar arasi `CORNER_PAIR_GAP` 28: iki 84 px dokunma alani kesismeden yan yana (merkezler 84 px
+## arayla); siradaki <-> cikis arasi CORNER_GAP 8 (siradaki dokunma almaz — cikisin alani onun kenarina tasabilir).
+## Skor plakasi araligi siradaki tarafindan belirlendigi icin DEGISMEZ; hedef karti / board / serit / kamera aynen.
 const SETTINGS_SIZE: float = 56.0
 const CORNER_GAP: float = 8.0
+const CORNER_PAIR_GAP: float = 28.0
+const CORNER_HIT: float = 84.0
 const NEXT_SIZE: Vector2 = Vector2(146.0, 62.0)
 ## Evrim seridi.
 const STRIP_HEIGHT: float = 64.0
@@ -139,7 +145,7 @@ static func compute(view: Vector2, banner_height: float = 0.0,
 	# Satir 1: [geri][ayarlar] ... skor (ekran ortasi) ... [siradaki][cikis]
 	var corner_y: float = row1.position.y + (row1_h - SETTINGS_SIZE) * 0.5
 	var back := Rect2(row1.position.x, corner_y, SETTINGS_SIZE, SETTINGS_SIZE)
-	var settings := Rect2(back.end.x + CORNER_GAP, corner_y, SETTINGS_SIZE, SETTINGS_SIZE)
+	var settings := Rect2(back.end.x + CORNER_PAIR_GAP, corner_y, SETTINGS_SIZE, SETTINGS_SIZE)
 	var exit := Rect2(row1.end.x - SETTINGS_SIZE, corner_y, SETTINGS_SIZE, SETTINGS_SIZE)
 	var next := Rect2(exit.position.x - CORNER_GAP - NEXT_SIZE.x,
 		row1.position.y + (row1_h - NEXT_SIZE.y) * 0.5, NEXT_SIZE.x, NEXT_SIZE.y)
@@ -167,10 +173,17 @@ static func compute(view: Vector2, banner_height: float = 0.0,
 		"view": Rect2(Vector2.ZERO, view), "safe_top": top, "compact": compact,
 		"hud": hud, "row1": row1, "row2": row2,
 		"back": back, "settings": settings, "score_span": score_span, "next": next, "exit": exit,
+		"back_hit": corner_hit(back), "settings_hit": corner_hit(settings), "exit_hit": corner_hit(exit),
 		"tray_left": tray_left, "tray_right": tray_right,
 		"slots": slots, "goal": goal,
 		"board": board, "strip": strip, "banner": banner,
 	}
+
+
+## TASK/064: kose butonunun dokunma alani — gorselin (`visual`) ortasinda CORNER_HIT kare.
+static func corner_hit(visual: Rect2) -> Rect2:
+	var pad: Vector2 = (Vector2(CORNER_HIT, CORNER_HIT) - visual.size) * 0.5
+	return visual.grow_individual(maxf(pad.x, 0.0), maxf(pad.y, 0.0), maxf(pad.x, 0.0), maxf(pad.y, 0.0))
 
 
 ## Referans (fizik) dunyasindaki `frame` dikdortgenini `region` ekran

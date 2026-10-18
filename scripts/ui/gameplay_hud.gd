@@ -122,12 +122,13 @@ func _build_scrim() -> void:
 
 
 func _build_row1() -> void:
-	# Sol küme: geri + ayarlar (glossy kare candy butonlar).
-	back_button = UiKit.hud_icon_button("back", GameplayLayout.SETTINGS_SIZE)
+	# Sol küme: geri + ayarlar (glossy kare candy butonlar). TASK/064: görsel 56 px aynen, dokunma alanı 84 px kare
+	# (`HitPadButton`, V3 §27.1 — A36'da 48 dp); ıska dokunuş board'a düşüp parça bırakmasın.
+	back_button = _corner_button("back", &"ButtonHud")
 	back_button.name = "Back"
 	GestureGuard.on_pressed(back_button, func() -> void: back_pressed.emit())
 	add_child(back_button)
-	settings_button = UiKit.hud_icon_button("settings", GameplayLayout.SETTINGS_SIZE)
+	settings_button = _corner_button("settings", &"ButtonHud")
 	settings_button.name = "Settings"
 	GestureGuard.on_pressed(settings_button, func() -> void: settings_pressed.emit())
 	add_child(settings_button)
@@ -210,10 +211,18 @@ func _build_row1() -> void:
 	next_art = UiKit.art(DUMPLING_VISUAL.TEXTURES[0], 42)
 	next_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	next_row.add_child(next_art)
-	exit_button = UiKit.hud_icon_button("home", GameplayLayout.SETTINGS_SIZE, &"ButtonHudExit")
+	exit_button = _corner_button("home", &"ButtonHudExit")
 	exit_button.name = "Exit"
 	GestureGuard.on_pressed(exit_button, func() -> void: exit_pressed.emit())
 	add_child(exit_button)
+
+
+## Köşe butonu (TASK/064): HUD v5 görünümü (`UiKit.hud_icon_button`, 56 px) + dokunma alanı `CORNER_HIT` kare.
+func _corner_button(role: String, variation: StringName) -> Button:
+	var button: Button = UiKit.hud_icon_button(role, GameplayLayout.SETTINGS_SIZE, variation)
+	HitPadButton.extend_to(button, Vector2(GameplayLayout.SETTINGS_SIZE, GameplayLayout.SETTINGS_SIZE),
+		GameplayLayout.CORNER_HIT)
+	return button
 
 
 func _build_row2() -> void:

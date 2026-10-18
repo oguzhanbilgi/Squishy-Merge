@@ -150,6 +150,36 @@ func _touch_targets() -> void:
 			inside = inside and Rect2(Vector2.ZERO, view).encloses(r) and rects["row2"].grow(0.5).encloses(r)
 		_c("%s: 4 dokunma alanı >= 84×84, birbirine ve diğer kontrollere / board'a / banner'a değmez, satır 2'de" % tag,
 			big and clear and others and inside)
+	# TASK/064: köşe butonları (geri / ayarlar / çıkış) — görsel 56 aynen, dokunma alanı 84 px kare (HitPadButton).
+	for spec in BASELINE:
+		var view: Vector2 = spec[0]
+		var rects: Dictionary = GameplayLayout.compute(view, spec[1], spec[2])
+		var tag: String = "%dx%d b%d s%d" % [int(view.x), int(view.y), int(spec[1]), int(spec[2])]
+		var hits: Array[Rect2] = [rects["back_hit"], rects["settings_hit"], rects["exit_hit"]]
+		var visuals: Array[Rect2] = [rects["back"], rects["settings"], rects["exit"]]
+		var corner_ok: bool = true
+		for i in hits.size():
+			corner_ok = corner_ok and hits[i].size.x >= UiTokens.TOUCH_TARGET and hits[i].size.y >= UiTokens.TOUCH_TARGET
+			corner_ok = corner_ok and hits[i].encloses(visuals[i]) and visuals[i].size.x <= GameplayLayout.SETTINGS_SIZE + 0.01
+			corner_ok = corner_ok and Rect2(Vector2.ZERO, view).encloses(hits[i])
+			for j in range(i + 1, hits.size()):
+				corner_ok = corner_ok and not GameplayLayout.overlaps(hits[i], hits[j])
+			for key in ["goal", "board", "strip", "banner"]:
+				corner_ok = corner_ok and not GameplayLayout.overlaps(hits[i], rects[key])
+			for r: Rect2 in rects["slots"]:
+				corner_ok = corner_ok and not GameplayLayout.overlaps(hits[i], r)
+		_c("%s: köşe butonları görsel 56, dokunma alanı >= 84×84, birbirine / güç alanlarına / hedef kartına / board'a değmez (TASK/064)"
+			% tag, corner_ok)
+	var hud: GameplayHud = _main._board._hud
+	var real_ok: bool = true
+	for pair: Array in [[hud.back_button, "back_hit"], [hud.settings_button, "settings_hit"], [hud.exit_button, "exit_hit"]]:
+		var button: Button = pair[0]
+		real_ok = real_ok and button is HitPadButton and button.size.x <= GameplayLayout.SETTINGS_SIZE + 0.01
+		if button is HitPadButton:
+			var hit: Rect2 = (button as HitPadButton).hit_rect_global()
+			var want: Rect2 = hud.layout()[pair[1]]
+			real_ok = real_ok and hit.position.distance_to(want.position) < 0.6 and hit.size.distance_to(want.size) < 0.6
+	_c("gerçek köşe düğmeleri: HitPadButton, dokunma alanı = yerleşimdeki 84×84 kare (görsel 56)", real_ok)
 	# Gerçek düğme: dokunma alanı = düğme dikdörtgeni; görsel gövde + kabarcık onun içinde.
 	var aligned: bool = true
 	for type in PowerUp.all():
@@ -315,6 +345,39 @@ func _input_section() -> void:
 		and is_equal_approx(bomb.modulate.a, 0.55) and not board._powerups.is_armed())
 	board._power_bar.set_enabled(true)
 	await _settle(1)
+	# TASK/064: köşe butonunun görselinin DIŞINDA ama dokunma alanının içinde gerçek parmak → eylem; parça BIRAKILMAZ.
+	await get_tree().create_timer(0.35).timeout
+	var hud: GameplayHud = board._hud
+	var corner_drops: Array[int] = [0]
+	var corner_drop_counter := func(_tier: int) -> void: corner_drops[0] += 1
+	board.dumpling_dropped.connect(corner_drop_counter)
+	var back_rect: Rect2 = hud.back_button.get_global_rect()
+	var below_back: Vector2 = get_viewport().get_screen_transform() * Vector2(back_rect.get_center().x, back_rect.end.y + 10.0)
+	await _touch(below_back, true)
+	await _touch(below_back, false)
+	await _settle(3)
+	_c("geri görselinin 10 px altına parmak (eskiden board'a düşüyordu) → Mola, parça bırakılmadı", _main.is_pause_open()
+		and corner_drops[0] == 0)
+	_main.resume_game()
+	await get_tree().create_timer(0.35).timeout
+	var settings_rect: Rect2 = hud.settings_button.get_global_rect()
+	var right_of_gear: Vector2 = get_viewport().get_screen_transform() * Vector2(settings_rect.end.x + 10.0,
+		settings_rect.get_center().y)
+	await _touch(right_of_gear, true)
+	await _touch(right_of_gear, false)
+	await _settle(3)
+	_c("ayarlar görselinin 10 px sağına parmak → Ayarlar, parça bırakılmadı", _main._settings.visible and corner_drops[0] == 0)
+	_main.close_settings()
+	await get_tree().create_timer(0.35).timeout
+	var gap_point: Vector2 = get_viewport().get_screen_transform() * Vector2(back_rect.end.x + 4.0, back_rect.get_center().y)
+	await _touch(gap_point, true)
+	await _touch(gap_point, false)
+	await _settle(3)
+	_c("geri ↔ ayarlar arasına parmak: geri'nin alanı (Mola), Ayarlar AÇILMADI, parça bırakılmadı", _main.is_pause_open()
+		and not _main._settings.visible and corner_drops[0] == 0)
+	_main.resume_game()
+	board.dumpling_dropped.disconnect(corner_drop_counter)
+	await get_tree().create_timer(0.35).timeout
 	_sections += 1
 
 

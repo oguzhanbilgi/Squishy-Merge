@@ -97,6 +97,7 @@ func _ready() -> void:
 	await _data_states(profile)
 	await _routes(home, profile)
 	await _touch_settle(home, profile)
+	await _v3_touch(profile)
 	await _counters()
 	await _layout_all(profile)
 	await _backdrop_checks(profile)
@@ -191,15 +192,20 @@ func _data_states(profile: CanvasLayer) -> void:
 	_main._show_tab(4)
 	await _settle(1)
 	var file_before: PackedByteArray = _bytes()
-	_c("ad 'Oyuncu' (nötr, yerel); 'Bu cihazdaki profilin'", profile.player_name_text() == "Oyuncu"
-		and PlayerProfile.display_name() == "Oyuncu" and _collect_text(profile.content().get_node("Identity")).contains("Bu cihazdaki profilin"))
-	_c("avatar kanonik Squishy (lavanta halka), kural ipucu görünür, avatar satırı gizli", profile.avatar().entry().is_default()
+	# TASK/064 TEXT-LIGHT (§29): "Bu cihazdaki profilin" alt yazısı ve avatar kural ipucu kalktı.
+	var identity_text: String = _collect_text(profile.content().get_node("Identity"))
+	_c("ad 'Oyuncu' (nötr, yerel); açıklayıcı alt yazı yok (TASK/064)", profile.player_name_text() == "Oyuncu"
+		and PlayerProfile.display_name() == "Oyuncu" and not identity_text.contains("Bu cihazdaki profilin")
+		and not identity_text.contains("avatarın olur"))
+	_c("avatar kanonik Squishy (lavanta halka), avatar satırı gizli", profile.avatar().entry().is_default()
 		and profile.avatar().art_texture() == SkinEntry.PREVIEW_BASE_TEXTURE and profile.avatar().ring_color() == UiTokens.LAVENDER_DEEP
-		and profile.avatar_hint_visible() and profile.avatar_line_text() == "")
+		and profile.avatar_line_text() == "")
 	var slots: Array = profile.showcase_slots()
-	_c("3 vitrin yuvası, hepsi BOŞ YUVA (+ 'Koleksiyondan ekle'), rozet gizli", slots.size() == 3
-		and not slots[0].is_filled() and not slots[1].is_filled() and not slots[2].is_filled()
-		and _collect_text(slots[0]).contains("BOŞ YUVA") and _collect_text(slots[2]).contains("Koleksiyondan ekle"))
+	_c("3 vitrin yuvası, hepsi BOŞ YUVA (ikinci satır yok); ilk yuva boşken de AVATAR rozetli, diğerleri rozetsiz (TASK/064)",
+		slots.size() == 3 and not slots[0].is_filled() and not slots[1].is_filled() and not slots[2].is_filled()
+		and _collect_text(slots[0]).contains("BOŞ YUVA") and not _collect_text(slots[2]).contains("Koleksiyondan ekle")
+		and slots[0]._badge.visible and slots[0].badge_text() == "AVATAR" and not slots[1]._badge.visible
+		and not slots[2]._badge.visible)
 	_c("SONSUZ REKOR '—' + 'Sonsuz mod kilitli' (0 uydurulmaz)", _tile(profile, &"endless").value_text() == "—"
 		and _tile(profile, &"endless").note_text() == "Sonsuz mod kilitli")
 	_c("BİRLEŞTİRME 0 · YILDIZ 0/30 · TAMAMLANAN LEVEL 0/10 · OYNANAN TUR 0 (not yok) · EN YÜKSEK TIER '—'",
@@ -208,11 +214,11 @@ func _data_states(profile: CanvasLayer) -> void:
 		and _tile(profile, &"rounds").value_text() == "0" and _tile(profile, &"rounds").note_text() == ""
 		and _tile(profile, &"tier").value_text() == "—")
 	_c("yıldız tavanı level sayısı × 3 (30), level sayısı 10", PlayerProfile.max_stars() == 30 and PlayerProfile.level_count() == 10)
-	_c("güç stokları canlı (yeni: ×1 ×1 ×1 ×1)", _powers_match(profile))
+	_c("güç stokları canlı (yeni: 1 1 1 1)", _powers_match(profile))
 	_c("koleksiyon 0/20, YAYGIN 0/8 … EFSANEVİ 0/2, KOLEKSİYONA GİT", profile.collection_count_text() == "0/20"
 		and profile.collection_chip_text(SkinData.Rarity.COMMON) == "YAYGIN 0/8"
 		and profile.collection_chip_text(SkinData.Rarity.LEGENDARY) == "EFSANEVİ 0/2"
-		and (profile.collection_cta().get_meta(&"title_label") as Label).text == "KOLEKSİYONA GİT")
+		and profile.collection_cta().title() == "KOLEKSİYONA GİT")
 	_c("Profil'i açmak / tazelemek kayıt dosyasını değiştirmedi", _bytes() == file_before)
 
 	print("-- orta oyuncu (1 vitrin)")
@@ -221,7 +227,7 @@ func _data_states(profile: CanvasLayer) -> void:
 	await _settle(1)
 	_c("avatar = vitrin başı rare_02 (Rare mavi halka), satır 'Kırmızı Biber' + NADİR, ipucu gizli",
 		profile.avatar().entry().id == &"rare_02" and profile.avatar().ring_color() == UiTokens.RARITY_RARE
-		and profile.avatar_line_text() == "Kırmızı Biber" and not profile.avatar_hint_visible()
+		and profile.avatar_line_text() == "Kırmızı Biber"
 		and _collect_text(profile.content().get_node("Identity")).contains("NADİR"))
 	slots = profile.showcase_slots()
 	_c("yuva 1 dolu (Kırmızı Biber, altın AVATAR rozeti, NADİR); yuva 2–3 boş", slots[0].is_filled()
@@ -240,7 +246,8 @@ func _data_states(profile: CanvasLayer) -> void:
 		and _tile(profile, &"tier").value_text() == TierConfig.tier_name(expected_tier)
 		and _tile(profile, &"tier").note_text() == "Tier %d · en az" % expected_tier
 		and _tile(profile, &"tier").art_texture() == preload("res://scripts/game/dumpling_visual.gd").TEXTURES[expected_tier - 1])
-	_c("güç stokları ×3 ×1 ×0 ×2 (0 soluk)", _powers_match(profile) and profile.power_count_text(PowerUp.Type.SHAKE) == "×0")
+	_c("güç stokları 3 1 0 2 — YALNIZ rakam, '×' yok (TASK/064, Mağaza / HUD V3 dili)", _powers_match(profile)
+		and profile.power_count_text(PowerUp.Type.SHAKE) == "0" and profile.power_count_text(PowerUp.Type.BOMB) == "3")
 	_c("koleksiyon 6/20, YAYGIN 3/8, NADİR 2/6, EPİK 1/4", profile.collection_count_text() == "6/20"
 		and profile.collection_chip_text(SkinData.Rarity.COMMON) == "YAYGIN 3/8"
 		and profile.collection_chip_text(SkinData.Rarity.RARE) == "NADİR 2/6"
@@ -266,7 +273,7 @@ func _data_states(profile: CanvasLayer) -> void:
 	_c("koleksiyon 20/20: altın ray + yıldız, EFSANEVİ 2/2", profile.collection_count_text() == "20/20"
 		and profile._collection_bar.theme_type_variation == &"ProgressBarGold" and profile._collection_star.visible
 		and profile.collection_chip_text(SkinData.Rarity.LEGENDARY) == "EFSANEVİ 2/2")
-	_c("güç stokları ×99 ×12 ×0 ×7", _powers_match(profile) and profile.power_count_text(PowerUp.Type.BOMB) == "×99")
+	_c("güç stokları 99 12 0 7", _powers_match(profile) and profile.power_count_text(PowerUp.Type.BOMB) == "99")
 
 	print("-- eski kayıt (sayaçlar güncellemeden beri)")
 	SaveManager.data["profile_counters_partial"] = true
@@ -478,6 +485,67 @@ func _touch_settle(home: CanvasLayer, profile: CanvasLayer) -> void:
 	await _mouse_click(_screen_center(home_item))
 	_c("masaüstü fare tıklaması (device 0) geçişin hemen ardından kabuk ANA SAYFA'da çalışır → Ana Sayfa", _main._active_tab == 0)
 	await _wait_settled()
+
+
+# --- TASK/064 V3 dokunma kuralı ------------------------------------------------------
+
+## Dişli 84 px dokunma alanı (görsel 56), unvan hapı 64 (görsel 48), CTA'lar V3 SquishyButton 84; sabit üst bant
+## dokunuşu yutar (altından kayan vitrin yuvası açılmaz). Hepsi GERÇEK parmak dokunuşuyla (A36 olay sırası).
+func _v3_touch(profile: CanvasLayer) -> void:
+	print("-- TASK/064: V3 dokunma alanları + sabit üst bant")
+	_apply_mid()
+	_main._show_tab(0)
+	_main._show_tab(4)
+	await _settle(2)
+	await _wait_settled()
+	var to_window: Transform2D = get_viewport().get_screen_transform()
+	var gear: Button = profile.settings_button()
+	var gear_hit: Rect2 = (gear as HitPadButton).hit_rect_global() if gear is HitPadButton else gear.get_global_rect()
+	_c("dişli: görsel 56, dokunma alanı ≥ %d (HitPadButton) %s" % [UiTokens.TOUCH_TARGET, gear_hit], gear is HitPadButton
+		and gear.size.x <= 56.5 and gear_hit.size.x >= UiTokens.TOUCH_TARGET - 0.5
+		and gear_hit.size.y >= UiTokens.TOUCH_TARGET - 0.5 and gear_hit.encloses(gear.get_global_rect()))
+	# Görselin 10 px altına (dokunma alanının içinde, görselin dışında) gerçek parmak.
+	var below_gear := Vector2(gear.get_global_rect().get_center().x, gear.get_global_rect().end.y + 10.0)
+	await _finger_tap(to_window * below_gear)
+	_c("dişlinin görselinin hemen altına parmak (dokunma alanı içi) → Ayarlar", _main._settings.visible)
+	_main.close_settings()
+	await _wait_settled()
+	var title: Button = profile.title_button()
+	var title_hit: Rect2 = (title as HitPadButton).hit_rect_global() if title is HitPadButton else title.get_global_rect()
+	_c("unvan hapı: görsel 48, dokunma alanı ≥ %d %s" % [UiTokens.TOUCH_COMPACT, title_hit], title is HitPadButton
+		and title_hit.size.y >= UiTokens.TOUCH_COMPACT - 0.5 and title_hit.encloses(title.get_global_rect()))
+	await _finger_tap(to_window * Vector2(title.get_global_rect().get_center().x, title.get_global_rect().end.y + 5.0))
+	_c("unvan hapının 5 px altına parmak → UNVANLAR açıldı", profile.title_selector().visible)
+	profile.handle_back()
+	await _wait_settled()
+	var ctas_ok: bool = true
+	for cta: Button in [profile.achievements_cta(), profile.collection_cta()]:
+		ctas_ok = ctas_ok and cta is SquishyButton and (cta as SquishyButton).size_class() == SquishyButton.SizeClass.NORMAL
+		ctas_ok = ctas_ok and cta.size.y >= UiTokens.TOUCH_TARGET and cta.mouse_filter == Control.MOUSE_FILTER_PASS
+	_c("TÜM BAŞARIMLAR / KOLEKSİYONA GİT: V3 SquishyButton NORMAL ≥ %d, kaydırılabilir (PASS)" % UiTokens.TOUCH_TARGET, ctas_ok)
+	var markers_ok: bool = true
+	for key in [&"showcase", &"achievements", &"stats", &"powers", &"collection"]:
+		var header: Control = profile.section(key)
+		markers_ok = markers_ok and header != null and bool(header.get_meta(&"section_marker", false))
+		markers_ok = markers_ok and header.mouse_filter == Control.MOUSE_FILTER_IGNORE and not header.has_meta(&"plate")
+	_c("bölüm başlıkları hafif V3 işaret (SectionMarker), M8.6 oval plaka yok", markers_ok
+		and _count_variation(profile, &"PanelShopSection") == 0)
+	# Sabit üst bant: ilk vitrin yuvası üst satırın sol boşluğunun ALTINA kaydırılır; oraya parmak → hiçbir şey açılmaz.
+	var bar: ScreenTopBar = profile.top_bar()
+	var probe := Vector2(80.0, bar.height() - 20.0)
+	var slot: Control = profile.showcase_slots()[0]
+	var scroll: ScrollContainer = profile.scroll()
+	scroll.scroll_vertical = int(maxf(slot.global_position.y + float(scroll.scroll_vertical) - (probe.y - 60.0), 0.0))
+	await _settle(3)
+	_c("ön koşul: üst satırın sol boşluğunun altında vitrin yuvası var", slot.get_global_rect().has_point(probe)
+		and not bar.title_plate().get_global_rect().has_point(probe))
+	var nav_before: int = _main.nav_navigations
+	await _finger_tap(to_window * probe)
+	await _settle(2)
+	_c("sabit üst banda parmak: altından kayan yuva AÇILMADI (Profil'de kalındı, Koleksiyon yok)", _main._active_tab == 4
+		and profile.visible and not _main._screens[2].visible and _main.nav_navigations == nav_before)
+	scroll.scroll_vertical = 0
+	await _settle(2)
 
 
 # --- Sayaçlar ----------------------------------------------------------------------
@@ -847,7 +915,7 @@ func _level(number: int) -> LevelData:
 
 func _powers_match(profile: CanvasLayer) -> bool:
 	for type in PowerUp.all():
-		if profile.power_count_text(type) != "×%d" % SaveManager.powerup_count(type):
+		if profile.power_count_text(type) != str(SaveManager.powerup_count(type)):
 			return false
 	return true
 

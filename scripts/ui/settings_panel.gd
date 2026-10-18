@@ -32,6 +32,11 @@ extends CanvasLayer
 ## içeriği kadar büyür, güvenli yüksekliği aşınca gövde kaydırılır, sürüm
 ## ve Kapat altlıkta cercevenin içinde kalır.
 ##
+## TASK/064 V3 dokunma kuralı (UI_VISUAL_SYSTEM §27.1): anahtar görseli 96×52 aynen, dokunma alanı 96×64 (kart içi
+## kompakt hedef; ray `UiToggle.track_size` ile ortada); satır düğmeleri (Göster / Aç / Güncelle) 64 px; altlıkta V3
+## `SquishyButton` SECONDARY NORMAL "KAPAT" (84 px — refill penceresinin KAPAT ailesi). Satırlar arası boşluk 8: komşu
+## dokunma alanları arasında ≥ 12 px. Metinler (gizlilik / yaş / politika) bilerek açık kalır (§29: yasal / uyum).
+##
 ## Kayıt sözleşmesi DEĞİŞMEDİ: yalnız `SaveManager.set_sfx_enabled` /
 ## `set_haptics_enabled` yazar (anahtar dokunuşunda); açılış/kapanış yazmaz.
 ## Katman 13: Mola (12) üstünde — ikisi de açıksa Ayarlar önde ve Mola'nın
@@ -50,6 +55,11 @@ const PRIVACY_POLICY_TITLE: String = "Gizlilik politikası"
 ## Owner'ın barındırdığı politika (M9-01); boş = satır yok.
 const PRIVACY_POLICY_SETTING: String = "squishy/privacy/policy_url"
 const MODAL_WIDTH: float = 560.0
+## TASK/064: anahtarın görünen rayı (değişmedi) ve dokunma alanı; satır düğmelerinin genişliği.
+const TOGGLE_TRACK: Vector2 = Vector2(96, 52)
+const TOGGLE_HIT: Vector2 = Vector2(96, UiTokens.TOUCH_COMPACT)
+const ROW_BUTTON: Vector2 = Vector2(132, UiTokens.TOUCH_COMPACT)
+const CLOSE_TEXT: String = "KAPAT"
 
 var _frame: Control
 var _sfx_toggle: UiToggle
@@ -76,7 +86,7 @@ var _age_info_divider: Control
 var _age_info_button: Button
 var _age_info_visible: bool = false
 var _about: Label
-var _close: Button
+var _close: SquishyButton
 
 @onready var _dim: ColorRect = $Center/Dim
 @onready var _anchor: CenterContainer = $Center/Anchor
@@ -87,7 +97,7 @@ func _ready() -> void:
 	_frame = UiKit.modal_shell("AYARLAR", MODAL_WIDTH, &"heading", true, true)
 	_anchor.add_child(_frame)
 	var body: VBoxContainer = _frame.get_meta(&"body")
-	body.add_theme_constant_override("separation", UiTokens.SPACE_XS)
+	body.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 
 	_sfx_toggle = _make_toggle()
 	GestureGuard.own(_sfx_toggle)
@@ -100,7 +110,7 @@ func _ready() -> void:
 	body.add_child(UiKit.settings_row("vibration", "Titreşim", _haptics_toggle))
 	body.add_child(UiKit.settings_divider())
 	_privacy_button = UiKit.button("Göster", &"ButtonSecondary")
-	_privacy_button.custom_minimum_size = Vector2(132, UiTokens.HEIGHT_NORMAL)
+	_privacy_button.custom_minimum_size = ROW_BUTTON
 	_privacy_button.pressed.connect(_toggle_privacy)
 	body.add_child(UiKit.settings_row("info", "Gizlilik", _privacy_button))
 
@@ -135,7 +145,7 @@ func _ready() -> void:
 	_privacy_options_divider.visible = false
 	body.add_child(_privacy_options_divider)
 	_privacy_options_button = UiKit.button(PRIVACY_OPTIONS_BUTTON, &"ButtonSecondary")
-	_privacy_options_button.custom_minimum_size = Vector2(132, UiTokens.HEIGHT_NORMAL)
+	_privacy_options_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_privacy_options_button, _on_privacy_options_pressed)
 	_privacy_options_row = UiKit.settings_row("lock", PRIVACY_OPTIONS_TITLE, _privacy_options_button)
 	_privacy_options_row.name = "PrivacyOptionsRow"
@@ -148,7 +158,7 @@ func _ready() -> void:
 	_privacy_policy_divider.name = "PrivacyPolicyDivider"
 	body.add_child(_privacy_policy_divider)
 	_privacy_policy_button = UiKit.button(PRIVACY_OPTIONS_BUTTON, &"ButtonSecondary")
-	_privacy_policy_button.custom_minimum_size = Vector2(132, UiTokens.HEIGHT_NORMAL)
+	_privacy_policy_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_privacy_policy_button, _on_privacy_policy_pressed)
 	_privacy_policy_row = UiKit.settings_row("help", PRIVACY_POLICY_TITLE, _privacy_policy_button)
 	_privacy_policy_row.name = "PrivacyPolicyRow"
@@ -160,7 +170,7 @@ func _ready() -> void:
 	_age_info_divider.name = "AgeInfoDivider"
 	body.add_child(_age_info_divider)
 	_age_info_button = UiKit.button(AGE_INFO_BUTTON, &"ButtonSecondary")
-	_age_info_button.custom_minimum_size = Vector2(132, UiTokens.HEIGHT_NORMAL)
+	_age_info_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_age_info_button, _on_age_info_pressed)
 	_age_info_row = UiKit.settings_row("calendar", AGE_INFO_TITLE, _age_info_button)
 	_age_info_row.name = "AgeInfoRow"
@@ -177,7 +187,7 @@ func _ready() -> void:
 	_about = UiKit.label("Squishy Merge · Sürüm %s" % version, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	_about.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 	footer.add_child(_about)
-	_close = UiKit.button("Kapat", &"ButtonSecondary")
+	_close = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
 	_close.name = "Close"
 	GestureGuard.on_pressed(_close, close_panel)
 	footer.add_child(_close)
@@ -190,10 +200,12 @@ func _ready() -> void:
 ## Anahtar: `UiKit.switch_toggle` (nane ray + LayerLab topuz). MOUSE_FILTER_PASS:
 ## gövde kısa ekranda kaydırılabildiğinde anahtardan başlayan sürükleme de
 ## kaydırır (Mağaza SATIN AL dersi, M8.6-06.3); BaseButton kaydırma başlayınca
-## basışı iptal eder, anahtar yanlışlıkla dönmez.
+## basışı iptal eder, anahtar yanlışlıkla dönmez. TASK/064: ray 96×52 görünür,
+## dokunma alanı 96×64 (satır yüksekliğinin tamamı).
 func _make_toggle() -> UiToggle:
 	var toggle := UiKit.switch_toggle(true)
-	toggle.custom_minimum_size = Vector2(96, 52)
+	toggle.custom_minimum_size = TOGGLE_HIT
+	toggle.track_size = TOGGLE_TRACK
 	toggle.mouse_filter = Control.MOUSE_FILTER_PASS
 	return toggle
 

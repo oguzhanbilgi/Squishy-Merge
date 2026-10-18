@@ -189,8 +189,13 @@ func _ready() -> void:
 	for i in mini(headers.size(), 4):
 		if (headers[i].get_meta(&"title_label") as Label).text != expected_headers[i]:
 			header_ok = false
-	_c("dört rarity bölüm plakası sırayla YAYGIN / NADİR / EPİK / EFSANEVİ (PanelShopSection ailesi)", header_ok
-		and (headers[0].get_meta(&"plate") as PanelContainer).theme_type_variation == &"PanelShopSection")
+	# TASK/064: M8.6 oval plaka yerine Mağaza V3 rarity alt başlığı (SectionMarker: hap + sayaç + çizgi), dokunma almaz.
+	var marker_ok: bool = true
+	for header in headers:
+		marker_ok = marker_ok and bool(header.get_meta(&"section_marker", false)) and header.has_meta(&"count_label")
+		marker_ok = marker_ok and header.mouse_filter == Control.MOUSE_FILTER_IGNORE and not header.has_meta(&"plate")
+	_c("dört rarity alt başlığı sırayla YAYGIN / NADİR / EPİK / EFSANEVİ (TASK/064 V3 işaret: hap + n/m, oval plaka yok)",
+		header_ok and marker_ok and _count_variation(screen, &"PanelShopSection") == 0)
 	_c("eski parça yok: CandyButton 0, koyu CardPanel 0", _count_class(screen, "CandyButton") == 0
 		and _count_variation(screen, &"CardPanel") == 0 and _count_variation(screen, &"QuietCardPanel") == 0)
 	_c("tam 20 albüm kartı (CollectionSkinCard) — TASK/044: 'Varsayılan' kartı YOK", screen.cards().size() == 20
@@ -289,11 +294,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_c("karta dokunmak detayı açar (Kepekli)", screen.is_detail_open() and screen.detail_id() == &"common_03"
 		and screen.detail_name_text() == "Kepekli")
-	_c("kilitli detay: KOLEKSİYON PARÇASI · YAYGIN · KİLİTLİ · '50 Hamur' notu · MAĞAZAYA GİT (tek eylem)",
-		(screen._detail_kicker as Label).text == "KOLEKSİYON PARÇASI" and screen.detail_rarity_text() == "YAYGIN"
+	_c("kilitli detay: (künye yok — TASK/064) YAYGIN · KİLİTLİ · '50 Hamur' notu · MAĞAZAYA GİT (tek eylem, V3 PRIMARY 84)",
+		screen.detail_kicker_text() == "" and screen.detail_rarity_text() == "YAYGIN"
 		and screen.detail_state_text() == "KİLİTLİ" and screen.detail_note_text().contains("50 Hamur")
 		and screen.detail_primary_text() == "MAĞAZAYA GİT" and screen.detail_secondary_text() == ""
-		and screen.detail_primary().theme_type_variation == &"ButtonPrimary")
+		and screen.detail_primary().kind() == SquishyButton.Kind.PRIMARY
+		and screen.detail_primary().size.y >= UiTokens.TOUCH_TARGET)
 	_c("kilitli detay sahnesi: FINAL sanat + kilit (silüet yok), büyük sanat ≥ 200 px",
 		screen.detail_stage().swatch()._image.texture == SkinLibrary.find(&"common_03").preview_texture
 		and screen.detail_stage().swatch()._lock.visible and screen.detail_stage().art_box().size.x >= 200.0)
@@ -331,7 +337,7 @@ func _ready() -> void:
 	_c("sahip Epic (Acı Sos): EPİK · SAHİPSİN · VİTRİNE EKLE (cyan) · not '3 Squishy', mor hale + mor kaide halkası",
 		screen.detail_name_text() == "Acı Sos" and screen.detail_rarity_text() == "EPİK"
 		and screen.detail_state_text() == "SAHİPSİN" and screen.detail_primary_text() == "VİTRİNE EKLE"
-		and screen.detail_primary().theme_type_variation == &"ButtonPrimary" and screen.detail_secondary_text() == ""
+		and screen.detail_primary().kind() == SquishyButton.Kind.PRIMARY and screen.detail_secondary_text() == ""
 		and screen.detail_note_text().contains("en fazla 3 Squishy")
 		and screen.detail_stage().halo().self_modulate.is_equal_approx(Color(UiTokens.RARITY_EPIC, CollectibleStage.HALO_ALPHA[SkinData.Rarity.EPIC]))
 		and _stage_rim(screen).is_equal_approx(UiTokens.RARITY_EPIC.lerp(Color.WHITE, 0.3))
@@ -341,7 +347,7 @@ func _ready() -> void:
 	_c("vitrin başı (rare_02, avatar): VİTRİNDE · avatar notu · tek eylem VİTRİNDEN ÇIKAR (lavanta ikincil)",
 		screen.detail_id() == &"rare_02" and screen.detail_state_text() == "VİTRİNDE"
 		and screen.detail_note_text() == screen.NOTE_AVATAR and screen.detail_primary_text() == "VİTRİNDEN ÇIKAR"
-		and screen.detail_primary().theme_type_variation == &"ButtonSecondary" and screen.detail_secondary_text() == "")
+		and screen.detail_primary().kind() == SquishyButton.Kind.SECONDARY and screen.detail_secondary_text() == "")
 	_c("detay açıkken başka karta geçiş de kayda yazmadı", FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before
 		and _showcase_signals == signals_before)
 	screen.close_detail(false)
@@ -365,8 +371,8 @@ func _ready() -> void:
 		and not save_now.has("equipped_skin"))
 	_c("detay güncellendi: VİTRİNDE · '2. yuva' · AVATAR YAP (cyan) + VİTRİNDEN ÇIKAR (lavanta)",
 		screen.detail_state_text() == "VİTRİNDE" and screen.detail_note_text().contains("2. yuva")
-		and screen.detail_primary_text() == "AVATAR YAP" and screen.detail_primary().theme_type_variation == &"ButtonPrimary"
-		and screen.detail_secondary_text() == "VİTRİNDEN ÇIKAR" and screen.detail_secondary().theme_type_variation == &"ButtonSecondary")
+		and screen.detail_primary_text() == "AVATAR YAP" and screen.detail_primary().kind() == SquishyButton.Kind.PRIMARY
+		and screen.detail_secondary_text() == "VİTRİNDEN ÇIKAR" and screen.detail_secondary().kind() == SquishyButton.Kind.SECONDARY)
 	_c("kart + başlık güncellendi: epic_01 VİTRİNDE plakası, VİTRİN 2/3", screen.card(&"epic_01").is_showcased()
 		and screen.card(&"epic_01").showcase_plate().visible and screen.showcase_chip_text() == "VİTRİN 2/3")
 	await _wait_action_lock()
@@ -416,7 +422,7 @@ func _ready() -> void:
 		screen.is_replacing() and _showcase_is([&"rare_02", &"epic_01", &"common_01"])
 		and _showcase_signals == signals_before and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before)
 	_c("değiştirme adımı: 'VİTRİN DOLU · 3/3' + soru notu, 3 yuva kutusu yuva sırasıyla (AVATAR / 2. YUVA / 3. YUVA)",
-		(screen._detail_kicker as Label).text == "VİTRİN DOLU · 3/3" and screen.detail_note_text() == screen.REPLACE_NOTE
+		screen.detail_kicker_text() == "VİTRİN DOLU · 3/3" and screen.detail_note_text() == screen.REPLACE_NOTE
 		and tiles.size() == 3 and tiles[0].visible and tiles[1].visible and tiles[2].visible
 		and (tiles[0].get_meta(&"name_label") as Label).text == "Kırmızı Biber"
 		and (tiles[1].get_meta(&"name_label") as Label).text == "Acı Sos"
@@ -562,10 +568,14 @@ func _ready() -> void:
 		and not screen.card(&"epic_01").sparkles()[0].visible
 		and screen.card(&"legendary_01").body().has_theme_stylebox_override("panel")
 		and not screen.card(&"epic_01").body().has_theme_stylebox_override("panel"))
-	_c("bölüm plakaları rarity tonlu (hepsi override; EFSANEVİ sıcak)",
-		(headers[3].get_meta(&"plate") as PanelContainer).has_theme_stylebox_override("panel")
-		and (headers[0].get_meta(&"plate") as PanelContainer).has_theme_stylebox_override("panel")
-		and ((headers[3].get_meta(&"plate") as PanelContainer).get_theme_stylebox("panel") as StyleBoxTexture).modulate_color.r > 0.8)
+	# TASK/064: rarity alt başlığının hapı rarity renginde (Mağaza V3 ile aynı), EFSANEVİ sıcak altın.
+	var legend_pill: PanelContainer = headers[3].get_node_or_null("Pill") as PanelContainer
+	var common_pill: PanelContainer = headers[0].get_node_or_null("Pill") as PanelContainer
+	_c("rarity alt başlık hapları rarity tonlu (EFSANEVİ sıcak altın, YAYGIN gri-lavanta)",
+		legend_pill != null and common_pill != null
+		and (legend_pill.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.is_equal_approx(UiTokens.rarity_color(SkinData.Rarity.LEGENDARY))
+		and (common_pill.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.is_equal_approx(UiTokens.rarity_color(SkinData.Rarity.COMMON))
+		and UiTokens.rarity_color(SkinData.Rarity.LEGENDARY).r > 0.8)
 	_c("kilitli kart gövdesi buzlu (PanelCollectionCardLocked), sahip olunan krem", screen.card(&"common_03").body().theme_type_variation == &"PanelCollectionCardLocked"
 		and screen.card(&"common_01").body().theme_type_variation == &"PanelCollectionCard")
 	_c("kilitli kartta kilit rozeti görünür, sahip olunanda yok; kartta fiyat metni YOK (detayda)", screen.card(&"common_03").swatch()._lock.visible
@@ -873,6 +883,14 @@ func _check_layout(screen: CanvasLayer, safe_top: float, window_tag: String) -> 
 	_c("%s geri oku yok (TASK/057 Tur 2), '+' ≥ 48" % tag, bar.back_button() == null
 		and bar.add_button().size.x >= 48.0 and bar.add_button().size.y >= 48.0)
 	var header: Rect2 = screen.header().get_global_rect()
+	# TASK/064: "+" görseli 48 kalır, dokunma alanı ≥ 84 (V3 ana hedef); albüme (kartlar) inmez — albüm başlığı plakası
+	# dokunma almaz, alanın alt kenarı plakaya birkaç px taşabilir; ekran içinde.
+	var add_hit: Rect2 = (bar.add_button() as HitPadButton).hit_rect_global() if bar.add_button() is HitPadButton else Rect2()
+	_c("%s '+' dokunma alanı ≥ %d (görsel 48), albüme inmez, ekran içinde %s" % [tag, UiTokens.TOUCH_TARGET, add_hit],
+		add_hit.size.x >= UiTokens.TOUCH_TARGET - 0.5 and add_hit.size.y >= UiTokens.TOUCH_TARGET - 0.5
+		and add_hit.end.y <= screen.scroll().global_position.y and screen.header().mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and Rect2(Vector2.ZERO, view).grow(1.0).encloses(add_hit)
+		and add_hit.has_point(bar.add_button().get_global_rect().get_center()))
 	var bar_rect: Rect2 = Rect2(Vector2(0, safe_top), Vector2(view.x, bar_bottom - safe_top))
 	_c("%s albüm başlığı satırın altında (kesişme yok), 24..W-24, ekranda" % tag, header.position.y >= bar_bottom
 		and not header.intersects(bar_rect) and absf(header.position.x - 24.0) <= 1.0
@@ -1030,7 +1048,10 @@ func _detail_fits(screen: CanvasLayer, screen_rect: Rect2, tag: String) -> bool:
 		if r.size.y < 48.0 or not frame_rect.encloses(r) or r.intersects(body_clip) or r.intersects(stage):
 			ok = false
 			why.append("buton %s küçük / dışarıda / gövdeye biniyor %s" % [b.name, r])
-		var title: Label = b.get_meta(&"title_label")
+		var title: Label = (b as SquishyButton).title_label()
+		if r.size.y < UiTokens.TOUCH_TARGET:
+			ok = false
+			why.append("buton %s < %d (TASK/064 V3)" % [b.name, UiTokens.TOUCH_TARGET])
 		if _text_width(title, title.text) > r.size.x - 24.0:
 			ok = false
 			why.append("buton yazısı sığmıyor: %s" % title.text)

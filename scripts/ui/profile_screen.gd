@@ -7,13 +7,12 @@ extends CanvasLayer
 ##            `SettingsPanel`'i açılır; ayar mantığı burada KOPYALANMADI).
 ##   KİMLİK   krem kart: büyük `AvatarButton` (vitrinin ilk parçası; boşsa
 ##            kanonik Squishy) · "Oyuncu" (nötr yerel ad — takma ad YOK) · altında
-##            seçili UNVAN (TASK/045: dokununca unvan seçici açılır) · "Bu
-##            cihazdaki profilin" · avatarın rarity etiketi + adı (ya da kural
-##            ipucu) · tam genişlikte Oyuncu Seviyesi satırı (`PlayerLevelBar`:
-##            LV. N rozeti + candy XP rayı + "84 / 180 XP" — bir sonraki seviyeye
-##            ilerleme; kümülatif XP gösterilmez).
-##   VİTRİN   üç `ProfileShowcaseSlot` (ilk yuva AVATAR); dolu yuva → Koleksiyon'da
-##            o parçanın detayı, boş yuva → Koleksiyon. Gameplay'e etkisi YOK.
+##            seçili UNVAN (TASK/045: dokununca unvan seçici açılır) · avatarın
+##            rarity etiketi + adı · tam genişlikte Oyuncu Seviyesi satırı
+##            (`PlayerLevelBar`: LV. N rozeti + candy XP rayı + "84 / 180 XP" — bir
+##            sonraki seviyeye ilerleme; kümülatif XP gösterilmez).
+##   VİTRİN   üç `ProfileShowcaseSlot` (ilk yuva AVATAR — boşken de rozetli); dolu
+##            yuva → Koleksiyon'da o parçanın detayı, boş yuva → Koleksiyon.
 ##   BAŞARIMLAR (TASK/045)  "7 / 12" + ray (12/12 altın + yıldız) · sıradaki en fazla
 ##            3 hedef (her kategorinin ilk açılmamış başarımı, hedefe en yakın önce)
 ##            · TÜM BAŞARIMLAR → Profil'e ait `AchievementsOverlay` (yeni sekme YOK).
@@ -21,8 +20,14 @@ extends CanvasLayer
 ##            yıldız · tamamlanan level · oynanan tur · en yüksek tier. Hepsi
 ##            `PlayerProfile`'dan (kanonik alanlar + iki yeni sayaç); değer
 ##            yoksa "—", eski kayıtta sayaç "güncellemeden beri" notuyla.
-##   GÜÇLER   dört gücün CANLI stoğu (salt okunur — satın alma butonu YOK).
+##   GÜÇLER   dört gücün CANLI stoğu (salt okunur — satın alma butonu YOK); TASK/064:
+##            Mağaza / HUD V3 dili — lacivert stok kabarcığı, YALNIZ rakam ("×N" değil).
 ##   KOLEKSİYON  N/20 + ray + rarity çipleri + KOLEKSİYONA GİT.
+##
+## TASK/064 V3 tutarlılık: bölüm başlıkları Mağaza V3'ün hafif işareti (`SectionMarker`, M8.6 oval plaka değil);
+## CTA'lar `SquishyButton` NORMAL (84 px); dişli ve unvan hapının dokunma alanı V3 kuralına büyür (`HitPadButton`);
+## sabit üst bant (`HeaderBlock`) dokunuşu yutar — altından kayan yuvaya / CTA'ya düşmez (Mağaza V3 §33.1); TEXT-LIGHT
+## (§29): açıklayıcı alt yazılar ("Bu cihazdaki profilin", avatar kural ipucu, vitrin notu) kalktı.
 ##
 ## Kayıt: Profil'in TEK yazma yolu unvan seçimidir (`TitleSelector` →
 ## `SaveManager.select_title`, açık + farklı unvanda tek yazma). Açılış başarımları
@@ -50,10 +55,7 @@ const BOTTOM_PADDING: float = 56.0
 const HAZE_FADE: float = 28.0
 const IDENTITY_HEIGHT: float = 178.0
 const AVATAR_SIZE: float = 136.0
-const LOCAL_NOTE: String = "Bu cihazdaki profilin"
-const AVATAR_HINT: String = "Vitrine eklediğin ilk Squishy avatarın olur."
 const SHOWCASE_TITLE: String = "VİTRİN"
-const SHOWCASE_NOTE: String = "Vitrin yalnız profilini süsler — oyundaki Squishy'lerin görünümü değişmez."
 const STATS_TITLE: String = "İSTATİSTİKLER"
 const POWERS_TITLE: String = "GÜÇLER"
 const COLLECTION_TITLE: String = "KOLEKSİYON"
@@ -64,11 +66,17 @@ const ENDLESS_LOCKED_NOTE: String = "Sonsuz mod kilitli"
 const ENDLESS_OPEN_NOTE: String = "Sonsuz mod açık"
 const TIER_NOTE: String = "Tier %d"
 const TIER_MIN_NOTE: String = "Tier %d · en az"
-const POWER_TILE: Vector2 = Vector2(159.0, 182.0)
+const POWER_TILE: Vector2 = Vector2(159.0, 168.0)
 const POWER_WELL: float = 92.0
 const POWER_ART: float = 70.0
+## TASK/064: stok kabarcığı (Mağaza `ShopPowerCard` / HUD madalyonu dili) — kuyunun sağ üst omzunda, YALNIZ rakam.
+const POWER_STOCK: float = 42.0
+const POWER_STOCK_TEXT: int = 24
+const POWER_NAME_TEXT: int = 17
 # --- TASK/045: seviye / unvan / başarımlar ---
 const TITLE_BUTTON_HEIGHT: float = 48.0
+## TASK/064: unvan hapı görseli 48 px kalır; dokunma alanı üst / alt 8 px büyür → 64 (V3 kart içi kompakt hedef).
+const TITLE_HIT_PAD: float = (UiTokens.TOUCH_COMPACT - TITLE_BUTTON_HEIGHT) * 0.5
 const TITLE_BUTTON_MARGIN: Vector4 = Vector4(16, 3, 14, 7)
 const LEVEL_BADGE: float = 76.0
 const LEVEL_RAIL: float = 22.0
@@ -96,19 +104,22 @@ var _avatar_line: HBoxContainer
 var _avatar_tag_slot: Control
 var _avatar_tag: PanelContainer
 var _avatar_name: Label
-var _avatar_hint: Label
 var _slots: Array[ProfileShowcaseSlot] = []
 var _stat_tiles: Dictionary = {}
+## PowerUp.Type -> stok rakamı (Label, kabarcığın içinde) / kabarcık (Control, `_draw_stock` ile çizilir).
 var _power_counts: Dictionary = {}
+var _power_bubbles: Dictionary = {}
 var _collection_count: Label
 var _collection_star: TextureRect
 var _collection_bar: ProgressBar
 var _collection_chips: Dictionary = {}
-var _collection_cta: Button
+var _collection_cta: SquishyButton
 var _sections: Dictionary = {}
 var _entry_tween: Tween
+## TASK/064: sabit üst bant (üst satır) dokunuşu yutar (Mağaza V3 `HeaderBlock` deseni).
+var _header_block: Control
 # TASK/045
-var _title_button: Button
+var _title_button: HitPadButton
 var _title_label: Label
 var _level_bar: PlayerLevelBar
 var _achievement_count: Label
@@ -117,7 +128,7 @@ var _achievement_bar: ProgressBar
 var _achievement_caption: Label
 var _achievement_rows: Array[AchievementCard] = []
 var _achievement_dividers: Array[Control] = []
-var _achievements_cta: Button
+var _achievements_cta: SquishyButton
 var _achievements: AchievementsOverlay
 var _titles: TitleSelector
 ## Test kancası: cihaz üst güvenli payı (A36 punch-hole) masaüstünde okunamaz.
@@ -142,12 +153,21 @@ func _ready() -> void:
 	_vignette.texture = _radial_vignette()
 	_haze.texture = _band_gradient(Color(UiTokens.WORLD_INDIGO, 0.78), Color(UiTokens.WORLD_INDIGO, 0.0))
 	_bar = ScreenTopBar.new(TITLE, false, "settings")
+	# TASK/064: dişli görseli 56 px (paylaşılan üst satır ölçüsü) kalır; dokunma alanı V3 ana hedefe (84) büyür.
+	HitPadButton.extend_to(_bar.action_button(), Vector2(ScreenTopBar.ROW_HEIGHT, ScreenTopBar.ROW_HEIGHT),
+		float(UiTokens.TOUCH_TARGET))
 	# TASK/055: üst çubuk (paylaşılan ScreenTopBar) Profil tarafında sahiplenilir — Ayarlar yalnız geçerli dokunuşla
 	# (bkz. GestureGuard). TASK/057 Tur 2: geri oku yok (Ana Sayfa'ya dönüş küresel gezinme kabuğunda + Android GERİ).
 	GestureGuard.own(_bar.action_button())
 	_bar.action_pressed.connect(func() -> void:
 		if GestureGuard.allows(_bar.action_button()):
 			settings_requested.emit())
+	# TASK/064: içerik tam ekran kayar ve üst satırın ALTINA girer; satırın boş yerine (kurdele yanları) dokunuş altından
+	# kayan vitrin yuvasına / CTA'ya düşmesin (Mağaza V3 `HeaderBlock`, §33.1). Haze'in üstünde, üst satırın altında.
+	_header_block = Control.new()
+	_header_block.name = "HeaderBlock"
+	_header_block.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_header_block)
 	_root.add_child(_bar)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -235,8 +255,9 @@ static func _fit_to_body(wrap: Control, body: PanelContainer, min_height: float)
 	fit.call()
 
 
+## TASK/064: hafif bölüm işareti (Mağaza V3 Phase 1A.1 dili — ince çizgi · başlık · ince çizgi), M8.6 oval plaka değil.
 func _section(key: StringName, title: String) -> void:
-	var header := UiKit.section_header(title)
+	var header := SectionMarker.make(title)
 	header.name = "Header_%s" % String(key)
 	_content.add_child(header)
 	_sections[key] = header
@@ -279,13 +300,11 @@ func _build_identity() -> void:
 	# TASK/045: seçili unvan adın hemen altında; dokununca unvan seçici.
 	_title_button = _make_title_button()
 	column.add_child(_title_button)
-	var local := UiKit.label(LOCAL_NOTE, &"LabelCaption")
-	local.add_theme_font_size_override("font_size", 15)
-	local.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
-	column.add_child(local)
+	# TASK/064 TEXT-LIGHT: "Bu cihazdaki profilin" alt yazısı kalktı; unvan hapının büyüyen dokunma alanı (alt +8)
+	# avatar satırına binmesin diye arada aynı kadar nefes payı.
 	var gap := Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gap.custom_minimum_size = Vector2(0, 2)
+	gap.custom_minimum_size = Vector2(0, TITLE_HIT_PAD)
 	column.add_child(gap)
 	_avatar_line = HBoxContainer.new()
 	_avatar_line.name = "AvatarLine"
@@ -302,12 +321,8 @@ func _build_identity() -> void:
 	_avatar_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_avatar_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_avatar_line.add_child(_avatar_name)
-	_avatar_hint = UiKit.label(AVATAR_HINT, &"LabelCaption")
-	_avatar_hint.name = "AvatarHint"
-	_avatar_hint.add_theme_font_size_override("font_size", 15)
-	_avatar_hint.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
-	_avatar_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_avatar_hint)
+	# TASK/064 TEXT-LIGHT: avatar kural ipucu ("Vitrine eklediğin ilk Squishy avatarın olur.") kalktı — vitrinin ilk
+	# yuvası boşken de altın AVATAR rozetini taşır (görsel durum anlamı taşır, §29).
 	# TASK/045: Oyuncu Seviyesi — kartın tam genişliğinde, ince lavanta çizgiyle ayrık.
 	stack.add_child(UiKit.settings_divider())
 	_level_bar = PlayerLevelBar.new(LEVEL_BADGE, LEVEL_RAIL, false)
@@ -315,10 +330,12 @@ func _build_identity() -> void:
 
 
 ## Unvan eylemi (TASK/045): lavanta `title_oval` hap — taç (owner sanatı) + unvan adı +
-## ok. Genişlik içeriğe göre; ≥ 48 dokunma. Kaydırma hapın üstünden de başlar (PASS).
-func _make_title_button() -> Button:
-	var button := Button.new()
+## ok. Genişlik içeriğe göre; görsel 48, dokunma alanı 64 (TASK/064 `HitPadButton`, üst / alt +8). Kaydırma hapın
+## üstünden de başlar (PASS).
+func _make_title_button() -> HitPadButton:
+	var button := HitPadButton.new()
 	button.name = "TitleButton"
+	button.hit_pad = Vector4(0.0, TITLE_HIT_PAD, 0.0, TITLE_HIT_PAD)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -411,12 +428,19 @@ func _build_achievements() -> void:
 		row.name = "Preview%d" % (i + 1)
 		column.add_child(row)
 		_achievement_rows.append(row)
-	_achievements_cta = UiKit.candy_button(ACHIEVEMENTS_CTA, &"ButtonPrimary", 58.0)
-	_achievements_cta.name = "AchievementsCta"
-	UiKit.make_candy_button_scrollable(_achievements_cta)
+	_achievements_cta = _make_cta(ACHIEVEMENTS_CTA, "AchievementsCta")
 	GestureGuard.on_pressed(_achievements_cta, open_achievements)
-	_scroll.scroll_started.connect(func() -> void: UiKit.release_candy_button(_achievements_cta))
 	column.add_child(_achievements_cta)
+
+
+## TASK/064: kart içi CTA = V3 `SquishyButton` PRIMARY NORMAL (84 px = A36'da 48 dp; Mağaza V3 güç CTA'sıyla aynı boy),
+## M8.6 candy_button 58 px yerine. Kaydırılan içerikte: PASS + kaydırma başlayınca basış görseli bırakılır (bileşenin
+## kendi NOTIFICATION_SCROLL_BEGIN'i — M8.6-06.3 kuralı).
+func _make_cta(text: String, node_name: String) -> SquishyButton:
+	var cta := SquishyButton.new(text, SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.NORMAL)
+	cta.name = node_name
+	cta.set_scrollable(true)
+	return cta
 
 
 ## Profil'e ait iki pencere (TASK/045): üst satırın ÜSTÜNDE, ekranın tamamını kaplar.
@@ -452,12 +476,7 @@ func _build_showcase() -> void:
 		GestureGuard.on_pressed(slot, _on_slot_pressed.bind(i))
 		row.add_child(slot)
 		_slots.append(slot)
-	var note := UiKit.label(SHOWCASE_NOTE, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
-	note.name = "ShowcaseNote"
-	note.add_theme_font_size_override("font_size", 15)
-	note.add_theme_color_override("font_color", UiTokens.TEXT_ON_DARK_MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content.add_child(note)
+	# TASK/064 TEXT-LIGHT: vitrin notu ("Vitrin yalnız profilini süsler — …") kalktı; yuva rozetleri + "+" yeterli.
 
 
 func _build_stats() -> void:
@@ -497,8 +516,9 @@ func _build_powers() -> void:
 		row.add_child(_make_power_tile(type))
 
 
-## Güç kutucuğu (salt okunur): krem kart → candy kuyuda owner güç sanatı →
-## "×N" stok → güç adı. Stok 0'da sayı soluk (bilgi; satın alma YOK).
+## Güç kutucuğu (salt okunur): krem kart → candy kuyuda owner güç sanatı + kuyunun sağ üst omzunda lacivert stok
+## kabarcığı (YALNIZ rakam; 0'da da aynı renk — Mağaza V3 §33.3 / §33.9, HUD V3 madalyonu) → güç adı (büyük harf).
+## Satın alma YOK (Mağaza'da). TASK/064: eski "×N" (0'da soluk) yazısı kalktı.
 func _make_power_tile(type: PowerUp.Type) -> Control:
 	var tile := Control.new()
 	tile.name = "Power_%s" % PowerUp.save_key(type)
@@ -519,21 +539,43 @@ func _make_power_tile(type: PowerUp.Type) -> Control:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 2)
 	body.add_child(column)
+	var holder := Control.new()
+	holder.name = "WellHolder"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = Vector2(POWER_WELL, POWER_WELL + 6.0)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(holder)
 	var well := UiKit.candy_well(PowerUp.icon(type), PowerUp.accent(type), POWER_WELL, POWER_ART)
-	well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(well)
-	var count := UiKit.label("×0", &"LabelStat", HORIZONTAL_ALIGNMENT_CENTER)
+	holder.add_child(well)
+	var bubble := Control.new()
+	bubble.name = "Stock"
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.size = Vector2(POWER_STOCK, POWER_STOCK)
+	bubble.position = Vector2(POWER_WELL - POWER_STOCK * 0.62, -POWER_STOCK * 0.06)
+	bubble.draw.connect(_draw_stock.bind(bubble))
+	holder.add_child(bubble)
+	var count := UiType.v3_label("0", UiType.V3_BUTTON, true, HORIZONTAL_ALIGNMENT_CENTER, POWER_STOCK_TEXT)
 	count.name = "Count"
-	count.add_theme_font_size_override("font_size", 28)
-	column.add_child(count)
-	var title := UiKit.label(PowerUp.display_name(type), &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
+	count.position = Vector2(0.0, -2.0)
+	count.size = Vector2(POWER_STOCK, POWER_STOCK)
+	count.add_theme_color_override("font_color", UiTokens.TEXT_ON_DARK)
+	bubble.add_child(count)
+	var title := UiType.v3_label(UiType.upper_tr(PowerUp.display_name(type)), UiType.V3_CARD_TITLE, false,
+		HORIZONTAL_ALIGNMENT_CENTER, POWER_NAME_TEXT)
+	title.name = "Name"
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(title)
 	_power_counts[type] = count
+	_power_bubbles[type] = bubble
 	return tile
+
+
+## Stok kabarcığı: her stokta (0 dahil) aynı lacivert candy daire + beyaz kenar (`ShopPowerCard._draw_stock` reçetesi).
+func _draw_stock(bubble: Control) -> void:
+	UiKit.draw_candy_circle(bubble, Vector2(POWER_STOCK, POWER_STOCK) * 0.5 - Vector2(0.0, 1.0), POWER_STOCK - 4.0,
+		UiTokens.NAVY_PURPLE, UiTokens.NAVY_PURPLE.darkened(0.35), 3.0, 3.0, UiTokens.DEPTH_RESTING, Color.WHITE, 3.0,
+		0.24)
 
 
 func _build_collection() -> void:
@@ -590,13 +632,8 @@ func _build_collection() -> void:
 		chip.add_child(chip_label)
 		chips.add_child(chip)
 		_collection_chips[rarity] = chip_label
-	_collection_cta = UiKit.candy_button(COLLECTION_CTA, &"ButtonPrimary", 58.0)
-	_collection_cta.name = "CollectionCta"
-	UiKit.make_candy_button_scrollable(_collection_cta)
+	_collection_cta = _make_cta(COLLECTION_CTA, "CollectionCta")
 	GestureGuard.on_pressed(_collection_cta, func() -> void: collection_requested.emit())
-	# Parmak CTA'da başlayıp kaydırırsa BaseButton basışı iptal eder ama
-	# button_up yaymaz: basış görseli burada bırakılır (Mağaza 06.3 deseni).
-	_scroll.scroll_started.connect(func() -> void: UiKit.release_candy_button(_collection_cta))
 	column.add_child(_collection_cta)
 
 
@@ -622,6 +659,9 @@ func _layout() -> void:
 	var band: GradientTexture2D = _haze.texture as GradientTexture2D
 	if band != null and band.gradient != null:
 		band.gradient.offsets = PackedFloat32Array([0.0, _bar.height() / _haze.size.y, 1.0])
+	# Sabit bant (üst güvenli pay + üst satır) dokunuşu yutar; solma şeridi geçirgen (içerik orada görünür).
+	_header_block.position = Vector2.ZERO
+	_header_block.size = Vector2(view.x, _bar.height())
 	# İçerik tam ekran kayar; üst pay = sabit satır + boşluk (Mağaza deseni).
 	_scroll.position = Vector2.ZERO
 	_scroll.size = view
@@ -647,10 +687,8 @@ func refresh() -> void:
 	_refresh_stats()
 	var powers: Dictionary = PlayerProfile.power_counts()
 	for type in _power_counts:
-		var count: int = int(powers.get(type, 0))
-		var label: Label = _power_counts[type]
-		label.text = "×%d" % count
-		label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY if count > 0 else UiTokens.TEXT_TERTIARY)
+		# YALNIZ rakam, her stokta aynı renk (stok 0 "pasif" değil — satın alınabilirlik Mağaza'da Hamur'dan).
+		(_power_counts[type] as Label).text = str(int(powers.get(type, 0)))
 	_refresh_collection()
 	_refresh_overlays()
 	_scroll.scroll_vertical = 0
@@ -684,7 +722,6 @@ func _refresh_identity() -> void:
 		_avatar_tag = null
 	var has_avatar: bool = not avatar.is_default()
 	_avatar_line.visible = has_avatar
-	_avatar_hint.visible = not has_avatar
 	if has_avatar:
 		_avatar_tag = UiKit.rarity_tag(int(avatar.rarity))
 		(_avatar_tag.get_meta(&"title_label") as Label).add_theme_font_size_override("font_size", 14)
@@ -878,10 +915,6 @@ func player_name_text() -> String:
 
 func avatar_line_text() -> String:
 	return _avatar_name.text if _avatar_line.visible else ""
-
-
-func avatar_hint_visible() -> bool:
-	return _avatar_hint.visible
 
 
 func showcase_slots() -> Array[ProfileShowcaseSlot]:

@@ -12,6 +12,10 @@ extends Button
 ## M8.6-01: ray variation'ları ve topuz dokusu dışarıdan verilebiliyor
 ## (`UiKit.switch_toggle` → `SwitchOn`/`SwitchOff` + LayerLab topuz);
 ## varsayılanlar M8.5 ayarlar panelini aynen korur.
+##
+## TASK/064: `track_size` verilirse ray (+ topuz) o ölçüde, düğmenin ORTASINA çizilir; düğmenin kendisi (dokunma
+## alanı) daha büyük olabilir — Ayarlar anahtarı görseli 96×52 kalır, dokunma alanı V3 kart içi kompakt hedefe (64 px
+## yükseklik) büyür. Verilmezse (sıfır) ray düğmenin tamamını kaplar (eski davranış birebir).
 
 const TRACK_SIZE: Vector2 = Vector2(88.0, 48.0)
 const KNOB_RADIUS: float = 18.0
@@ -24,6 +28,8 @@ var off_variation: StringName = &"ToggleOff"
 ## Verilirse topuz daire yerine bu dokuyla çizilir (9-slice değil; en/boy
 ## korunarak KNOB_RADIUS*2 yüksekliğe ölçeklenir).
 var knob_texture: Texture2D = null
+## Görünen ray ölçüsü (TASK/064); sıfır = düğmenin tamamı.
+var track_size: Vector2 = Vector2.ZERO
 
 var _knob: float = 0.0
 ## Süren topuz animasyonu (`set_on` onu durdurur: anında kurulan durum animasyonca ezilmesin).
@@ -89,7 +95,7 @@ func _draw() -> void:
 	var target_alpha: float = 0.55 if disabled else 1.0
 	if not is_equal_approx(modulate.a, target_alpha):
 		modulate.a = target_alpha
-	var rect := Rect2(Vector2.ZERO, size)
+	var rect: Rect2 = track_rect()
 	# Kapalıdan açığa geçerken iki ray üst üste soluyor: renk sıçramasın.
 	draw_style_box(_track_off, rect)
 	if _knob > 0.0:
@@ -104,8 +110,8 @@ func _draw() -> void:
 			var faded_tex := on_tex.duplicate() as StyleBoxTexture
 			faded_tex.modulate_color.a = on_tex.modulate_color.a * _knob
 			draw_style_box(faded_tex, rect)
-	var travel: float = size.x - 2.0 * (KNOB_INSET + KNOB_RADIUS)
-	var center := Vector2(KNOB_INSET + KNOB_RADIUS + travel * _knob, size.y * 0.5)
+	var travel: float = rect.size.x - 2.0 * (KNOB_INSET + KNOB_RADIUS)
+	var center := Vector2(rect.position.x + KNOB_INSET + KNOB_RADIUS + travel * _knob, rect.get_center().y)
 	if knob_texture != null:
 		# Doku golgesini kendi tasiyor; yukseklik = topuz capi + tasma payi.
 		var tex_size: Vector2 = knob_texture.get_size()
@@ -117,3 +123,11 @@ func _draw() -> void:
 		return
 	draw_circle(center + Vector2(0, 2), KNOB_RADIUS, Color(0, 0, 0, 0.18))
 	draw_circle(center, KNOB_RADIUS, Color(1, 1, 1, 0.92 if disabled else 1.0))
+
+
+## Görünen ray dikdörtgeni (kontrol koordinatı): `track_size` verildiyse düğmenin ortasında, yoksa düğmenin tamamı.
+func track_rect() -> Rect2:
+	if track_size.x <= 0.0 or track_size.y <= 0.0:
+		return Rect2(Vector2.ZERO, size)
+	var box: Vector2 = Vector2(minf(track_size.x, size.x), minf(track_size.y, size.y))
+	return Rect2((size - box) * 0.5, box)

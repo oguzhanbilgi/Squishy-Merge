@@ -7,8 +7,10 @@ extends Button
 ##   DOLU  üstte yuva rozeti (ilk yuva altın "AVATAR", diğerleri lavanta
 ##         "2. YUVA" / "3. YUVA") → küçük `CollectibleStage` (rarity halesi +
 ##         kaide + nefes alan sanat) → Baloo ad → rarity etiketi.
-##   BOŞ   buzlu lavanta gövde → açık lavanta kuyuda "+" → "BOŞ YUVA" →
-##         "Koleksiyondan ekle".
+##   BOŞ   buzlu lavanta gövde → açık lavanta kuyuda "+" → "BOŞ YUVA". İlk yuva boşken
+##         de altın AVATAR rozetini taşır (TASK/064 TEXT-LIGHT: Profil'deki "Vitrine
+##         eklediğin ilk Squishy avatarın olur." ipucunun yerine görsel durum; ikinci
+##         satır "Koleksiyondan ekle" kalktı — "+" kuyusu eylemi söyler).
 ##
 ## Dokunma yalnız `pressed` yayar; ekran rotayı seçer (dolu → Koleksiyon'da o
 ## parçanın detayı, boş → Koleksiyon). Kayda YAZMAZ. Gameplay'e etkisi YOK.
@@ -22,7 +24,6 @@ const NAME_FONT_SIZE: int = 18
 const AVATAR_TEXT: String = "AVATAR"
 const SLOT_TEXT: String = "%d. YUVA"
 const EMPTY_TITLE: String = "BOŞ YUVA"
-const EMPTY_NOTE: String = "Koleksiyondan ekle"
 const WELL_SIZE: float = 88.0
 ## Gövde tonları (tema `PanelCollectionCard` / `...Locked` ile aynı); iç pay
 ## BODY_MARGIN ile GERÇEKTEN uygulanır — içerik alt dudağa binmez.
@@ -148,10 +149,6 @@ func _build_empty(host: Control) -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_empty.add_child(title)
-	var note := UiKit.label(EMPTY_NOTE, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
-	note.add_theme_font_size_override("font_size", 15)
-	note.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
-	_empty.add_child(note)
 
 
 ## Yuva rozeti: kartın üst kenarına oturan küçük plaka (ilk yuva altın AVATAR).
@@ -184,7 +181,8 @@ func set_entry(entry: SkinEntry) -> void:
 	var filled: bool = entry != null and not entry.is_default()
 	_filled.visible = filled
 	_empty.visible = not filled
-	_badge.visible = filled
+	# İlk yuva (AVATAR) boşken de rozetli: avatar kuralı metin yerine görsel durumla (TASK/064).
+	_badge.visible = filled or _slot == 0
 	_body.theme_type_variation = &"PanelCollectionCard" if filled else &"PanelCollectionCardLocked"
 	_body.add_theme_stylebox_override("panel", UiKit.style("card_bevel_soft",
 		BODY_TINT if filled else BODY_TINT_EMPTY.lerp(UiTokens.LAVENDER_SURFACE, 0.38), BODY_MARGIN))

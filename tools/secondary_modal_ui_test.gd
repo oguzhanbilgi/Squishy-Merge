@@ -249,6 +249,25 @@ func _test_settings() -> void:
 		and settings._sfx_toggle.mouse_filter == Control.MOUSE_FILTER_PASS)
 	_c("anahtarlar kayıttaki değerle açılıyor (ikisi de açık)", settings._sfx_toggle.button_pressed
 		and settings._haptics_toggle.button_pressed)
+	# TASK/064 V3 dokunma kuralı: anahtar rayı 96×52 aynen, dokunma alanı ≥ 64 (kompakt) ve komşusundan ≥ 12 px; satır
+	# düğmeleri ≥ 64; altlık KAPAT = V3 SquishyButton SECONDARY NORMAL (≥ 84).
+	var sfx_rect: Rect2 = settings._sfx_toggle.get_global_rect()
+	var haptics_rect: Rect2 = settings._haptics_toggle.get_global_rect()
+	_c("TASK/064: anahtar dokunma alanı ≥ %d, ray 96×52 ortada, iki anahtar arası ≥ 12 px (%d)" % [UiTokens.TOUCH_COMPACT,
+		int(haptics_rect.position.y - sfx_rect.end.y)], sfx_rect.size.y >= UiTokens.TOUCH_COMPACT
+		and settings._sfx_toggle.track_rect().size == Vector2(96, 52)
+		and Rect2(Vector2.ZERO, sfx_rect.size).encloses(settings._sfx_toggle.track_rect())
+		and haptics_rect.position.y - sfx_rect.end.y >= 12.0)
+	var row_buttons_ok: bool = true
+	for button: Button in [settings._privacy_button, settings._privacy_options_button, settings._privacy_policy_button,
+			settings._age_info_button]:
+		row_buttons_ok = row_buttons_ok and button.custom_minimum_size.y >= UiTokens.TOUCH_COMPACT
+	_c("TASK/064: satır düğmeleri (Göster / Aç / Güncelle) ≥ %d px" % UiTokens.TOUCH_COMPACT, row_buttons_ok
+		and settings._privacy_button.size.y >= UiTokens.TOUCH_COMPACT)
+	_c("TASK/064: altlık KAPAT = SquishyButton SECONDARY NORMAL, ≥ %d px" % UiTokens.TOUCH_TARGET,
+		settings._close is SquishyButton and settings._close.kind() == SquishyButton.Kind.SECONDARY
+		and settings._close.size_class() == SquishyButton.SizeClass.NORMAL and settings._close.title() == "KAPAT"
+		and settings._close.size.y >= UiTokens.TOUCH_TARGET)
 	_c("açmak kayda yazmadı", FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before)
 
 	# SFX: kanonik yol.
