@@ -44,10 +44,6 @@ const CATEGORY_BAND_BELOW: float = 6.0
 const HAZE_FADE: float = 30.0
 const SECTION_GAP: float = 12.0
 const SECTION_SPACER: float = 14.0
-## Bölüm işareti (Phase 1A.1): yükseklik, başlık boyu, çizgi alfası (rarity alt başlığının çizgisiyle aynı aile).
-const SECTION_MARKER_HEIGHT: float = 34.0
-const SECTION_MARKER_TEXT: int = 20
-const SECTION_MARKER_LINE_ALPHA: float = 0.30
 const BOTTOM_PADDING: float = 64.0
 const ENTRY_TIME: float = 0.18
 const SCROLL_TIME: float = 0.32
@@ -225,7 +221,7 @@ func _build_categories() -> void:
 func _build_content() -> void:
 	_content.add_theme_constant_override("separation", SECTION_GAP)
 	_build_free_section()
-	_powers_header = _make_section_marker("PowersHeader", POWERS_TITLE)
+	_powers_header = _section_marker("PowersHeader", POWERS_TITLE)
 	_content.add_child(_powers_header)
 	var power_grid := _make_grid("PowerGrid", 2, POWER_COLUMN_GAP, POWER_ROW_GAP)
 	_content.add_child(power_grid)
@@ -244,7 +240,7 @@ func _build_content() -> void:
 	count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count_chip.add_theme_stylebox_override("panel", UiKit.v3_chip(Color(UiTokens.NAVY_PURPLE_DEEP, 0.55)))
 	count_chip.add_child(_collection_count)
-	_collection_header = _make_section_marker("SkinsHeader", SKINS_TITLE, count_chip)
+	_collection_header = _section_marker("SkinsHeader", SKINS_TITLE, count_chip)
 	_content.add_child(_collection_header)
 	var by_rarity: Dictionary = {}
 	for entry in SkinEntry.all(false):
@@ -273,7 +269,7 @@ func _build_content() -> void:
 ## ÜCRETSİZ bölümü: tek GÜNLÜK özellik kartı (FeatureCard — Ana Sayfa GÜNLÜK karosuyla aynı aile: pembe kuyu, koyu hub
 ## yüzü). Kartın tamamı tek hedef; AÇ görsel CTA. Ödül burada verilmez; onboarding bitmeden bölüm gizli (`_refresh_daily`).
 func _build_free_section() -> void:
-	_free_header = _make_section_marker("FreeHeader", FREE_TITLE)
+	_free_header = _section_marker("FreeHeader", FREE_TITLE)
 	_content.add_child(_free_header)
 	_daily_card = FeatureCard.new(DAILY_TITLE, "", UiTokens.PINK, CHEST_ART)
 	_daily_card.name = "DailyCard"
@@ -289,38 +285,13 @@ func _build_free_section() -> void:
 
 ## Bölüm işareti (TASK/062 Phase 1A.1): ince çizgi · küçük açık lavanta başlık (+ aksesuar, ör. KOLEKSİYON "4/20") · ince
 ## çizgi. Sabit kategori çubuğu gezinmenin sahibi; içerikte aynı kelime büyük mor plaka olarak TEKRARLANMAZ, yalnız bölüm
-## sınırını gösterir (rarity alt başlığından hafif — o renkli hap). Meta: "section_marker", "title_label", "accessory".
-func _make_section_marker(marker_name: String, title: String, accessory: Control = null) -> HBoxContainer:
-	var row := HBoxContainer.new()
+## sınırını gösterir (rarity alt başlığından hafif — o renkli hap). Sprint wave 2: paylaşılan `SectionMarker.make` (TASK/064;
+## bu dosyadaki eski kurucuyla birebir: 34 px, Baloo 20 açık lavanta, çizgi alfası 0.30, aynı düğüm ağacı ve meta
+## "section_marker" / "title_label" / "accessory"); burada yalnız düğüm adı verilir (`_section_header` / testler).
+func _section_marker(marker_name: String, title: String, accessory: Control = null) -> HBoxContainer:
+	var row: HBoxContainer = SectionMarker.make(title, accessory)
 	row.name = marker_name
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", UiTokens.SPACE_MD)
-	row.custom_minimum_size = Vector2(0.0, SECTION_MARKER_HEIGHT)
-	row.add_child(_marker_line())
-	var label := UiType.v3_label(title, UiType.V3_SECTION, true, HORIZONTAL_ALIGNMENT_CENTER, SECTION_MARKER_TEXT)
-	label.name = "Title"
-	label.add_theme_color_override("font_color", UiTokens.LAVENDER_LIGHT)
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(label)
-	if accessory != null:
-		accessory.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(accessory)
-		row.set_meta(&"accessory", accessory)
-	row.add_child(_marker_line())
-	row.set_meta(&"section_marker", true)
-	row.set_meta(&"title_label", label)
 	return row
-
-
-func _marker_line() -> ColorRect:
-	var line := ColorRect.new()
-	line.color = Color(UiTokens.LAVENDER_LIGHT, SECTION_MARKER_LINE_ALPHA)
-	line.custom_minimum_size = Vector2(0.0, 2.0)
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return line
 
 
 ## Rarity alt başlığı: rarity renginde hap ("YAYGIN") + gerçek sahiplik ("5/8", kayıttan) + ince çizgi.

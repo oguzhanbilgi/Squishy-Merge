@@ -6,9 +6,10 @@ extends RefCounted
 ##   `make(title)`      ince çizgi · küçük açık lavanta başlık (Baloo 20) [· aksesuar] · ince çizgi — 34 px
 ##   `rarity(rarity)`   rarity renginde hap ("YAYGIN") + gerçek sahiplik ("3/8", çağırandan) + ince çizgi — 40 px
 ##
-## Ölçü ve renkler `ShopScreen._make_section_marker` / `_make_rarity_header` ile AYNI (Mağaza dosyası bu görevde
-## değişmedi; ileride ortak kullanım için buraya taşınabilir). Meta: "section_marker", "title_label", "accessory" /
-## "count_label". Dokunma almaz (IGNORE) — kaydırma işaretin üstünden de başlar.
+## Ölçü ve renkler Mağaza V3 ile AYNI: `make` sprint wave 2'den beri Mağaza bölüm işaretlerinin de kurucusu
+## (`ShopScreen._section_marker`); `rarity` = `ShopScreen._make_rarity_header` ölçüsü (Mağaza kendi kurucusunu tutar — onun
+## rarity başlığı "section_marker" metasını TAŞIMAZ, `section_headers()` yalnız ana bölümleri sayar). Meta:
+## "section_marker", "title_label", "accessory" / "count_label". Dokunma almaz (IGNORE) — kaydırma işaretin üstünden de başlar.
 
 const HEIGHT: float = 34.0
 const TEXT_SIZE: int = 20

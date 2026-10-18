@@ -186,6 +186,21 @@ func _check_geometry(map: CanvasLayer, tag: String, safe_top: float) -> void:
 	var pills_clear: bool = _pills_clear(map)
 	_c("%s: giriş dinlenme konumunda hiçbir düğüm / plaka / kilit / portal üst satır pill'lerinin altında yarım kalmaz" % tag,
 		pills_clear and map.rest_clear_at(map.scroll_offset()))
+	# Sprint wave 2 (TASK/064 Koleksiyon deseni): Hamur "+" görseli 48 aynen, dokunma alanı 84 (HitPadButton) — ekranda,
+	# güvenli payın altında (TASK/064 Koleksiyon ile aynı geometri: 84 kare görselin ortasında → üst kenar güvenli payın
+	# ≤ 1 px üstü), ⭐ pill'iyle kesişmez; giriş dinlenme konumunda hiçbir düğüm / portal alanına binmez.
+	var add: Button = bar.add_button()
+	var add_hit: Rect2 = (add as HitPadButton).hit_rect_global() if add is HitPadButton else Rect2()
+	var add_overlap: String = ""
+	for target in _all_targets(map):
+		if target.is_visible_in_tree() and _hit(target).intersects(add_hit):
+			add_overlap += " " + String(target.name)
+	_c("%s: Hamur '+' görsel %s, dokunma alanı %s ≥ %d, ekranda, güvenli payın altında, ⭐ ile kesişmez, düğüm binmez%s"
+		% [tag, str(add.size), str(add_hit), UiTokens.TOUCH_TARGET, add_overlap], add is HitPadButton
+		and add.size.x <= 48.5 and add.size.y <= 48.5 and add_hit.size.x >= UiTokens.TOUCH_TARGET - 0.5
+		and add_hit.size.y >= UiTokens.TOUCH_TARGET - 0.5 and add_hit.position.y >= safe_top - 1.5
+		and add_hit.end.x <= view.x + 0.5 and add_hit.has_point(add.get_global_rect().get_center())
+		and not add_hit.intersects(map.stars_pill().get_global_rect()) and add_overlap.is_empty())
 	# Her düğüm kendi kamera konumunda açık bantta (erişilebilir).
 	var reach: String = ""
 	var targets: Array[Control] = []
@@ -507,7 +522,18 @@ func _input_safety() -> void:
 	_c("sınırın ötesine sürüklenip geri dönülünce kamera hemen izler (0 → %.0f, 60 px parmak)" % back,
 		is_zero_approx(clamped) and absf(back - 60.0) <= 1.0)
 	await _refocus(map)
-	# 14) masaüstü fare tekerleği.
+	# 14) Sprint wave 2: Hamur "+" görselinin 10 px ALTINA (pill'in de altı — eskiden dünyaya düşerdi) gerçek parmak →
+	# büyütülmüş dokunma alanı (84) Mağaza'yı açar, level yok. (Tekerlek adımından ÖNCE: bırakılmayan sentetik tekerlek
+	# basışı Viewport'un fare odağını dünyada tutar.)
+	var add_visual: Rect2 = map.top_bar().add_button().get_global_rect()
+	var below: Vector2 = Vector2(add_visual.get_center().x, add_visual.end.y + 10.0)
+	var below_pill: bool = below.y > map.top_bar().pill().get_global_rect().end.y
+	await _tap_at(_screen(below))
+	_c("Hamur '+' görselinin 10 px altına (pill dışı: %s) gerçek dokunuş → Mağaza (84 px dokunma alanı), level yok"
+		% str(below_pill), below_pill and _main._active_tab == 3 and _main._board == null)
+	await _tab(1)
+	await _refocus(map)
+	# 15) masaüstü fare tekerleği.
 	before = map.scroll_offset()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN

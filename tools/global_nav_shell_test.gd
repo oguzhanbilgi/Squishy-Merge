@@ -150,6 +150,12 @@ func _setup_contract() -> void:
 		nav.footprint().position.y > bar_bottom + 200.0)
 	_c("kabuğun payı = tepsi + merkez taşması + alt boşluk (%.0f px)" % nav.reserve(),
 		is_equal_approx(nav.reserve(), GlobalNav.TRAY_HEIGHT + NavItem.CENTER_RISE + GlobalNav.BOTTOM_GAP))
+	# Sprint wave 2 (TASK/064 bulgusu): yuvasız tepsi ekran altına 16–20 tuval px (eskiden 8 ≈ A36'da 12 fiziksel px);
+	# yuva varken aralık AYNEN 28 (BANNER_GAP).
+	var no_slot_gap: float = nav.get_viewport().get_visible_rect().size.y - nav.tray_rect().end.y
+	_c("yuvasız alt boşluk 16–20 tuval px (%.0f; bottom_gap %.0f), banner aralığı aynen 28" % [no_slot_gap, nav.bottom_gap()],
+		is_zero_approx(UiKit.banner_slot()) and no_slot_gap >= 16.0 and no_slot_gap <= 20.0
+		and is_equal_approx(nav.bottom_gap(), GlobalNav.BOTTOM_GAP) and is_equal_approx(GlobalNav.BANNER_GAP, 28.0))
 	_c("tepsi boşlukları alttaki içeriğe dokunuş sızdırmaz (STOP)",
 		(nav.get_node("Root/Tray") as Control).mouse_filter == Control.MOUSE_FILTER_STOP)
 	var band_ok: bool = true

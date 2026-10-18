@@ -237,6 +237,9 @@ func _ready() -> void:
 	_bar.set_title_visible(false)
 	# TASK/055: üst çubuk (paylaşılan ScreenTopBar) Harita tarafında sahiplenilir — gezinme yalnız geçerli dokunuşla.
 	# TASK/057 Tur 2: geri oku yok (Ana Sayfa'ya dönüş küresel gezinme kabuğunda + Android GERİ).
+	# Sprint wave 2 (TASK/064 Koleksiyon deseni): Hamur "+" görseli 48 px aynen; dokunma alanı V3 ana hedefe (84) büyür
+	# (güvenli paydan üst satırın ~14 px altına; ⭐ pill'i solda, satırda başka dokunma hedefi yok).
+	HitPadButton.extend_to(_bar.add_button(), _bar.add_button().custom_minimum_size, float(UiTokens.TOUCH_TARGET))
 	GestureGuard.own(_bar.add_button())
 	_bar.add_pressed.connect(func() -> void:
 		if GestureGuard.allows(_bar.add_button()):

@@ -47,8 +47,9 @@ const DESTINATIONS: Array = [
 ]
 const TRAY_HEIGHT: float = 92.0
 const SIDE_MARGIN: float = 12.0
-## Tepsi ile ekran altı (gesture bar) arası.
-const BOTTOM_GAP: float = 8.0
+## Banner yuvası YOKKEN tepsi ile ekran altı (gesture bar) arası. Sprint wave 2 (TASK/064 bulgusu): 8 → 16 — 8 tuval px
+## A36'da ~12 fiziksel px'ti (tepsi ekran kenarına yapışık). Yuva varken BANNER_GAP geçerli (değişmedi).
+const BOTTOM_GAP: float = 16.0
 ## Banner yuvası varken tepsi ile banner arası (dokunulmayan dock şeridi).
 const BANNER_GAP: float = 28.0
 const TRAY_PAD_X: float = 6.0

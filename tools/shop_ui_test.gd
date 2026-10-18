@@ -140,6 +140,24 @@ func _ready() -> void:
 			markers_light = false
 	_c("bölüm işaretleri HAFİF (Phase 1A.1): büyük oval plaka yok, ≤ 40 px, başlık < cip yazısı (%d)"
 		% ShopCategoryBar.TEXT_SIZE, markers_light)
+	# Sprint wave 2: bölüm işaretleri paylaşılan SectionMarker.make ile kurulur — Phase 1A.1 ölçüsü birebir: 34 px, Baloo 20
+	# açık lavanta, iki çizgi (alfa 0.30, 2 px), dokunma almaz; düğüm adları (FreeHeader / PowersHeader / SkinsHeader) aynen.
+	var shared_ok: bool = headers.size() == 3
+	var names: Array[String] = ["FreeHeader", "PowersHeader", "SkinsHeader"]
+	for i in headers.size():
+		var row: Control = headers[i]
+		var title_label: Label = row.get_meta(&"title_label")
+		var lines: Array[Node] = row.find_children("*", "ColorRect", false, false)
+		var lines_ok: bool = lines.size() == 2
+		for line: ColorRect in lines:
+			lines_ok = (lines_ok and line.color.is_equal_approx(Color(UiTokens.LAVENDER_LIGHT, SectionMarker.LINE_ALPHA))
+				and is_equal_approx(line.custom_minimum_size.y, 2.0))
+		shared_ok = (shared_ok and i < names.size() and String(row.name) == names[i]
+			and is_equal_approx(row.custom_minimum_size.y, SectionMarker.HEIGHT) and is_equal_approx(SectionMarker.HEIGHT, 34.0)
+			and title_label.get_theme_font_size("font_size") == SectionMarker.TEXT_SIZE and SectionMarker.TEXT_SIZE == 20
+			and title_label.get_theme_color("font_color").is_equal_approx(UiTokens.LAVENDER_LIGHT)
+			and row.mouse_filter == Control.MOUSE_FILTER_IGNORE and lines_ok)
+	_c("bölüm işaretleri paylaşılan SectionMarker (34 px, Baloo 20 açık lavanta, çizgi 0.30, IGNORE, adlar aynen)", shared_ok)
 	_c("GÜNLÜK kartı: FeatureCard, başlık TEK kelime 'GÜNLÜK' (bölüm başlığını tekrarlamaz), AÇ CTA, alt yazı YOK, PASS",
 		shop.daily_card() is FeatureCard and shop.daily_card().title_text() == "GÜNLÜK"
 		and shop.daily_card().cta() != null and shop.daily_card().cta().title() == "AÇ"
