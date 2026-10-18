@@ -49,7 +49,9 @@ const SCHEMA_KEYS: Array[String] = ["age_ad_band", "daily_challenge", "daily_rew
 	"onboarding_completed", "onboarding_completed_day", "player_meta_version", "player_xp",
 	"powerup_starter_granted", "powerups", "profile_counters_partial", "profile_showcase",
 	"rewarded_power_quota", "selected_title_id", "sfx_enabled",
-	"total_merges", "total_rounds_played", "unlocked_achievements", "unlocked_skins"]
+	"total_merges", "total_rounds_played", "unlocked_achievements", "unlocked_skins",
+	# TASK/062 Phase 1B: Başlangıç Paketi penceresi + satın alma defteri (StarterPack).
+	"starter_offer", "iap"]
 
 var _fails: int = 0
 var _checks: int = 0
@@ -405,7 +407,7 @@ func _save_manager_integration() -> void:
 	for key in SCHEMA_KEYS:
 		expected.append(key)
 	expected.sort()
-	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge (sabit %d anahtar)" % expected.size(), keys == expected)
+	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap (sabit %d anahtar)" % expected.size(), keys == expected)
 
 	# Eski (TASK/043 dönemi) kayıt: normal yüklenir, TASK/044 + TASK/045 göçleri bellekte.
 	var legacy: Dictionary = {"highest_level_unlocked": 4, "level_stars": {"1": 2, "2": 3, "3": 3},

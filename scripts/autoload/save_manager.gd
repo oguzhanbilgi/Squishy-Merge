@@ -50,6 +50,22 @@ enum TitleResult { SELECTED, ALREADY, LOCKED, UNKNOWN }
 ##   INSUFFICIENT  Hamur yetmiyor · INVALID geçersiz tip / adet / parça / fiyat · OWNED parça zaten sahip olunan — doğrulama
 ##                 reddi: hiçbir alan değişmez, diske yazılmaz.
 enum PurchaseResult { PURCHASED, PENDING, SAVE_FAILED, INSUFFICIENT, INVALID, OWNED }
+## Başlangıç Paketi hak işleminin sonucu (TASK/062 Phase 1B — `grant_starter_pack_checked`).
+##   GRANTED          12 güç + 500 Hamur + defter + teklif "purchased" TEK işlemde; kanonik kayıt bayt bayt doğrulandı.
+##   SAVE_PENDING     işlem bellekte, doğrulanmış yeni kayıt kurtarma kopyasında (`.tmp`) — geri ALINMAZ; açılış / sonraki
+##                    kayıt kanonik ada taşır. ONAY (acknowledge) kanonik kayıt defteri taşıyana kadar YOK.
+##   SAVE_FAILED      bir sonraki okuma işlemi getirmez: yalnız işlemin alanları (güç, Hamur, defter, teklif) geri döner;
+##                    onay yok → Play satın almayı onaysız tutar, sonraki uzlaştırma aynı tek hakkı yeniden dener.
+##   DUPLICATE        bu jeton zaten defterde (yinelenen callback / tekrar oynatma): ikinci hak YOK, kayda yazılmaz.
+##   ALREADY_OWNED    bu kayıt paketi BAŞKA bir jetonla zaten aldı: ikinci hak YOK (kayıt başına bir kez).
+##   RESTORE_SKIPPED  onaylı (başka kayıtta verilmiş) satın alma + StarterPack.restore_policy MARK_OWNED_ONLY: içerik yok.
+##   NOT_PURCHASED    durum PURCHASED değil (PENDING / belirsiz): hak YOK.
+##   INVALID          jeton özeti biçimsiz.
+##   LEDGER_CORRUPT   defter okunamıyor: fail-closed, hak YOK (onaysız ödeme Play'de 3 günde iade olur).
+enum StarterGrantResult { GRANTED, SAVE_PENDING, SAVE_FAILED, DUPLICATE, ALREADY_OWNED, RESTORE_SKIPPED, NOT_PURCHASED,
+	INVALID, LEDGER_CORRUPT }
+## Başlangıç Paketi bu kayda verildi (GRANTED / SAVE_PENDING) — Hamur / güç / teklif yüzeyleri tazelenir.
+signal starter_pack_granted(result: int)
 ## Okunan tamsayı kayıt değerinin mutlak sınırı (int64 ~9.22e18'in altında): üstü bozuk
 ## sayılır — `int()` dönüşümü platforma bağlı olmasın, `x ± 1` sarmasın (TASK/045).
 const SAFE_INT_LIMIT: float = 9.0e18
@@ -195,6 +211,14 @@ const DEFAULT_DATA: Dictionary = {
 		"version": 1,
 		"completed_day_key": "",
 	},
+	## Başlangıç Paketi (TASK/062 Phase 1B — Issue #1 §6): 72 saatlik teklif penceresi. Kural / doğrulama StarterPack'te
+	## (sürümlü blok; bozuk → "ineligible", fail-closed). YENİ kayıt "none" (pencere başlangıç olayını bekler); bloğu OLMAYAN
+	## eski kayıt yüklemede BELLEKTE StarterPack.legacy_block() (öneri: "ineligible") — `_migrate_starter_offer`.
+	"starter_offer": {"version": 1, "status": "none", "start_unix": 0, "seen_max_unix": 0},
+	## Gerçek para satın alma defteri (TASK/062 Phase 1B): verilen satın almaların jeton SHA-256 özetleri — idempotens
+	## anahtarı (yinelenen callback / aynı jeton ikinci kez vermez). Ham jeton / sipariş kimliği SAKLANMAZ. Bozuk defter
+	## ONARILMAZ (ham değer kalır; hak verme reddedilir) — StarterPack.sanitize_ledger.
+	"iap": {"version": 1, "granted": []},
 }
 
 
@@ -236,6 +260,7 @@ func load_game() -> void:
 	_migrate_missions(parsed)
 	_migrate_daily_challenge(parsed)
 	_migrate_rewarded_power_quota(parsed)
+	_migrate_starter_offer(parsed)
 	_grant_starter_powerups()
 	# A36 kapısı: kanonik ad boşken SaveFile `.bak`'ı kanonik ada KOPYALAR — kopya eski bandı
 	# taşır ve bir sonraki açılış onu geçerli kanonik diye okurdu (yaş sorusunda çıkan oyuncuda
@@ -1216,6 +1241,130 @@ func _settle_purchase(before: Dictionary) -> int:
 
 static func _purchase_holds(result: int) -> bool:
 	return result == PurchaseResult.PURCHASED or result == PurchaseResult.PENDING
+
+
+# --- Başlangıç Paketi (TASK/062 Phase 1B — Issue #1 §6; kurallar StarterPack, akış BillingService) ---
+#
+# Pencere: `starter_offer` bloğu (unix saniye + yalnız ileri giden yüksek su işareti). Hak: `iap` defteri (jeton SHA-256) ile
+# idempotent TEK işlem — Hamur satın almalarıyla AYNI kontrollü yazma ve geri alma (`_settle_purchase`). Okumalar YAZMAZ.
+# Özellik bayrağı kapalıyken (StarterPack.billing_enabled / offer_enabled false, varsayılan) gözlem hiçbir şey yazmaz ve
+# hiçbir yüzey bu bölümü çağırmaz.
+
+## Yükleme göçü — YALNIZ bellekte (diğer göçlerle aynı ilke). Blok varsa doğrulanır (bozuk → "ineligible", fail-closed);
+## yoksa (Phase 1B öncesi kayıt) StarterPack.legacy_block(). Defter (`iap`) burada DEĞİŞTİRİLMEZ: yoksa DEFAULT_DATA'nın
+## boş defteri (hiç verilmedi — doğru), bozuksa ham değer KALIR (boşa çevirmek verilmiş paketi yeniden verdirebilirdi).
+func _migrate_starter_offer(parsed: Dictionary) -> void:
+	if parsed.has(StarterPack.KEY_BLOCK):
+		data[StarterPack.KEY_BLOCK] = StarterPack.sanitize(parsed[StarterPack.KEY_BLOCK])
+	else:
+		data[StarterPack.KEY_BLOCK] = StarterPack.legacy_block()
+
+
+## Doğrulanmış teklif bloğu (kopya) — YAZMAZ.
+func starter_offer_block() -> Dictionary:
+	return StarterPack.sanitize(data.get(StarterPack.KEY_BLOCK))
+
+
+## Defter okunabiliyor mu (bozuksa hak verilmez, teklif gizlenir).
+func starter_ledger_ok() -> bool:
+	return not StarterPack.sanitize_ledger(data.get(StarterPack.KEY_LEDGER)).is_empty()
+
+
+## Doğrulanmış defter (kopya) ya da {} (bozuk) — YAZMAZ.
+func iap_ledger() -> Dictionary:
+	return StarterPack.sanitize_ledger(data.get(StarterPack.KEY_LEDGER))
+
+
+## Paket bu kayda verildi mi (teklif "purchased" ya da defterde ürün).
+func starter_pack_owned() -> bool:
+	if String(starter_offer_block().get("status", "")) == StarterPack.STATUS_PURCHASED:
+		return true
+	return StarterPack.ledger_has_product(iap_ledger(), StarterPack.PRODUCT_ID)
+
+
+## Türetilmiş teklif durumu (StarterPack.State) — YAZMAZ.
+func starter_offer_state(now: int) -> int:
+	if starter_pack_owned():
+		return StarterPack.State.PURCHASED
+	return StarterPack.state(starter_offer_block(), now, starter_ledger_ok())
+
+
+## Kalan süre (s): ACTIVE değilse 0. Yüksek su işaretli (saat geri alınınca artmaz) — YAZMAZ.
+func starter_offer_remaining(now: int) -> int:
+	if starter_pack_owned():
+		return 0
+	return StarterPack.remaining_sec(starter_offer_block(), now, starter_ledger_ok())
+
+
+## Gözlem noktası (Main: açılış, onboarding tamamlanınca, öne dönüş — INTEGRATION_PLAN). Bayraklar kapalıysa ya da saat
+## geçersizse HİÇBİR ŞEY yapmaz. Pencere başlamadıysa ve başlangıç olayı (StarterPack.start_trigger) gerçekleştiyse başlatır
+## (TEK yazma). Aktif pencerede yüksek su işaretini ilerletir; yalnız adım (SEEN_PERSIST_STEP_SEC) aşıldıysa ya da pencere
+## bu gözlemde bittiyse yazar — açılış / öne dönüş başına en çok bir yazma, normal gezinme yazmaz. Döner: yazma denendi mi.
+func observe_starter_offer(now: int) -> bool:
+	if not (StarterPack.billing_enabled and StarterPack.offer_enabled) or not StarterPack.is_valid_unix(now):
+		return false
+	var block: Dictionary = starter_offer_block()
+	if StarterPack.should_start(block, now, onboarding_completed()):
+		data[StarterPack.KEY_BLOCK] = StarterPack.after_start(block, now)
+		save_game()
+		return true
+	var observed: Dictionary = StarterPack.after_observe(block, now)
+	if not bool(observed["persist"]):
+		return false
+	data[StarterPack.KEY_BLOCK] = observed["block"]
+	save_game()
+	return true
+
+
+## Başlangıç Paketi hakkı — TEK yetkili işlem (yalnız BillingService çağırır; UI asla). `token_hash` = satın alma jetonunun
+## SHA-256'sı (StarterPack.hash_token), `purchase_state` = BillingBackend.PurchaseState, `acknowledged` = Play'in onay
+## bayrağı (onaylı + defterde yok = başka kayıtta verilmiş → StarterPack.restore_policy). Pencere / süre KONTROL EDİLMEZ:
+## parası ödenmiş satın alma süre bitse de verilir. Mutasyon: her güçten +StarterPack.POWER_COUNT, +StarterPack.DOUGH Hamur,
+## defter += {ürün, jeton özeti, unix}, teklif "purchased" — TEK `save_game_checked` (`_settle_purchase`: SAVE_FAILED'de
+## yalnız bu dört alan işlem öncesine döner). Doğrulama reddi diske YAZMAZ. Sonuç StarterGrantResult.
+func grant_starter_pack_checked(token_hash: String, purchase_state: int, acknowledged: bool, now: int) -> int:
+	if not StarterPack.is_token_hash(token_hash):
+		return StarterGrantResult.INVALID
+	if purchase_state != BillingBackend.PurchaseState.PURCHASED:
+		return StarterGrantResult.NOT_PURCHASED
+	var ledger: Dictionary = iap_ledger()
+	if ledger.is_empty():
+		return StarterGrantResult.LEDGER_CORRUPT
+	if StarterPack.ledger_has_token(ledger, token_hash):
+		return StarterGrantResult.DUPLICATE
+	if starter_pack_owned():
+		return StarterGrantResult.ALREADY_OWNED
+	if acknowledged and StarterPack.restore_policy == StarterPack.RestorePolicy.MARK_OWNED_ONLY:
+		return StarterGrantResult.RESTORE_SKIPPED
+	var before: Dictionary = _purchase_snapshot(["powerups", "dough", StarterPack.KEY_LEDGER, StarterPack.KEY_BLOCK])
+	var stock: Dictionary = _powerup_stock().duplicate()
+	for type in PowerUp.all():
+		var key: String = PowerUp.save_key(type)
+		stock[key] = int(stock.get(key, 0)) + StarterPack.POWER_COUNT
+	data["powerups"] = stock
+	data["dough"] = dough() + StarterPack.DOUGH
+	data[StarterPack.KEY_LEDGER] = StarterPack.ledger_after_grant(ledger, StarterPack.PRODUCT_ID, token_hash, now)
+	data[StarterPack.KEY_BLOCK] = StarterPack.after_purchase(starter_offer_block())
+	var settled: int = _settle_purchase(before)
+	if settled == PurchaseResult.SAVE_FAILED:
+		return StarterGrantResult.SAVE_FAILED
+	var result: int = StarterGrantResult.GRANTED if settled == PurchaseResult.PURCHASED \
+		else StarterGrantResult.SAVE_PENDING
+	starter_pack_granted.emit(result)
+	return result
+
+
+## Onay ön koşulu: KANONİK kayıt dosyasının (diskte — bellek değil) defteri bu jeton özetini taşıyor mu. Yan etkisiz okuma:
+## dosya taşımaz / silmez (SaveFile.recovery_source ile aynı seçim; kanonik geçerli değilse false). Hak yalnız bellekte ya da
+## yalnız kurtarma kopyasındayken (SAVE_PENDING) false → onay ertelenir.
+func starter_grant_is_durable(token_hash: String) -> bool:
+	if SaveFile.recovery_source(save_path) != save_path:
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not parsed is Dictionary:
+		return false
+	var ledger: Dictionary = StarterPack.sanitize_ledger((parsed as Dictionary).get(StarterPack.KEY_LEDGER))
+	return StarterPack.ledger_has_token(ledger, token_hash)
 
 
 # --- Günlük giriş (M5) ---
