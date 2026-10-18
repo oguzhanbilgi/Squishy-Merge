@@ -651,8 +651,8 @@ func _test_sources() -> void:
 				print("    eski bağımlılık: ", path, " -> ", word)
 	_c("taşınan ekranlarda panel_candy / ModalPanel / CandyButton / UiPalette yok", legacy_free)
 	var shop_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_screen.gd")
-	_c("Mağaza onayı hâlâ modal_frame + seat_modal_close (değişmedi)",
-		shop_src.contains("UiKit.modal_frame(\"Satın Al\"") and shop_src.contains("UiKit.seat_modal_close(_frame)"))
+	_c("Mağaza onayı TASK/062 V3: UiKit.confirm_shell (modal_shell v2 iskeleti; eski modal_frame yok)",
+		shop_src.contains("UiKit.confirm_shell(") and not shop_src.contains("UiKit.modal_frame("))
 	var daily_src: String = FileAccess.get_file_as_string("res://scripts/ui/daily_rewards_popup.gd")
 	var settings_src: String = FileAccess.get_file_as_string("res://scripts/ui/settings_panel.gd")
 	_c("Günlük penceresi kayda yazmıyor (add_dough / record_daily_login / claim_if_new_day / save_game yok)",

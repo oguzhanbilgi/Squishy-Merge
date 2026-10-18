@@ -332,14 +332,14 @@ func _scenario_shop_ui() -> void:
 	_check("GUCLER bolumu var", text.contains("GÜÇLER"))
 	_check("KOLEKSIYON bolumu var (TASK/044: eski SKINLER)", text.contains("KOLEKSİYON") and not text.contains("SKİNLER"))
 	for type in PowerUp.all():
-		_check("%s karti var" % PowerUp.display_name(type),
-			text.contains(PowerUp.display_name(type)))
-		_check("%s fiyati gorunuyor" % PowerUp.display_name(type),
-			text.contains("%d Hamur" % PowerUpEconomy.price(type)))
-	# Metin kaliplari M8.6-05 magaza kartiyla ayni: stok rozeti "Stok ×N",
-	# bakiye ust satir pill'inde yalin sayi (Home/Harita ile ayni). Kalip
-	# degisirse burasi da degismeli.
-	_check("stok x1 gorunuyor", text.contains("Stok ×1"))
+		_check("%s karti var (TASK/062 V3: Turkce buyuk harf ad)" % PowerUp.display_name(type),
+			text.contains(UiType.upper_tr(PowerUp.display_name(type))))
+		_check("%s fiyati gorunuyor (fiyat CTA'si: Hamur ikonu + rakam, PowerUpEconomy ile ayni)" % PowerUp.display_name(type),
+			shop.power_card(type).price_text() == str(PowerUpEconomy.price(type)))
+	# TASK/062 V3 metin kaliplari: stok rozeti YALNIZ rakam ("Stok ×N" / "x3" yok), bakiye ust satir pill'inde yalin
+	# sayi (Home/Harita ile ayni). Kalip degisirse burasi da degismeli.
+	_check("stok 1 gorunuyor (yalniz rakam, '×' yok)", shop.power_card(PowerUp.Type.BOMB).stock_text() == "1"
+		and not text.contains("Stok ×") and not text.contains("×"))
 	_check("Hamur bakiyesi gorunuyor", shop.top_bar().pill().get_meta("value_label").text == "5000")
 
 	# Satin alma sonrasi refresh stogu ve bakiyeyi guncelliyor mu?
@@ -347,12 +347,13 @@ func _scenario_shop_ui() -> void:
 	shop.refresh()
 	await get_tree().process_frame
 	var after: String = _collect_text(shop)
-	_check("satin alma sonrasi stok x3 gorunuyor", after.contains("Stok ×3"))
+	_check("satin alma sonrasi stok 3 gorunuyor", shop.power_card(PowerUp.Type.BOMB).stock_text() == "3"
+		and not after.contains("×"))
 	_check("satin alma sonrasi bakiye guncellendi",
 		shop.top_bar().pill().get_meta("value_label").text == str(SaveManager.dough()))
 
-	# Parasi yetmeyince kart "yetmiyor" durumunda olmali (M8.6-05: buton
-	# soluk cyan ButtonBuyLocked, `disabled` DEGIL — dokununca geri bildirim;
+	# Parasi yetmeyince kart "yetmiyor" durumunda olmali (TASK/062 V3: fiyat CTA'si
+	# SquishyButton INSUFFICIENT — soluk, `disabled` DEGIL, dokununca geri bildirim;
 	# satin alma yine kanonik yolda reddedilir).
 	_reset_save(0)
 	shop.refresh()
@@ -387,11 +388,12 @@ func _collect_text(node: Node) -> String:
 
 func _all_buy_buttons_locked(shop: CanvasLayer) -> bool:
 	for card in shop.power_cards():
-		if card.is_affordable() or card.buy_button().theme_type_variation != &"ButtonBuyLocked":
+		if (card.is_affordable() or card.buy_button().state() != SquishyButton.State.INSUFFICIENT
+				or card.buy_button().disabled):
 			return false
 	for card in shop.skin_cards():
 		if not card.is_owned() and (card.is_affordable()
-				or card.buy_button().theme_type_variation != &"ButtonBuyLocked"):
+				or card.buy_button().state() != SquishyButton.State.INSUFFICIENT or card.buy_button().disabled):
 			return false
 	return true
 

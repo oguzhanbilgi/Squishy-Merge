@@ -83,7 +83,7 @@ func _ready() -> void:
 	var before_dough: int = SaveManager.dough()
 	shop._open_power_confirm(PowerUp.Type.BOMB); await get_tree().process_frame
 	_c("onay acildi", shop._confirm.visible)
-	_c("onay fiyat metni", shop._confirm_price.text.contains("120 Hamur"))
+	_c("onay fiyat metni (TASK/062 V3: Hamur ikonu + rakam)", shop.confirm_price_text() == "120")
 	_c("geri tusu onayi kapatir", shop.handle_back() and not shop._confirm.visible)
 	shop._open_power_confirm(PowerUp.Type.BOMB); await get_tree().process_frame
 	shop._confirm_yes.pressed.emit()
@@ -131,9 +131,9 @@ func _ready() -> void:
 	SaveManager.data["dough"] = 500
 	shop2.refresh(); await get_tree().process_frame
 	_c("magaza: kilitli kartta Satin Al", shop2._cards.has("rare_02") and shop2.skin_card(&"rare_02").buy_button().visible)
-	_c("magaza: kilitli kart FINAL onizleme + kilit", _first_swatch(shop2._cards["rare_02"])._image.texture == SkinLibrary.find(&"rare_02").preview_texture and _first_swatch(shop2._cards["rare_02"])._lock.visible)
+	_c("magaza: satilik kart FINAL onizleme, kilit rozeti YOK (TASK/062 Phase 1A.1; Koleksiyon'da kilit aynen)", _first_swatch(shop2._cards["rare_02"])._image.texture == SkinLibrary.find(&"rare_02").preview_texture and not _first_swatch(shop2._cards["rare_02"])._lock.visible)
 	_c("magaza: kilitli Legendary gercek sanat", _first_swatch(shop2._cards["legendary_01"])._image.texture == SkinLibrary.find(&"legendary_01").preview_texture)
-	_c("magaza: kilitli kart fiyat metni", shop2.skin_card(&"rare_02").price_text() == "150 Hamur")
+	_c("magaza: kilitli kart fiyat CTA rakami (TASK/062 V3)", shop2.skin_card(&"rare_02").price_text() == "150")
 	shop2._open_confirm(SkinLibrary.find(&"rare_02")); await get_tree().process_frame
 	shop2._confirm_yes.pressed.emit()
 	await get_tree().process_frame

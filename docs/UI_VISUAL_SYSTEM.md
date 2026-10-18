@@ -733,6 +733,10 @@ verisi, unlock/yıldız kuralı, fizik, skin, reklam politikası DEĞİŞMEDİ.
 
 ## 16. Production Mağaza (M8.6-05 / 05.1 cila) — A36 CİHAZ KAPISI GEÇTİ (6baafbd)
 
+> **ÖNCEKİ DURUM (tarihsel).** Bu bölüm M8.6-05 Mağaza'sını anlatır; bazı ayrıntıları main'de zaten eskimişti (geri oku
+> TASK/057'de, "SKİNLER" başlığı TASK/044'te kalktı; M8.9-02 GÜNLÜK ÖDÜLLER bölümü eklendi). **TASK/062 Phase 1A Mağaza
+> V3** (owner ONAYLADI 2026-10-18; yerel dalda, main entegrasyonu BEKLİYOR) güncel tarif için **§33**.
+
 **Karar:** eski M8.5-10 mağazası (tam genişlik koyu satırlar, 72 px ikon,
 sağda neon pill, alt sekme çubuğu) "ayar listesi / dashboard" okunuyordu.
 Yeni yön: **dikey casual-game dükkânı** — ürün sanatı odak, krem candy
@@ -2755,3 +2759,125 @@ GÜNLÜK ÖDÜLLER penceresinin yeniden tasarımı (TASK/058'de düzeltilen giri
 bildirim / tost (teslim sessiz: Ana Sayfa Hamur hapı güncellenir — owner kararı); görev geçmişi; reklamla yenileme /
 ikiye katlama; görev serisi; erişilebilirlik okuyucu adları (projede erişilebilirlik katmanı yok — durumlar metin +
 ikonla).
+
+## 33. Mağaza V3 (TASK/062 Phase 1A + 1A.1) — OWNER ONAYLADI (görsel + Samsung A36 elle 7/7, 2026-10-18); yerel dalda, main entegrasyonu BEKLİYOR
+
+**Karar ve kapsam (owner, TASK/062 Phase 1A brief'i):** M8.6-05 Mağaza'sı (§16) Squishy UI System V3 diline (§27) ve
+TEXT-LIGHT / ICON-FIRST ilkesine (§29) taşındı; yalnız GERÇEK ürünler (GÜNLÜK ödüller + 4 güç + 20 koleksiyon parçası).
+Başlangıç Paketi / gerçek para / indirim / reklam ürünü YOK (Phase 1B ayrı); Ana Sayfa `OfferSlot` BOŞ ve gizli kalır
+(§28). Fiyat / ödül / kota DEĞİŞMEDİ. Dal `task/062-shop-v3-starter-pack` (yerel, commit yok).
+
+### 33.1 Kompozisyon (720 tuval; ölçümler `tools/shop_v3_shots.tscn` SHOT-MEASURE)
+
+| Bölge | İçerik |
+|---|---|
+| ÜST (sabit) | `ScreenTopBar("MAĞAZA")` aynen (pembe kurdele + Hamur hapı; "+" ve geri oku yok) — 720×1280'de 70 px, A36 (üst pay 61) 131 px |
+| KATEGORİ (sabit) | `ShopCategoryBar`: ÜCRETSİZ · GÜÇLER · KOLEKSİYON — üç eşit candy cip, 672×64 (her cip ≥ 64 × ~217), satırın 8 px altında; ikon = owner sanatı (sandık · Bomba · Sade Squishy) + tek kelime. Seçili: krem yüz + koyu mor yazı + altın kenar + sıcak altın hale (küresel gezinmenin seçili ailesi); seçili olmayan: koyu hub yüzü + beyaz yazı |
+| HAZE | düz koyu bant kategori çubuğunun 6 px altına kadar, sonra 30 px solma; içerik dinlenmede bunun altında başlar (`content_top`: 720×1280 → 178, A36 → 239). Sabit bölge (y 0 → bant sonu) `HeaderBlock` (STOP) ile dokunuşu YUTAR: cip arası / üst boşluk / bant dokunuşu altından kayan karta / CTA'ya düşmez; solma şeridi geçirgen (içerik orada görünür) |
+| İÇERİK | ÜCRETSİZ işareti + GÜNLÜK `FeatureCard` (124 px) · GÜÇLER işareti + 2×2 güç kartı · KOLEKSİYON işareti ("N/20" sayaç aksesuarı) — Phase 1A.1: bölüm işareti = ince çizgi · küçük açık lavanta başlık (20 px) · ince çizgi, 34 px (önce 53 px oval plaka; §33.9) + 4 rarity alt başlığı + 3 sütun parça ızgarası; alt pay `64 + UiKit.bottom_inset + nav.reserve()` |
+| ALT | küresel gezinme kabuğu (§27; pay 140 / banner'lı 160 / kompakt 120) + banner yuvası (112) — son satır payın ÜSTÜNE kaydırılır |
+
+İçerik uzunluğu 720×1280 + banner: **5 670 → 4 179 px** (−%26; parçalar 2 → 3 sütun) **→ 4 122 px** (Phase 1A.1 hafif
+bölüm işaretleri). İlk ekranda ÜCRETSİZ + GÜNLÜK +
+GÜÇLER başlığı + ilk güç satırı tamamen görünür (A36'da iki güç satırı + KOLEKSİYON başlığı).
+
+### 33.2 Kategori gezinmesi
+
+Cip `category_selected(key)` → `scroll_to_section(key, animate)`: bölüm başlığı sabit bölgenin hemen altına (0.32 s
+cubic kaydırma, içerik sonu sınırında kalır). Seçili cip kaydırmayı izler (`_sync_category`): en üstte ilk görünen bölüm,
+başlığı sabit kenarı geçen son bölüm, içerik sonunda son bölüm; programatik kaydırma sürerken hedef seçili kalır,
+parmakla kesilirse kaydırma oyuncuya geçer. Cip yeni sahne / ikinci Mağaza açmaz; `GestureGuard.on_pressed` (iptal edilen
+dokunuş seçmez). ÜCRETSİZ bölümü onboarding bitmeden gizliyse cipi de gizli.
+
+### 33.3 Kartlar
+
+| Kart | Anatomi | Durumlar |
+|---|---|---|
+| GÜNLÜK (`FeatureCard`, koyu hub yüzü) | pembe kuyuda sandık sanatı · "GÜNLÜK" (tek kelime; bölüm başlığını tekrarlamaz) · durum cipi · AÇ (PRIMARY kompakt, görsel CTA — kartın tamamı tek hedef, PASS) | cip: dört hak duruyor → altın HAZIR · kısmen → altın "N KALDI" · hepsi alındı → nane ✓ TAMAM; ücretsiz alınacak bir şey varsa (giriş ödülü / ücretsiz sandık) "!" dikkat rozeti (Ana Sayfa GÜNLÜK karosuyla aynı) |
+| Güç (`ShopPowerCard`, 328×337) | krem V3 yüzey (yükseltilmiş derinlik, ince lavanta halka) · vurgu renginde candy kuyu 150 + owner sanatı 124 · sağ üst omuzda stok kabarcığı 58 (lacivert — Phase 1A.1'den beri 0'da da AYNI lacivert + beyaz rakam, gri değil; YALNIZ rakam) · Türkçe büyük harf ad (Baloo 26) · fiyat CTA'sı = `SquishyButton CURRENCY NORMAL` 296×84 (Phase 1A.1: küçük "AL" 22 + Hamur ikonu 36 + rakam 26 px; Hamur yetmezken "AL" yok) | yeterli → nane; yetmiyor → INSUFFICIENT (krem yüz + mercan rakam, DOKUNULABİLİR — sallanma + "HAMUR YETMİYOR · N EKSİK"); PURCHASED → kart pop + kabarcık pop + nane parıltı + 5 yıldız |
+| Parça (`ShopSkinCard`, 216×290) | krem V3 yüz, rarity kenarı (Yaygın açık lavanta · Nadir mavi · Epik mor + hafif hale · Efsanevi altın 4 px + altın hale + 3 sessiz pırıltı) · rarity renginde düşük alfa radyal hale + gerçek owner sanatı 144 (satılıkta da TAM renk final sanat, kilit rozeti YOK — Phase 1A.1) · ad (Baloo 21) · eylem yuvası 64 | satılık → fiyat CTA'sı (CURRENCY kompakt 192×64; yetiyorken "AL" 18 + ikon 24 + rakam 21); sahip → TEK nane "✓ SAHİPSİN" cipi, CTA yok, yüz bir ton geri; PURCHASED → kart + Squishy + cip pop |
+
+Rarity etiketi karttan kalktı (rarity alt başlığında + kenarda); "Stok ×N", "N Hamur" kelimesi, güç amaç alt yazısı,
+"Koleksiyonunda" ipucu kalktı (§29). Rarity alt başlığı: rarity renginde hap ("YAYGIN" — Yaygın / Efsanevi koyu yazı,
+Nadir / Epik beyaz) + gerçek sahiplik "n/m" + ince çizgi.
+
+### 33.4 Satın alma onayı (`UiKit.confirm_shell` — üretimde ilk kullanım)
+
+Kurdele = ürün adı (BOMBA / KARABİBER); gövde: büyük sanat (güç kuyusu 164 + sanat 134; parça krem kuyu + sanat 178 +
+rarity etiketi; önizleme alınacak parçayı tam renk gösterir — kilit rozeti / soluk ton yok; Phase 1A.1'den beri kart da kilitsiz) · kısa mekanik (güç: `ShopPowerCard.purpose` — gerçek oyun kuralı; Temizleyici sınırı
+`PowerUp.CLEAR_SMALL_MAX_TIER`'den; parça: "Koleksiyonuna kalıcı eklenir.") · güçte "STOK 3 → 4" (iki stok kabarcığı) ·
+fiyat (Hamur ikonu 44 + rakam 36) · "BAKİYE 335 → 215"; altlık VAZGEÇ (SECONDARY) + SATIN AL (CURRENCY, Hamur ikonlu)
+84 px; oturmuş X; karartma bırakışta kapatır (iptal kapatmaz). Açılış / kapanışta Main 300 ms parmak yatışması kurar
+(`shop.overlay_changed → settle_touch_input`); açıkken gezinme kabuğu gizli; Android GERİ önce onayı kapatır. SATIN AL:
+pencere ÖNCE kapanır (ikinci basış görünmeyen düğmede eylem üretmez), sonra tek kanonik işlem.
+
+### 33.5 Sonuç geri bildirimi (kalıcılık sınıfı — GAME_DESIGN §5.7.6)
+
+| Sonuç | Görünen |
+|---|---|
+| PURCHASED | `ui_purchase` + orta titreşim + kart kutlaması + nane plaka "BOMBA +1" / "KOLEKSİYONA EKLENDİ" + bakiye pop |
+| PENDING | kutlama YOK (satın alma sesi / titreşim / bakiye pop'u yok; nötr `ui_select`); altın plaka "KAYIT BEKLİYOR" (1.8 s); stok / bakiye bellekteki (kurtarılabilir) duruma tazelenir |
+| SAVE_FAILED | `ui_invalid` + hafif titreşim; pembe plaka "KAYDEDİLEMEDİ" (1.8 s); kart / bakiye işlem öncesi (geri alındı) |
+| INSUFFICIENT (onay açıkken bakiye düştü) | pembe "HAMUR YETMEDİ" |
+
+Plaka kartın hemen altında (sığmazsa üstünde), sabit bölge ile kabuk arasında (34 px yükselişi dahil — kategori
+çubuğuna binmez); yeni onay açılınca ve sekmeden çıkınca biter. Oyun içi refill penceresi (Main, TASK/060 arayüzü aynen):
+PURCHASED → satın alma sesi + titreşim; PENDING → pencere kapanır, güç verilir, kutlama YOK (nötr `ui_select`);
+SAVE_FAILED → pencere açık, "KAYDEDİLEMEDİ".
+
+### 33.6 Dokunma / girdi
+
+Tüm satın alma / cip / GÜNLÜK eylemleri `GestureGuard.on_pressed` (TASK/055). Kaydırma içindeki CTA'lar PASS
+(`set_scrollable(true)`; kaydırma başlayınca basış görseli bırakılır — M8.6-06.3); CTA üzerinden başlayan sürükleme
+kaydırır, onay açmaz. Ölçüler: güç CTA 84 (TOUCH_TARGET), parça CTA 64 (TOUCH_COMPACT), cip 64.
+
+### 33.7 Kanıt ve araçlar
+
+`tools/shop_v3_shots.tscn` (`-- <çıktı> [GxY] [banner|a36|a36nb] [only=01,…]`; yönlendirilmiş test kaydı, eski
+Mağaza'da da çalışır — önce / sonra aynı durumlar): 01 genel · 02 güçler · 03 güç durumları · 04–06 koleksiyon · 07 / 08
+onaylar · 09 / 10 satın alma sonrası · 11 yetersiz · 12 SAVE_FAILED · 13 PENDING · 14 hepsi sahip. Testler:
+`shop_ui_test` (V3 — yapı, kategori, satın alma, sürükleme, sabit bölge boşluk dokunuşu, gerçek parmak dizisiyle 300 ms
+yatışma, GERİ, 4 pencere + A36, gizli metin dahil yasaklar), `shop_purchase_safety_test` (yeni — sonuç sözleşmesi + 32
+durumluk hata matrisi + Mağaza / refill geri bildirimi, refill PENDING kutlamasız). Owner inceleme paketi
+`build/qa_062_phase1a/TASK062_PHASE1A_OWNER_REVIEW.zip`.
+
+### 33.8 Bilinçli olarak YAPILMAYAN
+
+Başlangıç Paketi / teklif kartı / Play Billing (Phase 1B, owner kararları); gerçek para fiyatı / indirim; yeni sink /
+fiyat / ödül değişikliği; Mağaza'da ödüllü güç refill'i (TASK/060 kararı: yalnız oyunda); Ana Sayfa / Harita / oyun
+yeniden tasarımı; kaydırma konumunu sekme geçişinde koruma (giriş en üstten — §27.4 kuralı aynen).
+
+### 33.9 Phase 1A.1 cila (owner incelemesi sonrası — yalnız sadeleştirme)
+
+Owner Phase 1A ekranlarını inceledi: görsel yön korunur, dört küçük düzeltme (+ P6). Yeni asset / tasarım sistemi / ekonomi
+YOK; öğe EKLEMEK yerine AZALTILDI.
+
+| Konu | Phase 1A | Phase 1A.1 |
+|---|---|---|
+| Bölüm başlıkları | kategori cipiyle aynı kelime büyük mor oval plaka (`UiKit.section_header_v3`, 53 px) | hafif ortalı işaret: ince çizgi · küçük açık lavanta başlık 20 px (cip yazısı 21'in altında) · ince çizgi, 34 px; KOLEKSİYON "N/20" aksesuarı aynen; kaydırma hedefi / seçili cip aynı düğüm (`ShopScreen._make_section_marker`, meta `section_marker`) |
+| Satılık parça kartı | final sanat %93 soğuk ton + pembe kilit rozeti | TAM renk, kilit YOK (yerel `SkinEntry` önizleme kopyası `owned = true`); satılık / sahip ayrımı fiyat CTA'sı ↔ "✓ SAHİPSİN" + yüz tonu. Koleksiyon ekranının kilit dili DEĞİŞMEDİ |
+| Fiyat CTA'sı | Hamur ikonu + rakam (Varyant A) | Varyant B: ikonun SOLUNDA küçük "AL" (`SquishyButton.set_lead`; NORMAL 22 / COMPACT 18 px, rakam 26 / 21 baskın); Hamur yetmezken (INSUFFICIENT) "AL" gizli — yalnız ikon + mercan rakam. Boy sınıfları (84 / 64) ve candy yüzey aynen. A/B kontrollü çekim: `tools/shop_v3_shots.tscn ... cta=a` |
+| Stok 0 kabarcığı | gri (`ROLE_DISABLED`) + soluk rakam — "pasif" algısı | stoklu kabarcıkla aynı lacivert + beyaz rakam (`ShopPowerCard.stock_fill_color`); satın alınabilirlik yalnız Hamur'dan |
+| Oyun içi refill PENDING (P6) | pencere kapanır, kutlama yok, ayrı not yok | + mevcut HUD durum plakasında "KAYIT BEKLİYOR" ~2 s (`GameBoard.flash_status`; dokunma almaz); oyun / girdi / hedefleme / refill semantiği aynen |
+
+Ölçüm (720×1280 + banner): içerik 4 179 → 4 122 px; güç CTA 296×84, parça CTA 192×64, cip 64 — değişmedi; A36 ilk ekranında
+dört güç kartı + KOLEKSİYON işareti + YAYGIN alt başlığı görünür. Kanıt: `build/qa_062_phase1a1/` (önce / sonra, A/B,
+duyarlı matris, testler).
+
+### 33.10 Android export: kabuk zemini çapaları (Phase 1A.3 / 1A.4)
+
+Gerçek A36'da Mağaza, Koleksiyon ve Profil'in arkası düz griydi (Godot varsayılan temizleme rengi 77,77,77); masaüstünde
+hiç görünmedi. Neden: Godot 4.6.3 export'u bir Control'ün (`Root`) altındaki `ShellBackdrop` örneğine `anchors_preset = 0`
+yazıyor; cihazda zemin 0×0 kalıyor, gece kasabası çizilmiyor. Ana Sayfa (zemin doğrudan CanvasLayer altında) etkilenmiyor.
+**Kural:** `ShellBackdrop`'u bir Control altına koyan her ekran `_ready()` başında
+`_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)` çağırır (Mağaza / Koleksiyon / Profil; TASK/046.1 yaş
+ekranıyla aynı yöntem). Zemin ve katmanları `mouse_filter = IGNORE` kalır. Masaüstünde etkisiz (kaynak sahnede çapalar
+zaten tam ekran) — bu yüzden `shop_ui_test` / `collection_ui_test` / `profile_test` dışa aktarılmış başlangıç durumunu
+(çapa 0) elle kurup zeminin tam ekran olduğunu doğrular. Kanıt: `build/qa_062_background_fix/` (kök neden, APK dosyalarıyla
+masaüstü render) ve `build/qa_062_background_fix/a36_final/` (gerçek A36 önce / sonra).
+
+### 33.11 Onay durumu
+
+Owner kabulü (2026-10-18): Mağaza V3 görsel tasarımı APPROVED; gerçek Samsung A36 (QA paketi `…qa062`) — owner'ın 7 elle
+kontrolü 7 / 7 PASS, Mağaza / Koleksiyon / Profil zemini PASS, gerçek Google TEST banner PASS, QA kayıt koruması PASS. Yerel
+dalda commit; main entegrasyonu ayrı owner onayı BEKLİYOR. Başlangıç Paketi / Play Billing (Phase 1B) UYGULANMADI.

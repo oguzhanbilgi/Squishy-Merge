@@ -161,7 +161,11 @@ eşitlemesi sırasında yeniden koşulmadı (§4.40) · güç başına 2/gün ö
 (2026-10-12; merge commit / rebase / squash / cherry-pick / force push YOK; dal `task/061-daily-missions-v3` = `fab7095`
 duruyor); tam masaüstü kapısı `b26e63a` (60 / 60, 7906 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2) + takip `a46c42c`
 odak koşusu (5 / 5, 989 kontrol) entegrasyondan ÖNCE geçti — entegrasyon ve doküman eşitlemesi sırasında yeniden
-koşulmadı (§4.41) · TASK/062 BAŞLAMADI (ekonomi değerlendirmesi PENDING) · Release PAUSED.
+koşulmadı (§4.41) · **TASK/062 Phase 1A Mağaza V3 + satın alma kayıt güvenliği — APPROVED / COMPLETE, yerel dalda
+commit** (Phase 1A 2026-10-13, 1A.1 cila 2026-10-14, 1A.2 gerçek A36 kapısı 2026-10-14, 1A.3 / 1A.4 Android export zemin
+düzeltmesi Mağaza / Koleksiyon / Profil 2026-10-15; owner görsel onayı APPROVED + Samsung A36 elle 7 / 7 PASS 2026-10-18;
+yerel dal `task/062-shop-v3-starter-pack`, push YOK, main DEĞİŞMEDİ — **main entegrasyonu PENDING**; Phase 1B Başlangıç
+Paketi / Play Billing UYGULANMADI; ekonomi değerlendirmesi PENDING — §4.42) · Release PAUSED.
 Release izi ayrı. Sırada: içerik derecesi + yargı bölgesi kararları + 13+ seçici uyum riski (owner) → gizlilik
 politikası → upload anahtarı → gerçek AdMob kimlikleri → mağaza varlıkları / Play Console,
 sonra ilk imzalı üretim AAB'si ve M10 (Play kapalı test) ·
@@ -3987,6 +3991,100 @@ Profil / Ayarlar TASK/064.
 - **Commit'ler:** `dc4a923` model + işlemler · `9e625cc` kart / pencere · `24829a9` Ana Sayfa rozeti + sonuç · `2025b68`
   Main · `3549e77` test + çekim aracı · `a0b6bcf` inceleme düzeltmeleri · `5a69699` dal-aşaması doküman · `b26e63a`
   kayıt güvenliği sertleştirmesi (kod + test) · sertleştirme / owner kabulü dokümanı.
+### 4.42 Mağaza V3 + satın alma kayıt güvenliği (TASK/062 Phase 1A + 1A.1) — APPROVED / COMPLETE, yerel dalda commit (main'de DEĞİL)
+
+> **Phase 1A — APPROVED / COMPLETE, yerel commit (2026-10-18).** Owner kabulü: Mağaza V3 görsel tasarımı APPROVED;
+> gerçek Samsung A36 (QA paketi `com.obappstudio.squishymerge.qa062`, ayrı paket — üretim / önceki QA paketleri
+> dokunulmadı) owner'ın 7 elle kontrolü **7 / 7 PASS**; Mağaza / Koleksiyon / Profil zemini PASS; gerçek Google TEST banner
+> PASS; QA062 kayıt koruması PASS. Owner onayıyla TASK/062 Phase 1A tek yerel commit olarak dala alındı; **push YOK, main
+> DEĞİŞMEDİ (`b48899b`), main entegrasyonu PENDING** (ayrı onay). Phase 1B (Başlangıç Paketi + Play Billing) UYGULANMADI;
+> fiyat / ödül / kota / ekonomi DEĞİŞMEDİ; Release PAUSED. Ara aşamalar:
+> - **1A.2 (2026-10-14) gerçek A36 kapısı:** izole derleme kopyasından ayrı QA paketi `…qa062` kuruldu (önceki paketlerin
+>   üzerine kurulum yok); sentetik dokunma / satın alma / kayıt (SAVED / PENDING / FAILED) / refill / TEST banner kontrolleri
+>   PASS (`build/qa_062_a36/`).
+> - **1A.3 (2026-10-15) kök neden:** cihazda Mağaza arkası düz gri (Godot varsayılan temizleme rengi 77,77,77). Godot 4.6.3
+>   export'u `Root/Backdrop` (ShellBackdrop) örneğine `anchors_preset = 0` yazıyor → cihazda zemin 0×0; masaüstü kaynak
+>   sahneden çalıştığı için görünmüyor. APK dosyaları masaüstünde çalıştırılarak yeniden üretildi; Mağaza `_ready()`'de
+>   `set_anchors_and_offsets_preset(PRESET_FULL_RECT)` (TASK/046.1 yaş ekranı yöntemi) (`build/qa_062_background_fix/`).
+> - **1A.4 (2026-10-15) Koleksiyon + Profil aynı düzeltme + gerçek A36:** tam masaüstü kapısı **61 / 61 temiz, 8 163
+>   kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2**; üç ekranda kaynak + dışa aktarılmış başlangıç kontrolü, 3 / 3 negatif
+>   kontrol öldü; masaüstü görünümü değişmedi (129 kare, gerçek yerleşim farkı 0). QA062 veri korunarak yerinde güncellendi
+>   (`install -r`, APK `5bf58bd6…`, aynı imza / versionCode); QA kaydı baştan sona bayt-aynı; gerçek A36'da üç ekran gece
+>   kasabası (77,77,77 → 34,35,91), dokunma / GERİ / kaydırma / gezinme / kapat-aç PASS; günlükte hata 0
+>   (`build/qa_062_background_fix/a36_final/`). UI_VISUAL_SYSTEM §33.10–33.11.
+
+> **Phase 1A.1 — IMPLEMENTED, OWNER REVIEW PENDING (2026-10-14).** Owner Phase 1A ekranlarını (ChatGPT üzerinden)
+> inceledi: Shop V3 eski Mağaza'dan belirgin şekilde daha kaliteli, yön korunur; nihai kabulden önce dört küçük düzeltme +
+> P6 istendi ve aynı yerel dalda, Phase 1A'nın commit'lenmemiş çalışma ağacının üstüne uygulandı (commit / push / merge
+> YOK, main = `b48899b` DEĞİŞMEDİ; owner görsel onayı VERİLMEDİ; A36 yok). (1) içerikteki büyük oval bölüm plakaları →
+> hafif ortalı işaret (ince çizgi · 20 px başlık · ince çizgi, 34 px; kaydırma hedefi / seçili cip aynı) · (2) Mağaza'daki
+> satılık parça kartında kilit rozeti kaldırıldı, sanat tam renk (Koleksiyon ekranının kilidi aynen) · (3) fiyat CTA'sı
+> Varyant B: küçük "AL" + Hamur ikonu + rakam, Hamur yetmezken yalnız ikon + mercan rakam (A/B kontrollü çekimle seçildi;
+> 84 / 64 px aynen) · (4) stok 0 kabarcığı gri değil, aynı lacivert + beyaz rakam · P6: oyun içi refill PENDING'de mevcut
+> HUD durum plakasında "KAYIT BEKLİYOR" ~2 s (`GameBoard.flash_status`; akış / girdi / hedefleme aynen). Kayıt işlemi
+> (`SaveManager` / `SaveFile`) bu turda DEĞİŞMEDİ. Kanıt: `shop_ui_test` 212, `shop_purchase_safety_test` 222; hedefli 18
+> suite 0 FAIL; 22 / 22 negatif kontrol (Phase 1A'nın 16'sı + 6 yeni) öldü; tam masaüstü kapısı **61 / 61 temiz, 8 157 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2** (`build/qa_062_phase1a1/tests/gate/`); sahibin
+> kaydı bayt-aynı. Owner paketi `build/qa_062_phase1a1/TASK062_PHASE1A1_VISUAL_REVIEW_SMALL.zip`. UI_VISUAL_SYSTEM §33.9.
+
+> **IMPLEMENTED — OWNER REVIEW PENDING (2026-10-13).** Yerel dal `task/062-shop-v3-starter-pack` (taban `b48899b` = main =
+> origin/main); **commit YOK, push YOK, main DEĞİŞMEDİ**, PR / merge YOK. Owner görsel onayı VERİLMEDİ; gerçek Samsung A36
+> kapısı KOŞULMADI (APK / telefon / ADB yok). Başlangıç Paketi + Play Billing (Phase 1B) UYGULANMADI; fiyat / ödül / kota
+> DEĞİŞMEDİ. Release PAUSED. Owner paketi `build/qa_062_phase1a/TASK062_PHASE1A_OWNER_REVIEW.zip` (git dışı).
+
+- **Phase 0 (denetim, kod yok — `build/qa_062_phase0/`):** kanonik Mağaza / ekonomi / ödeme denetimi, Başlangıç Paketi
+  ekonomisi ve 72 saat uygunluk tasarımı, Shop V3 yerleşim planı, owner karar matrisi (D-B1… / D-P… / D-E…). **Bulgu
+  (düzeltildi, aşağıda):** `purchase_powerup_with_dough` / `purchase_skin_with_dough` `save_game()` sonucunu yok sayıp
+  her zaman `true` dönüyordu; Mağaza yazılamayan kayıtta da başarı gösteriyordu (önce kareleri 12 / 13: hata
+  enjeksiyonunda eski Mağaza "Bomba ×1 alındı").
+- **Bilgi mimarisi:** MAĞAZA üst satırı (aynen) · sabit **kategori çubuğu** `ShopCategoryBar` (ÜCRETSİZ · GÜÇLER ·
+  KOLEKSİYON — üç candy cip, 64 px; dokununca bölüme 0.32 s kaydırma, seçili cip kaydırmayı izler) · **ÜCRETSİZ**: tek
+  GÜNLÜK `FeatureCard` (sandık sanatı, HAZIR / "N KALDI" / ✓ TAMAM cipi, ücretsiz hak varken "!" rozeti, AÇ → mevcut
+  GÜNLÜK ÖDÜLLER penceresi; onboarding bitmeden gizli — kural aynen) · **GÜÇLER** 2×2 (328×337; kuyu 150 + owner sanatı
+  124, stok YALNIZ rakam kabarcıkta, fiyat = 84 px Hamur CTA'sı; mekanik açıklama karttan onaya taşındı) · **KOLEKSİYON**
+  "N/20" + rarity alt başlıkları (gerçek n/m) + 3 sütun parça kartı (216×290; rarity kenarı / hale, satılıkta 64 px fiyat
+  CTA'sı, sahipte tek "✓ SAHİPSİN"). İçerik uzunluğu 720×1280 + banner 5 670 → 4 179 px (−%26). UI_VISUAL_SYSTEM §33.
+- **Onay penceresi** (`UiKit.confirm_shell`, üretimde ilk kullanım): kurdele = ürün adı, büyük sanat (parçada önizleme
+  tam renk — kilit / soluk ton yok), kısa mekanik, güçte "STOK n → n+1", fiyat, "BAKİYE önce → sonra", VAZGEÇ + SATIN AL
+  (CURRENCY), X. Açılış / kapanışta Main 300 ms parmak yatışması (`shop.overlay_changed → settle_touch_input`);
+  ACTION_CANCEL satın almaz (`GestureGuard`); CTA'dan başlayan sürükleme kaydırır; SATIN AL pencereyi ÖNCE kapatır (çift
+  dokunuş tek satın alma); Android GERİ önce onayı kapatır; açıkken gezinme kabuğu gizli. Sabit bölge (üst satır +
+  kategori + bant) `HeaderBlock` ile dokunuşu yutar — cip arası / bant dokunuşu altından kayan CTA'ya düşmez.
+- **Satın alma kayıt güvenliği (zorunlu düzeltme, TASK/061 sözleşmesi):** yeni `SaveManager.purchase_powerup_checked` /
+  `purchase_skin_checked` → `PurchaseResult` { PURCHASED, PENDING, SAVE_FAILED, INSUFFICIENT, INVALID, OWNED }; tek
+  mutasyon + tek `save_game_checked()` (`SaveFile.write_checked`; algoritma DEĞİŞMEDİ). SAVED → PURCHASED (kutlama);
+  PENDING → bellek işlemi taşır (doğrulanmış `.tmp` koşulsuz geri alınmaz), kutlama yok, "KAYIT BEKLİYOR"; FAILED →
+  YALNIZ işlemin alanları (güç: stok + Hamur; parça: sahiplik + Hamur + aynı işlemde açılan başarımlar; varlık bilgisi
+  dahil) işlem öncesine döner, `skin_granted` / `player_meta_changed` yayılmaz, "KAYDEDİLEMEDİ", yeniden deneme tek
+  ücret. Eski bool API sarmalayıcı (true = PURCHASED / PENDING). `purchase_skin_checked` katalogda olmayan kimliği
+  reddeder (INVALID). Oyun içi refill (Main): SAVE_FAILED → pencere açık + "KAYDEDİLEMEDİ"; PENDING → güç verilir, pencere
+  kapanır, satın alma sesi / titreşimi YOK. GAME_DESIGN §5.7.6 (eski "tek `store_string`" cümlesi tarihsel işaretlendi).
+- **Kanıt:** `shop_purchase_safety_test` (yeni) **217 / 217** — sonuç sözleşmesi; güç + parça × 16 hata durumu
+  (TEMP_OPEN · TEMP_WRITE · TEMP_SHORT · CRASH_AFTER_TEMP · BACKUP_MOVE · BACKUP_TARGET_DELETED · CRASH_AFTER_BACKUP ·
+  COMMIT · COMMIT_AND_ROLLBACK · COMMIT_TARGET_DELETED · hata yok; bozuk kanonik + 4 hata; bekleyen `.tmp` +
+  RECOVER_MOVE) × 2 geçiş (başlangıç, bellek, kanonik / `.tmp` / `.bak`, sonuç, ikinci dokunuş, yeniden açılış, son
+  bakiye); 5. parçanın başarımı FAILED'de geri alınır; Mağaza FAILED / PENDING / PURCHASED geri bildirimi; refill
+  SAVE_FAILED / PENDING / PURCHASED geri bildirimi (titreşim + ses sayaçları, pozitif kontrollü). `shop_ui_test` V3'e göre
+  yeniden yazıldı **198 / 198** (kategori, satın alma, yetersiz, parçalar, CTA üzerinden sürükleme, sabit bölge boşluk
+  dokunuşu + pozitif kontrol, gerçek ScreenTouch dizisiyle 300 ms yatışma, rotalar, GERİ, 4 pencere + A36 yerleşimi,
+  gizli metin dahil sahte ürün taraması). Hedefli koşu (t4 + t5): 11 suite 0 FAIL. **16 / 16 negatif kontrol öldü**,
+  çalışma ağacı sha256-aynı geri kondu (`build/qa_062_phase1a/mutations/run/summary.txt`). Tam masaüstü kapısı
+  `gate1` (inceleme düzeltmelerinden önce) **61 / 61 temiz, 8 128 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2**;
+  `gate2` (son kod) **61 / 61 temiz, 8 138 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2** (`build/qa_062_phase1a/tests/gate2/`); sahibin kaydı her koşuda bayt-aynı. Salt-okur inceleme: BLOCKER / HIGH 0; MEDIUM 2
+  (refill PENDING kutlaması, sabit bölge boşluk dokunuşu) + LOW / NIT düzeltildi; kalan LOW (rapor): otomatik GÜNLÜK
+  penceresi Mağaza onayının üstünde açılabilir (önceden var), `shop_ui_test` gerçek kaydı yazar (koşucu geri koyar —
+  önceden var desen), fling sırasında cip dokunuşu.
+- **Owner kararları** (paket `05_OPEN_DECISIONS.md`): P1 görsel kabul · P2 kategori cipi + bölüm plakası birlikte · P3
+  satılık kartta kilit rozeti · P4 GAME_DESIGN metinleri · P5 gerçek A36 testi (ayrı onay) · P6 refill PENDING'de ayrı not
+  yok · P7 commit + main entegrasyonu (ayrı onay). Phase 1B (Başlangıç Paketi, Billing, gerçek fiyat, 72 saat başlangıcı,
+  ekonomi enflasyonu) — Phase 0 karar matrisi, owner'da.
+- **Değişen dosyalar (commit'lenmedi):** `scripts/autoload/save_manager.gd` · `scripts/game/power_up_economy.gd` ·
+  `scripts/game/shop.gd` · `scripts/main.gd` · `scripts/ui/shop_screen.gd` · `scripts/ui/shop_power_card.gd` ·
+  `scripts/ui/shop_skin_card.gd` · yeni `scripts/ui/shop_category_bar.gd`; testler `tools/shop_ui_test.gd`, yeni
+  `tools/shop_purchase_safety_test.gd/.tscn`, `economy_test`, `ui_smoke_test`, `daily_rewards_test`,
+  `secondary_modal_ui_test`, `gui_action_cancel_test` (yalnız eski metin / bileşen adı); araç yeni
+  `tools/shop_v3_shots.gd/.tscn`; doküman GAME_DESIGN §5.6 / §5.7.5 / §5.7.6, UI_VISUAL_SYSTEM §16 notu + §33, bu bölüm,
+  PROJECT_CONTEXT. `default_bus_layout.tres` owner'ın yerel değişikliği — bu görevin parçası DEĞİL, stage edilmez.
+
 ## 5. Dosya/klasör yapısı ve script envanteri
 
 ```
@@ -4797,10 +4895,14 @@ Owner'ın yapacağı / onaylayacağı:)*
   görsel onayı + elle A36 testi APPROVED / PASS; tam masaüstü kapısı 59 / 59 temiz, 7601 kontrol, 0 FAIL + gerçek Samsung A36
   cihaz kapısı GEÇTİ, entegrasyondan önce; owner onayıyla ff-only `75fe3f3 → 27b60e5` (2026-10-09; merge commit / rebase /
   squash / cherry-pick / force push YOK; dal `task/060-gameplay-hud-v3-rewarded-powers` = `27b60e5` duruyor)).
-- **Sıradaki adım (güncel):** **TASK/061** Görevler ödül alma / devir — owner başlatınca (BAŞLAMADI). Sonraki sahiplik: 061
-  Görevler ödül alma / devir · 062 Mağaza / Başlangıç Paketi (+ ertelenen ekonomi değerlendirmesi: reklam kaynaklı Hamur
-  enflasyonu — PENDING) · 063 Meydan Okuma · 064 kalan cila. Açık doküman takibi: GAME_DESIGN §12.1 eski sıkıştırma ifadesi
+- **Sıradaki adım (güncel, 2026-10-14):** owner **TASK/062 Phase 1A.1 görsel incelemesi**
+  (`build/qa_062_phase1a1/TASK062_PHASE1A1_VISUAL_REVIEW_SMALL.zip`; kararlar P1–P7 — §4.42; Phase 1A paketi
+  `build/qa_062_phase1a/TASK062_PHASE1A_OWNER_REVIEW.zip` tarihsel). Onaydan sonra ayrı onaylarla: commit,
+  gerçek Samsung A36 kapısı (yalnız QA paketi), main entegrasyonu; Phase 1B (Başlangıç Paketi + Billing) owner kararlarıyla.
+  Sonraki sahiplik: 063 Meydan Okuma · 064 kalan cila. Açık doküman takibi: GAME_DESIGN §12.1 eski sıkıştırma ifadesi
   (owner izni). Release PAUSED.
+- *(Tarihsel — TASK/061 öncesi:)* Sıradaki adım TASK/061 Görevler ödül alma / devir idi — tamamlandı (§4.41); ardından
+  TASK/062 (§4.42).
 - *(Tarihsel — TASK/060 dal aşaması, 2026-10-08:)* Sıradaki adım owner TASK/060 incelemesiydi
   (`build/qa_060_owner_review/TASK060_OWNER_REVIEW.zip`) — tamamlandı, yukarıda.
 - *(Tarihsel — TASK/058 sonrası, 2026-10-08:)* Sıradaki adım TASK/059 Harita V3 idi (yeni oturumda) — tamamlandı, yukarıda.

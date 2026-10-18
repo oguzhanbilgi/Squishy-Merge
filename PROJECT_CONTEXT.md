@@ -76,13 +76,13 @@ alınacak — şimdi tahmin/vaat yok.
 
 ## Current state
 
-**Kanonik durum — 2026-10-12.** Bugünün gerçeği bu bölüm +
+**Kanonik durum — 2026-10-18.** Bugünün gerçeği bu bölüm +
 [Current release blockers](#current-release-blockers) +
 [Next action](#next-action); aşağıdaki "Milestone tarihçesi" değil.
 
 - **Product Vision V3 — AKTİF** ([GitHub Issue #1](https://github.com/oguzhanbilgi/Squishy-Merge/issues/1) — UI/UX
   yenileme, ödüllü güçler, görevler, başlangıç paketi, harita ve meydan okuma yol haritası; ürün planının kalıcı
-  kaydı). İlerleme: **TASK/057 TAMAM + MAIN** · **TASK/058 Ana Sayfa V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Ana Sayfa V3) · **TASK/059 Harita V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Harita V3) · **TASK/060 Gameplay HUD V3 + Ödüllü Güçler TAMAM + MAIN** (owner görsel + elle Samsung A36 onayı APPROVED — yalnız TASK/060) · **TASK/061 Günlük & Görevler V3 TAMAM + MAIN** (owner görsel onayı APPROVED + elle Samsung A36 testi PASS + kayıt güvenliği sertleştirmesi — yalnız TASK/061) · sonraki
+  kaydı). İlerleme: **TASK/057 TAMAM + MAIN** · **TASK/058 Ana Sayfa V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Ana Sayfa V3) · **TASK/059 Harita V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Harita V3) · **TASK/060 Gameplay HUD V3 + Ödüllü Güçler TAMAM + MAIN** (owner görsel + elle Samsung A36 onayı APPROVED — yalnız TASK/060) · **TASK/061 Günlük & Görevler V3 TAMAM + MAIN** (owner görsel onayı APPROVED + elle Samsung A36 testi PASS + kayıt güvenliği sertleştirmesi — yalnız TASK/061) · **TASK/062 Phase 1A Mağaza V3 + satın alma kayıt güvenliği APPROVED / COMPLETE** (owner görsel onayı + Samsung A36 elle 7 / 7 PASS; yerel dalda commit, push YOK, **main entegrasyonu PENDING**; Phase 1B Başlangıç Paketi / Billing UYGULANMADI) · sonraki
   Product Vision görevleri gelecek iş. **Release Readiness PAUSED / YELLOW** (Product Vision V3 turu bitmeden release'e
   dönülmez; release hazır DEĞİL). **Metin ilkesi (owner, 2026-10-07): TEXT-LIGHT / ICON-FIRST** — normal gezinme /
   özellik girişlerinde ikon + tek kelime + sayı / rozet / ilerleme, açıklayıcı alt yazı yok; güvenlik / yasal / satın alma /
@@ -256,6 +256,30 @@ alınacak — şimdi tahmin/vaat yok.
   düzeltildi ya da owner kararına bırakıldı). ~~Gerçek Samsung A36 kapısı KOŞULMADI~~ → owner'ın elle A36 testi PASS
   (yukarıda; otomatik cihaz otomasyonu yalnız geçici sandbox'ta). Owner paketi
   `build/qa_061_owner_review/TASK061_OWNER_REVIEW.zip` (git dışı). Ayrıntı: PROJECT_STATUS §4.41.
+- **TASK/062 Phase 1A — APPROVED / COMPLETE, yerel dalda commit (main'de DEĞİL; main entegrasyonu PENDING)** —
+  2026-10-18: owner Mağaza V3 görsel tasarımını onayladı; gerçek Samsung A36'da (ayrı QA paketi `…qa062`) owner'ın 7 elle
+  kontrolü 7 / 7 PASS. Ara aşamalar: 1A.2 gerçek A36 kapısı (2026-10-14); 1A.3 / 1A.4 Android export zemin düzeltmesi
+  (Godot export'u `Root/Backdrop` çapalarını sıfırlıyordu → cihazda Mağaza / Koleksiyon / Profil düz gri; üç ekranın
+  `_ready()`'sinde tam ekran çapa); son tam masaüstü kapısı 61 / 61 temiz, 8 163 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2;
+  QA062 veri korunarak güncellendi, gerçek A36'da üç ekran gece kasabası. Push YOK; Phase 1B (Başlangıç Paketi + Billing)
+  UYGULANMADI; Release PAUSED. Ayrıntı: PROJECT_STATUS §4.42, UI_VISUAL_SYSTEM §33.10–33.11. *(Aşağısı dal aşaması metni,
+  tarihsel.)* **TASK/062 Phase 1A + 1A.1 — Mağaza V3 + satın alma kayıt güvenliği — IMPLEMENTED, OWNER REVIEW PENDING
+  (dalda, main'de DEĞİL)** (Phase 1A 2026-10-13; owner incelemesi sonrası Phase 1A.1 cila 2026-10-14 — hafif bölüm işaretleri,
+  satılık parçada kilit yok, fiyat CTA'sında küçük "AL", stok 0 lacivert, oyun içi refill PENDING'de "KAYIT BEKLİYOR";
+  tam masaüstü kapısı (son kod) 61 / 61 temiz, 8 157 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2; paket `build/qa_062_phase1a1/TASK062_PHASE1A1_VISUAL_REVIEW_SMALL.zip`; yerel dal
+  `task/062-shop-v3-starter-pack`, taban `b48899b`; **commit YOK, push YOK, main DEĞİŞMEDİ**; owner görsel onayı
+  VERİLMEDİ; gerçek A36 kapısı KOŞULMADI). *(Aşağısı Phase 1A metni, 2026-10-13.)* Mağaza: sabit kategori çubuğu (ÜCRETSİZ ·
+  GÜÇLER · KOLEKSİYON) · tek GÜNLÜK kartı (mevcut GÜNLÜK ÖDÜLLER penceresini açar) · 2×2 güç kartı (stok yalnız rakam,
+  84 px Hamur fiyat CTA'sı) · rarity alt başlıklı 3 sütun koleksiyon (gerçek n/m, tek "✓ SAHİPSİN") · V3 onay penceresi
+  (`UiKit.confirm_shell`: sanat, kısa mekanik, STOK n → n+1, fiyat, BAKİYE önce → sonra; 300 ms yatışma, çift dokunuş
+  tek satın alma, GERİ önce onayı kapatır). **Kayıt güvenliği düzeltmesi:** Hamur satın alması kalıcılığı TASK/061
+  sözleşmesiyle sınıflandırır (`PurchaseResult`: PURCHASED → başarı; PENDING → bellek kalır, kutlama yok, "KAYIT
+  BEKLİYOR"; SAVE_FAILED → yalnız işlemin alanları geri, "KAYDEDİLEMEDİ", yeniden deneme tek ücret); oyun içi refill de.
+  Fiyat / ödül / kota DEĞİŞMEDİ; Başlangıç Paketi / Play Billing UYGULANMADI (Phase 1B, owner kararları). Kanıt:
+  `shop_purchase_safety_test` 217 / 217 (güç + parça × 16 hata durumu), `shop_ui_test` 198 / 198, 16 / 16 negatif
+  kontrol öldü; tam masaüstü kapısı (son kod, gate2) **61 / 61 temiz, 8 138 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2**; sahibin kaydı bayt-aynı. Owner paketi
+  `build/qa_062_phase1a/TASK062_PHASE1A_OWNER_REVIEW.zip` (git dışı). Ayrıntı: PROJECT_STATUS §4.42, UI_VISUAL_SYSTEM §33,
+  GAME_DESIGN §5.6 / §5.7.5 / §5.7.6 (dal aşaması metni — owner onayı P4).
 - *(Tarihsel — TASK/060 dal aşaması, 2026-10-08; owner onayından, gerçek A36 kapısından ve main entegrasyonundan ÖNCE:)*
   **TASK/060 — Gameplay HUD V3 + Ödüllü Güçler — DAL AŞAMASI (READY FOR OWNER VISUAL REVIEW, main'de DEĞİL)** (dal
   `task/060-gameplay-hud-v3-rewarded-powers`, taban `75fe3f3`; main / origin/main DEĞİŞMEDİ, PR / merge YOK). **Owner kuralı
@@ -1420,8 +1444,18 @@ entegrasyonu (ayrı adım).~~ → owner görsel onayı APPROVED + elle A36 testi
 sertleştirmesi dalda (`b26e63a`, VERIFIED).
 ~~**Şimdiki adım:** owner'ın **TASK/061 main entegrasyonu** kararı (ff-only, ayrı onay — GO/NO-GO raporu).~~ → owner
 onayıyla ff-only `60f6202 → fab7095` + bu doküman eşitlemesi; **TASK/061 — TAMAM + MAIN** (PROJECT_STATUS §4.41).
-**Şimdiki adım:** **TASK/062** (Mağaza V3 + Başlangıç Paketi + ertelenen ekonomi değerlendirmesi) — owner başlatınca
-(BAŞLAMADI). Sonraki sahiplik:
+~~**Şimdiki adım:** **TASK/062** (Mağaza V3 + Başlangıç Paketi + ertelenen ekonomi değerlendirmesi) — owner başlatınca
+(BAŞLAMADI).~~ → başladı (2026-10-13): Phase 0 denetimi (`build/qa_062_phase0/`) + Phase 1A Mağaza V3 + satın alma kayıt
+güvenliği dalda UYGULANDI (commit / main YOK).
+~~**Şimdiki adım:** owner **TASK/062 Phase 1A görsel incelemesi**~~ → owner inceledi (2026-10-14): yön korunur, dört
+küçük düzeltme + P6 → Phase 1A.1 uygulandı (dalda, commit YOK).
+~~**Şimdiki adım:** owner **TASK/062 Phase 1A.1 görsel incelemesi**
+(`build/qa_062_phase1a1/TASK062_PHASE1A1_VISUAL_REVIEW_SMALL.zip`; kararlar P1–P7 — PROJECT_STATUS §4.42) → onaydan sonra ayrı onaylarla commit, gerçek Samsung A36 kapısı (yalnız QA paketi),
+main entegrasyonu; Phase 1B (Başlangıç Paketi + Billing) owner kararlarıyla.~~ → owner Phase 1A.1 görsellerini onayladı,
+gerçek A36 kapısı (1A.2) + Android export zemin düzeltmesi (1A.3 / 1A.4) tamamlandı, owner elle A36 7 / 7 PASS
+(2026-10-18); Phase 1A yerel dalda commit edildi (push YOK, main DEĞİŞMEDİ).
+**Şimdiki adım:** owner kararı — TASK/062 Phase 1A **main entegrasyonu** (ayrı onay; push / merge yapılmadı) ve
+**Phase 1B** (Başlangıç Paketi + Play Billing; UYGULANMADI, owner kararları gerekli). Sonraki sahiplik:
 TASK/062 Mağaza / Başlangıç Paketi (+ ertelenen ekonomi değerlendirmesi: reklam kaynaklı
 Hamur enflasyonu — PENDING) · TASK/063
 Meydan Okuma · TASK/064 kalan cila (Koleksiyon / Profil / Ayarlar; banner'sız kabuk payı notu dahil). Açık doküman takibi

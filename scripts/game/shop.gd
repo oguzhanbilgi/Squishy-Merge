@@ -44,3 +44,11 @@ static func purchase(skin: SkinData) -> bool:
 	if skin == null:
 		return false
 	return SaveManager.purchase_skin_with_dough(skin.id, price_of(skin))
+
+
+## TASK/062 Phase 1A: aynı tek transaction + kalıcılık sınıfı (SaveManager.PurchaseResult) — Mağaza sonuca göre geri
+## bildirim verir (yalnız PURCHASED kutlanır).
+static func purchase_checked(skin: SkinData) -> int:
+	if skin == null:
+		return SaveManager.PurchaseResult.INVALID
+	return SaveManager.purchase_skin_checked(skin.id, price_of(skin))

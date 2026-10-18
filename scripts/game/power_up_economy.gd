@@ -79,3 +79,10 @@ static func total_price(type: PowerUp.Type, amount: int = 1) -> int:
 ## amount <= 0, Hamur yetmiyor) HİÇBİR ŞEY değişmez.
 static func purchase(type: PowerUp.Type, amount: int = 1) -> bool:
 	return SaveManager.purchase_powerup_with_dough(type, amount)
+
+
+## TASK/062 Phase 1A: aynı tek transaction + kalıcılık sınıfı (SaveManager.PurchaseResult). Sonuca göre farklı geri
+## bildirim veren çağıranlar (Mağaza, refill penceresi) bunu kullanır: yalnız PURCHASED kutlanır; PENDING "KAYIT
+## BEKLİYOR"; SAVE_FAILED geri alınmıştır ("KAYDEDİLEMEDİ"); INSUFFICIENT / INVALID hiçbir şey değiştirmez.
+static func purchase_checked(type: PowerUp.Type, amount: int = 1) -> int:
+	return SaveManager.purchase_powerup_checked(type, amount)

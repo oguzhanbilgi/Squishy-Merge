@@ -385,10 +385,10 @@ func _test_shop_and_modal() -> void:
 	var shop: CanvasLayer = main._screens[3]
 	main._show_tab(3)
 	await _settle(2)
-	_c("Mağaza: GÜNLÜK ÖDÜLLER bölümü + kart görünür, durum HAZIR, üç bölüm plakası",
+	_c("Mağaza (TASK/062 V3): ÜCRETSİZ bölümü + GÜNLÜK kartı görünür, durum HAZIR, üç bölüm plakası",
 		shop.daily_card().visible and shop.daily_status_text() == shop.DAILY_STATUS_READY
 		and shop.section_headers().size() == 3
-		and (shop.section_headers()[0].get_meta(&"title_label") as Label).text == "GÜNLÜK ÖDÜLLER")
+		and (shop.section_headers()[0].get_meta(&"title_label") as Label).text == "ÜCRETSİZ")
 	_c("kart en üstte, güç kartlarının üstünde", shop.daily_card().get_global_rect().end.y
 		<= shop.power_cards()[0].get_global_rect().position.y)
 	var popup: CanvasLayer = main._daily_rewards

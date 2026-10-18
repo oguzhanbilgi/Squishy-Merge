@@ -1,27 +1,19 @@
 extends Node
-## Mağaza — production dükkân ekranı (M8.6-05) regresyon testi. Headless,
-## kaydı byte-identical geri koyar.
+## Mağaza V3 (TASK/062 Phase 1A; M8.6-05 dükkânının yerine) regresyon testi. Headless, kaydı byte-identical geri koyar.
 ##
 ##   godot --headless --audio-driver Dummy --path . res://tools/shop_ui_test.tscn
 ##
-## Kontroller: yapı (ScreenTopBar + "MAĞAZA", "+" yok, sekme çubuğu yok,
-## gerçek ScrollContainer, iki bölüm plakası, tam 4 güç kartı / 20 skin
-## kartı, eski liste/çip/neon parçası yok); güç verisi (kanonik fiyatlar
-## 120/180/100/160, stok, amaç metni gerçek mekanik); 05.1 cila (kart
-## 328×384, skin önizleme 164 / güç sanatı 96, stok rozeti kuyuya bağlı,
-## rarity halesi/halkası, kart yüzü içeriğin altında, bölüm plakası dudağı,
-## onay X'i kurdeleye binmez, sunum 190); satın alma (yeter →
-## onay → tek transaction: Hamur −fiyat, stok +1, tek save; yetmez → hiçbir
-## şey değişmez + geri bildirim; onay kapatmak harcamaz); koleksiyon
-## parçaları (50/150/400/900, sahip ≠ satılık, kanonik satın alma; TASK/044:
-## TAKILI durumu yok, satın alınan parça vitrine OTOMATİK eklenmez); SATIN AL üzerinden sürükleme (06.3: gerçek basış → hareket →
-## bırakış dizisi Mağaza'yı kaydırır, onay açılmaz, kayıt/Hamur/stok değişmez,
-## buton basılı kalmaz; dokunuş tam bir onay; fling de kaydırır — güç ve skin
-## butonu); rotalar (kabuk ANA SAYFA → Ana Sayfa — TASK/057 Tur 2: üst çubukta geri
-## oku yok —, Android geri → önce onay kapanır sonra
-## Ana Sayfa, çıkış yok); dört pencere + A36 payı (kırpma/çakışma yok,
-## dokunma ≥ 48, sabit üst satır, ilk kart satırın altında, en alt
-## erişilebilir); kayıt dosyası değişmez; kaynak hijyeni + sahte ürün yok.
+## Kontroller: yapı (ScreenTopBar + "MAĞAZA", "+" / geri oku / sekme çubuğu yok, gerçek ScrollContainer, sabit kategori
+## çubuğu ÜCRETSİZ · GÜÇLER · KOLEKSİYON, üç bölüm plakası, GÜNLÜK özellik kartı, tam 4 güç kartı 2 sütun / 20 parça
+## kartı 4 rarity ızgarasında 3 sütun, eski M8.6 parçası yok); güç verisi (kanonik fiyatlar 120/180/100/160 fiyat
+## CTA'sında, stok YALNIZ rakam, Türkçe büyük harf ad, mekanik onay penceresinde); V3 ölçüler (kart 328 / 216, CTA ≥ 84 /
+## 64, sanat 124 / 144, stok kabarcığı kuyunun omzunda, rarity kenarı / halesi / pırıltısı, gerçek sahiplik sayaçları);
+## kategori gezinmesi (cip → bölüm, kaydırma → cip, ilk / son bölüm, ÜCRETSİZ gizliyken cip yok); satın alma (yeter →
+## V3 onay → tek transaction, sonuç PURCHASED, plaka; yetmez → hiçbir şey değişmez + "HAMUR YETMİYOR · N EKSİK"; onay
+## kapatmak harcamaz); parçalar (50/150/400/900, sahip ≠ satılık, tek SAHİPSİN, TAKILI yok, vitrine otomatik ekleme yok);
+## fiyat CTA'sı üzerinden sürükleme (06.3: kaydırır, onay açılmaz, kayıt değişmez, basılı kalmaz; dokunuş tam bir onay);
+## rotalar + Android geri; dört pencere + A36 payı; kayıt dosyası değişmez; kaynak hijyeni + sahte ürün / paket / reklam
+## ürünü / gerçek para fiyatı yok.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const VIEWS: Array[Vector2i] = [Vector2i(720, 1280), Vector2i(720, 1560),
@@ -30,16 +22,14 @@ const VIEWS: Array[Vector2i] = [Vector2i(720, 1280), Vector2i(720, 1560),
 const A36_SAFE_TOP: float = 61.0
 const RUNTIME_FILES: Array[String] = [
 	"res://scripts/ui/shop_screen.gd", "res://scripts/ui/shop_power_card.gd",
-	"res://scripts/ui/shop_skin_card.gd", "res://scripts/ui/screen_top_bar.gd",
+	"res://scripts/ui/shop_skin_card.gd", "res://scripts/ui/shop_category_bar.gd", "res://scripts/ui/screen_top_bar.gd",
 	"res://scenes/ui/shop_screen.tscn", "res://assets/visual/ui_theme.tres",
 ]
 const FORBIDDEN: Array[String] = ["_visual_source", "layerlab_spike", "layerlab_casual_game", "unitypackage"]
-## Sahte monetizasyon: gerçek para, indirim, gem, reklamsız, paket, abonelik.
+## Sahte monetizasyon: gerçek para, indirim, gem, reklamsız, paket, abonelik (Phase 1A: Başlangıç Paketi / billing YOK).
 const FAKE_MONETIZATION: Array[String] = ["TRY", "₺", "USD", "$", "indirim", "İndirim", "%",
-	"gem", "Gem", "Reklamsız", "reklamsız", "Starter", "starter", "Paket", "paket", "abonelik",
+	"gem", "Gem", "Reklamsız", "reklamsız", "Starter", "starter", "Paket", "paket", "PAKET", "abonelik",
 	"Best", "Popular", "Popüler", "No Ads"]
-const SHOP_VARIATIONS: Array[StringName] = [&"PanelShopCard", &"PanelShopCardPower", &"PanelShopCardOwned",
-	&"PanelShopSection", &"PanelShopToast", &"OwnedBadge", &"ButtonBuyLocked"]
 const EXPECTED_POWER_PRICES: Dictionary = {
 	PowerUp.Type.BOMB: 120, PowerUp.Type.UPGRADE: 180,
 	PowerUp.Type.SHAKE: 100, PowerUp.Type.CLEAR_SMALL: 160,
@@ -48,6 +38,7 @@ const EXPECTED_SKIN_PRICES: Dictionary = {
 	SkinData.Rarity.COMMON: 50, SkinData.Rarity.RARE: 150,
 	SkinData.Rarity.EPIC: 400, SkinData.Rarity.LEGENDARY: 900,
 }
+const RARITIES: Array = [SkinData.Rarity.COMMON, SkinData.Rarity.RARE, SkinData.Rarity.EPIC, SkinData.Rarity.LEGENDARY]
 
 var _fails: int = 0
 var _checks: int = 0
@@ -55,11 +46,9 @@ var _saved: Dictionary = {}
 var _save_bytes: PackedByteArray = PackedByteArray()
 var _had_save: bool = false
 var _main: Node2D
-## Test bitti mi: `_exit_tree` bundan önce gelirse (uygulama kapandı / betik
-## hatası) kayıt yine de geri konur ve FAIL basılır.
+## Test bitti mi: `_exit_tree` bundan önce gelirse kayıt yine de geri konur ve FAIL basılır.
 var _finished: bool = false
-## Onay penceresinin açılma sayısı (visibility_changed; lambda kopya tutar,
-## sayaç üye olmalı).
+## Onay penceresinin açılma sayısı (visibility_changed; lambda kopya tutar, sayaç üye olmalı).
 var _confirm_opens: int = 0
 ## Beklenen tuval: pencere → tuval (720 geniş, yükseklik oranla).
 const EXPECTED_CANVAS: Dictionary = {
@@ -86,15 +75,13 @@ func _ready() -> void:
 		_save_bytes = FileAccess.get_file_as_bytes(save_path)
 	# Günlük ödül bugün alınmış gibi: main._ready kayda yazmasın.
 	SaveManager.data["last_login_date"] = Time.get_date_string_from_system()
-	# M8.10: bu harness KABUGU olcuyor — onboarding tamamlanmis olmali,
-	# yoksa Main dogrudan ilk acilis tutorial'ina girer. Kayit dosyasini
-	# geri koymayan baska bir suite diske `false` birakmis olabilir.
+	# M8.10: bu harness KABUĞU ölçüyor — onboarding tamamlanmış olmalı, yoksa Main ilk açılış tutorial'ına girer.
 	SaveManager.data["onboarding_completed"] = true
 	_apply_mid()
-	# Bekçi: test 120 s'de bitmezse (askı) kayıt geri konur, çıkış 2.
-	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+	# Bekçi: test 150 s'de bitmezse (askı) kayıt geri konur, çıkış 2.
+	get_tree().create_timer(150.0).timeout.connect(func() -> void:
 		if not _finished:
-			print("  [FAIL] bekçi: test 120 s'de bitmedi — kayıt geri kondu")
+			print("  [FAIL] bekçi: test 150 s'de bitmedi — kayıt geri kondu")
 			SaveManager.data = _saved
 			_restore_save_file()
 			get_tree().quit(2))
@@ -107,31 +94,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var shop: CanvasLayer = _main._screens[3]
-	var theme: Theme = ThemeDB.get_project_theme()
-
-	print("-- tema")
-	for type in SHOP_VARIATIONS:
-		_c("%s variation'ı var" % type, theme.get_type_list().has(type))
-	_c("ButtonBuyLocked soluk cyan gövde (CYAN_MUTED, gerçek pasif DISABLED'dan ayrık), lacivert-mor yazı",
-		(theme.get_stylebox("normal", &"ButtonBuyLocked") as StyleBoxTexture).modulate_color.is_equal_approx(UiTokens.CYAN_MUTED)
-		and not UiTokens.CYAN_MUTED.is_equal_approx(UiTokens.DISABLED)
-		and theme.get_color("font_color", &"ButtonBuyLocked") == UiTokens.NAVY_PURPLE)
-	_c("güç kartı gövdesi TRAY_CREAM (PanelShopCardPower), skin kartı CREAM, sahip olunan CREAM_DEEP",
-		(theme.get_stylebox("panel", &"PanelShopCardPower") as StyleBoxTexture).modulate_color.is_equal_approx(UiTokens.TRAY_CREAM)
-		and (theme.get_stylebox("panel", &"PanelShopCardOwned") as StyleBoxTexture).modulate_color.is_equal_approx(UiTokens.CREAM_DEEP))
-	_c("PanelShopCard krem card_bevel_soft (HUD v5 kart ailesi)",
-		(theme.get_stylebox("panel", &"PanelShopCard") as StyleBoxTexture).modulate_color.is_equal_approx(UiTokens.CREAM)
-		and (theme.get_stylebox("panel", &"PanelShopCard") as StyleBoxTexture).texture.resource_path.contains("card_bevel_soft"))
 
 	print("-- yapı")
 	_main._show_tab(3)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var bar: ScreenTopBar = shop.top_bar()
-	_c("TASK/057 Tur 2: üst satır ScreenTopBar, sol üstte geri oku yok (back_button() null), Hamur PanelHomePill", bar != null
-		and bar.back_button() == null
+	_c("üst satır ScreenTopBar, geri oku yok (TASK/057), Hamur PanelHomePill", bar != null and bar.back_button() == null
 		and (bar.pill().get_meta(&"pill") as PanelContainer).theme_type_variation == &"PanelHomePill")
-	_c("TASK/057 Tur 2: Mağaza kaynağında geri oku yok (home_requested / back_button() yok), ScreenTopBar'da back_pressed yok",
+	_c("Mağaza kaynağında geri oku yok (home_requested / back_button() yok), ScreenTopBar'da back_pressed yok",
 		not FileAccess.get_file_as_string("res://scripts/ui/shop_screen.gd").contains("home_requested")
 		and not FileAccess.get_file_as_string("res://scripts/ui/shop_screen.gd").contains("back_button()")
 		and not FileAccess.get_file_as_string("res://scripts/ui/screen_top_bar.gd").contains("back_pressed"))
@@ -139,159 +110,225 @@ func _ready() -> void:
 		and bar.title_plate().theme_type_variation == &"HeaderRibbon")
 	_c("Mağaza'da Hamur pill'inde '+' YOK (kendine giden rota yok)", bar.add_button() == null
 		and _count_variation(shop, &"ButtonHomeAdd") == 0 and _count_variation(shop, &"ButtonResourceAdd") == 0)
-	_c("Mağaza'da sekme çubuğu YOK (M8.6-06: TabBar düğümü main'de yok)", _main.get_node_or_null("TabBar") == null and not ("_tabs" in _main))
-	_main._show_tab(2)
-	_c("Koleksiyon'da da çubuk yok (kendi ScreenTopBar'ı, M8.6-06)", _main.get_node_or_null("TabBar") == null and _main._screens[2].visible)
-	_main._show_tab(3)
-	await get_tree().process_frame
+	_c("Mağaza'da sekme çubuğu YOK", _main.get_node_or_null("TabBar") == null and not ("_tabs" in _main))
 	_c("gerçek ScrollContainer (yatay kapalı, dikey kaydırma açık, çubuk gizli)", shop.scroll() != null
 		and shop.scroll().horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
 		and shop.scroll().vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	var cats: ShopCategoryBar = shop.category_bar()
+	_c("kategori çubuğu: ÜCRETSİZ · GÜÇLER · KOLEKSİYON (sırayla), SABİT (Root'ta, kaydırma içeriğinde DEĞİL), ≥ 64 px",
+		cats != null and cats.keys() == [&"free", &"powers", &"collection"] and cats.get_parent() == shop.get_node("Root")
+		and not shop.scroll().is_ancestor_of(cats)
+		and cats.chip(&"free").title_text() == "ÜCRETSİZ" and cats.chip(&"powers").title_text() == "GÜÇLER"
+		and cats.chip(&"collection").title_text() == "KOLEKSİYON" and cats.chip(&"powers").size.y >= 64.0)
 	var headers: Array[Control] = shop.section_headers()
-	_c("üç bölüm plakası: GÜNLÜK ÖDÜLLER (M8.9-02), GÜÇLER, KOLEKSİYON (TASK/044; PanelShopSection)", headers.size() == 3
-		and (headers[0].get_meta(&"title_label") as Label).text == "GÜNLÜK ÖDÜLLER"
+	_c("üç bölüm işareti: ÜCRETSİZ, GÜÇLER, KOLEKSİYON (KOLEKSİYON sayaç aksesuarlı)", headers.size() == 3
+		and (headers[0].get_meta(&"title_label") as Label).text == "ÜCRETSİZ"
 		and (headers[1].get_meta(&"title_label") as Label).text == "GÜÇLER"
 		and (headers[2].get_meta(&"title_label") as Label).text == "KOLEKSİYON"
-		and (headers[1].get_meta(&"plate") as PanelContainer).theme_type_variation == &"PanelShopSection")
-	_c("günlük ödüller kartı: tek geniş kart, AÇ butonu, durum rozeti; ödül vermez (yalnız sinyal)",
-		shop.daily_card() != null and shop.daily_button() != null and shop.daily_button().text == shop.DAILY_BUTTON
-		and shop.daily_status_text() != "" and shop.daily_button().mouse_filter == Control.MOUSE_FILTER_PASS)
+		and headers[2].has_meta(&"accessory"))
+	var markers_light: bool = true
+	for header in headers:
+		var title_label: Label = header.get_meta(&"title_label")
+		# Phase 1A.1: kategori cipinin büyük mor plaka tekrarı YOK — panel / plaka yok (sayaç aksesuarı hariç), <= 40 px, yazı
+		# cip yazısından küçük.
+		var panels: Array[Node] = header.find_children("*", "PanelContainer", false, false)
+		if header.has_meta(&"accessory"):
+			panels.erase(header.get_meta(&"accessory"))
+		if header.has_meta(&"plate") or not panels.is_empty() \
+				or header.get_combined_minimum_size().y > 40.0 \
+				or title_label.get_theme_font_size("font_size") >= ShopCategoryBar.TEXT_SIZE:
+			markers_light = false
+	_c("bölüm işaretleri HAFİF (Phase 1A.1): büyük oval plaka yok, ≤ 40 px, başlık < cip yazısı (%d)"
+		% ShopCategoryBar.TEXT_SIZE, markers_light)
+	_c("GÜNLÜK kartı: FeatureCard, başlık TEK kelime 'GÜNLÜK' (bölüm başlığını tekrarlamaz), AÇ CTA, alt yazı YOK, PASS",
+		shop.daily_card() is FeatureCard and shop.daily_card().title_text() == "GÜNLÜK"
+		and shop.daily_card().cta() != null and shop.daily_card().cta().title() == "AÇ"
+		and shop.daily_card().subtitle_text() == "" and shop.daily_button().mouse_filter == Control.MOUSE_FILTER_PASS
+		and shop.daily_status_text() != "")
 	_c("tam 4 güç ürünü (ShopPowerCard), sırası PowerUp.all()", shop.power_cards().size() == 4
 		and _count_class(shop, "ShopPowerCard") == 4 and shop.power_cards()[0].type() == PowerUp.Type.BOMB
 		and shop.power_cards()[3].type() == PowerUp.Type.CLEAR_SMALL)
-	_c("tam 20 skin kartı (ShopSkinCard), katalog sırası", shop.skin_cards().size() == SkinLibrary.total_count()
+	_c("tam 20 parça kartı (ShopSkinCard), katalog sırası", shop.skin_cards().size() == SkinLibrary.total_count()
 		and _count_class(shop, "ShopSkinCard") == 20 and shop.skin_cards()[0].skin_id() == &"common_01"
 		and shop.skin_cards()[19].skin_id() == &"legendary_02")
-	_c("kartlar 2 sütunlu grid (GridContainer columns=2)", _grid_columns(shop, "PowerGrid") == 2
-		and _grid_columns(shop, "SkinGrid") == 2)
-	_c("eski liste/çip/başlık parçası yok (CardPanel, QuietCardPanel, ChipPanel, ScreenTitle, RichTextLabel)",
-		_count_variation(shop, &"CardPanel") == 0 and _count_variation(shop, &"QuietCardPanel") == 0
-		and _count_variation(shop, &"ChipPanel") == 0 and _count_variation(shop, &"ScreenTitle") == 0
-		and _count_class(shop, "RichTextLabel") == 0)
-	_c("eski neon CandyButton / TabBar yok; alt sekme çubuğu şöyle dursun, Mağaza'da hiç yok",
-		_count_class(shop, "CandyButton") == 0 and shop.get_node_or_null("TabBar") == null)
+	var grids_ok: bool = _grid_columns(shop, "PowerGrid") == 2
+	for rarity in RARITIES:
+		var grid: GridContainer = shop.skin_grid(int(rarity))
+		grids_ok = grids_ok and grid != null and grid.columns == 3 \
+			and grid.get_child_count() == SkinLibrary.by_rarity(rarity as SkinData.Rarity).size() \
+			and shop.rarity_header(int(rarity)) != null and shop.rarity_header(int(rarity)).get_index() == grid.get_index() - 1
+	_c("güçler 2 sütun; parçalar rarity alt başlığı + 3 sütun ızgara (Yaygın 8 · Nadir 6 · Epik 4 · Efsanevi 2)", grids_ok)
+	_c("eski M8.6 parçaları yok (ButtonBuyLocked / PanelShopCard* / OwnedBadge / CandyButton / RichTextLabel / TabBar)",
+		_count_variation(shop, &"ButtonBuyLocked") == 0 and _count_variation(shop, &"PanelShopCard") == 0
+		and _count_variation(shop, &"PanelShopCardPower") == 0 and _count_variation(shop, &"OwnedBadge") == 0
+		and _count_class(shop, "CandyButton") == 0 and _count_class(shop, "RichTextLabel") == 0
+		and shop.get_node_or_null("TabBar") == null)
 	_c("her güç kartı OWNER güç sanatını taşıyor (picto değil)", _power_art_ok(shop))
-	_c("her skin kartı canlı önizleme (SkinSwatch) taşıyor", _count_class(shop, "SkinSwatch") >= 20)
-	_c("üst satır Root'un son çocuğu (içeriğin ÜSTÜNDE çizilir, sabit)", bar.get_parent() == shop.get_node("Root")
-		and bar.get_index() == shop.get_node("Root").get_child_count() - 1)
+	_c("her parça kartı canlı önizleme (SkinSwatch) taşıyor", _count_class(shop, "SkinSwatch") >= 20)
+	_c("üst satır Root'un son çocuğu (içeriğin ve kategori çubuğunun ÜSTÜNDE çizilir, sabit)",
+		bar.get_parent() == shop.get_node("Root") and bar.get_index() == shop.get_node("Root").get_child_count() - 1)
+	_c("Başlangıç Paketi / OfferCard / ödüllü reklam CTA'sı Mağaza'da YOK (Phase 1A; TASK/060 refill yalnız oyunda)",
+		_count_class(shop, "OfferCard") == 0 and _count_rewarded_ad(shop) == 0)
 
 	print("-- güç verisi (orta oyuncu: 335 Hamur, stok 3/1/0/2)")
 	for card in shop.power_cards():
 		var type: PowerUp.Type = card.type()
 		var price: int = int(EXPECTED_POWER_PRICES[type])
-		_c("%s fiyatı %d Hamur (PowerUpEconomy ile aynı)" % [PowerUp.display_name(type), price],
-			card.price_text() == "%d Hamur" % price and PowerUpEconomy.price(type) == price)
-		_c("%s adı Baloo LabelSection, amaç metni dolu" % PowerUp.display_name(type),
-			card.name_text() == PowerUp.display_name(type) and not card.purpose_text().is_empty())
-	_c("stok rozetleri kayıttan: Bomba ×3, Büyütücü ×1, Sarsıntı ×0, Temizleyici ×2",
-		shop.power_card(PowerUp.Type.BOMB).stock_text() == "Stok ×3"
-		and shop.power_card(PowerUp.Type.UPGRADE).stock_text() == "Stok ×1"
-		and shop.power_card(PowerUp.Type.SHAKE).stock_text() == "Stok ×0"
-		and shop.power_card(PowerUp.Type.CLEAR_SMALL).stock_text() == "Stok ×2")
-	_c("stok 0 kart yine satılık (335 ≥ 100): cyan SATIN AL", shop.power_card(PowerUp.Type.SHAKE).is_affordable()
-		and shop.power_card(PowerUp.Type.SHAKE).buy_button().theme_type_variation == &"ButtonPrimary"
+		_c("%s: fiyat CTA'sı '%d' (Hamur ikonu + rakam, PowerUpEconomy ile aynı), ad '%s'" % [PowerUp.display_name(type),
+			price, UiType.upper_tr(PowerUp.display_name(type))], card.price_text() == str(price)
+			and PowerUpEconomy.price(type) == price and card.buy_button().kind() == SquishyButton.Kind.CURRENCY
+			and card.name_text() == UiType.upper_tr(PowerUp.display_name(type)))
+	_c("stok rozetleri kayıttan, YALNIZ rakam: 3 · 1 · 0 · 2", shop.power_card(PowerUp.Type.BOMB).stock_text() == "3"
+		and shop.power_card(PowerUp.Type.UPGRADE).stock_text() == "1"
+		and shop.power_card(PowerUp.Type.SHAKE).stock_text() == "0"
+		and shop.power_card(PowerUp.Type.CLEAR_SMALL).stock_text() == "2")
+	var power_text: String = ""
+	for card in shop.power_cards():
+		power_text += _collect_text(card)
+	_c("güç kartlarında 'Stok' / '×' / 'x3' / 'Hamur' kelimesi / açıklama alt yazısı YOK (TEXT-LIGHT)",
+		not power_text.contains("Stok") and not power_text.contains("×") and not power_text.contains("Hamur")
+		and not power_text.contains("dumpling"))
+	_c("stok 0 kart yine satılık (335 ≥ 100): NORMAL fiyat CTA'sı, disabled DEĞİL",
+		shop.power_card(PowerUp.Type.SHAKE).is_affordable()
+		and shop.power_card(PowerUp.Type.SHAKE).buy_button().state() == SquishyButton.State.NORMAL
 		and not shop.power_card(PowerUp.Type.SHAKE).buy_button().disabled)
-	_c("amaç metinleri gerçek mekaniği anlatıyor (yok eder / üst seviye / sarsar / küçük)",
-		shop.power_card(PowerUp.Type.BOMB).purpose_text().contains("yok eder")
-		and shop.power_card(PowerUp.Type.UPGRADE).purpose_text().contains("üst seviye")
-		and shop.power_card(PowerUp.Type.SHAKE).purpose_text().contains("sarsar")
-		and shop.power_card(PowerUp.Type.CLEAR_SMALL).purpose_text().contains("Küçük"))
+	_c("mekanik açıklamalar GERÇEK oyundan (onay penceresi): yok eder / üst seviye / sarsar / 1–%d. boy" %
+		PowerUp.CLEAR_SMALL_MAX_TIER, ShopPowerCard.purpose(PowerUp.Type.BOMB).contains("yok eder")
+		and ShopPowerCard.purpose(PowerUp.Type.UPGRADE).contains("üst seviye")
+		and ShopPowerCard.purpose(PowerUp.Type.SHAKE).contains("sarsar")
+		and ShopPowerCard.purpose(PowerUp.Type.CLEAR_SMALL).contains("1–%d. boy" % PowerUp.CLEAR_SMALL_MAX_TIER))
 	_c("Hamur pill'i kayıttaki değeri gösteriyor (335)", (bar.pill().get_meta(&"value_label") as Label).text == "335")
+	var bomb_buy_row: HBoxContainer = shop.power_card(PowerUp.Type.BOMB).buy_button().row()
+	_c("fiyat CTA'sı eylemi gösterir (Phase 1A.1 Varyant B): küçük 'AL' (ikonun solunda) + Hamur ikonu + rakam, fiyat baskın",
+		shop.power_card(PowerUp.Type.BOMB).buy_word_text() == "AL"
+		and shop.power_card(PowerUp.Type.BOMB).price_text() == "120" and bomb_buy_row.get_child(0).name == &"Lead"
+		and bomb_buy_row.get_child(1).name == &"Icon"
+		and (bomb_buy_row.get_child(0) as Label).get_theme_font_size("font_size")
+			< (bomb_buy_row.get_node("Price") as Label).get_theme_font_size("font_size"))
 
-	print("-- 05.1 görsel cila (ölçüler ve katman sırası)")
+	print("-- stok × Hamur matrisi (Phase 1A.1: stok 0 ≠ satın alınamaz)")
+	SaveManager.data["dough"] = 170
+	SaveManager.data["powerups"] = {"bomb": 0, "upgrade": 0, "shake": 1, "clear_small": 12}
+	shop.refresh()
+	await get_tree().process_frame
+	var matrix: Array = [[PowerUp.Type.BOMB, "0", true], [PowerUp.Type.UPGRADE, "0", false],
+		[PowerUp.Type.SHAKE, "1", true], [PowerUp.Type.CLEAR_SMALL, "12", true]]
+	for row: Array in matrix:
+		var mcard: ShopPowerCard = shop.power_card(row[0])
+		var enough: bool = row[2]
+		_c("%s stok %s / Hamur %s: rakam net (beyaz), CTA %s" % [PowerUp.display_name(row[0]), row[1],
+			"yeterli" if enough else "yetersiz", "NORMAL 'AL ● fiyat'" if enough else "INSUFFICIENT yalnız '● fiyat' (AL yok)"],
+			mcard.stock_text() == row[1] and _stock_digit_color(mcard).is_equal_approx(UiTokens.TEXT_ON_DARK)
+			and mcard.is_affordable() == enough and not mcard.buy_button().disabled
+			and mcard.buy_button().state() == (SquishyButton.State.NORMAL if enough else SquishyButton.State.INSUFFICIENT)
+			and mcard.buy_word_text() == ("AL" if enough else ""))
+	_c("stok 0 kabarcığı stoklu kabarcıkla AYNI lacivert aile (gri / pasif görünüm yok)",
+		shop.power_card(PowerUp.Type.BOMB).stock_fill_color() == shop.power_card(PowerUp.Type.CLEAR_SMALL).stock_fill_color()
+		and shop.power_card(PowerUp.Type.BOMB).stock_fill_color() == UiTokens.NAVY_PURPLE)
+	SaveManager.data["dough"] = 150
+	SaveManager.data["powerups"] = {"bomb": 0, "upgrade": 1, "shake": 3, "clear_small": 12}
+	shop.refresh()
+	await get_tree().process_frame
+	_c("stok 3 / Hamur yeterli (Sarsıntı, 150 ≥ 100): NORMAL 'AL'", shop.power_card(PowerUp.Type.SHAKE).stock_text() == "3"
+		and shop.power_card(PowerUp.Type.SHAKE).buy_word_text() == "AL")
+	shop.power_card(PowerUp.Type.BOMB).buy_button().pressed.emit()
+	await get_tree().process_frame
+	_c("stok 0 + yeterli Hamur → onay açılır ('STOK 0 → 1'), onaysız satın alma YOK", shop.is_confirm_open()
+		and shop.confirm_stock_text() == "0 → 1" and SaveManager.powerup_count(PowerUp.Type.BOMB) == 0
+		and SaveManager.dough() == 150)
+	shop.confirm_yes_button().pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_c("stok 0'dan satın alma: PURCHASED, stok 1, Hamur 30, kabarcık '1'",
+		shop.last_result() == SaveManager.PurchaseResult.PURCHASED and SaveManager.powerup_count(PowerUp.Type.BOMB) == 1
+		and SaveManager.dough() == 30 and shop.power_card(PowerUp.Type.BOMB).stock_text() == "1")
+	_c("30 Hamur: dört güç de yetersiz → hiçbirinde 'AL' yok, yalnız fiyat", _no_buy_word(shop))
+	await get_tree().create_timer(0.4).timeout
+	_apply_mid()
+	shop.refresh()
+	await get_tree().process_frame
+
+	print("-- V3 ölçüler ve rarity dili")
 	var bomb_card: ShopPowerCard = shop.power_card(PowerUp.Type.BOMB)
 	var common_card: ShopSkinCard = shop.skin_card(&"common_03")
 	var rare_card: ShopSkinCard = shop.skin_card(&"rare_03")
 	var epic_card: ShopSkinCard = shop.skin_card(&"epic_02")
 	var legendary_card: ShopSkinCard = shop.skin_card(&"legendary_01")
-	_c("kart 328×384 (güç ve skin aynı ölçü), SATIN AL 60 px (≥ 48)", ShopPowerCard.CARD_SIZE == Vector2(328.0, 384.0)
-		and ShopSkinCard.CARD_SIZE == ShopPowerCard.CARD_SIZE and ShopPowerCard.BUY_HEIGHT == 60.0
-		and ShopPowerCard.BUY_HEIGHT >= float(UiTokens.TOUCH_MIN))
+	_c("güç kartı 328 geniş (2 sütun: 24+328+16+328+24 = 720), fiyat CTA'sı NORMAL ≥ 84 (TOUCH_TARGET)",
+		is_equal_approx(bomb_card.size.x, 328.0) and bomb_card.buy_button().size.y >= float(UiTokens.TOUCH_TARGET)
+		and bomb_card.buy_button().size_class() == SquishyButton.SizeClass.NORMAL)
+	_c("parça kartı 216 geniş (3 sütun: 24+216+12+216+12+216+24 = 720), fiyat CTA'sı ≥ 64 (TOUCH_COMPACT)",
+		is_equal_approx(common_card.size.x, 216.0) and common_card.buy_button().size.y >= float(UiTokens.TOUCH_COMPACT)
+		and common_card.buy_button().size.x >= 132.0)
 	var power_art: TextureRect = bomb_card.well().get_meta(&"art")
-	_c("güç sanatı 96 px (88'den +%9), kuyu 130", is_equal_approx(power_art.size.x, 96.0)
-		and is_equal_approx(power_art.size.y, 96.0) and ShopPowerCard.WELL_SIZE == 130.0
-		and is_equal_approx(bomb_card.well().size.x, 130.0))
-	_c("skin önizlemesi 164 px (140'tan +%17), kuyu 152, ad Baloo 26", is_equal_approx(common_card.swatch().size.x, 164.0)
-		and is_equal_approx(common_card.swatch().size.y, 164.0) and ShopSkinCard.WELL_SIZE == 152.0
-		and common_card._name_label.get_theme_font_size("font_size") == 26)
-	_c("skin önizlemesi kartın ÜST yarısında ve gövdenin içinde (kırpma yok)",
-		common_card.swatch().get_global_rect().position.y >= common_card.get_global_rect().position.y
+	_c("güç sanatı 124 px kuyu 150 içinde (M8.6: 96 / 130)", is_equal_approx(power_art.size.x, 124.0)
+		and is_equal_approx(bomb_card.well().size.x, 150.0))
+	_c("parça önizlemesi 144 px, kartın ÜST yarısında ve gövdenin içinde (kırpma yok)",
+		is_equal_approx(common_card.swatch().size.x, 144.0)
 		and common_card.swatch().get_global_rect().get_center().y < common_card.get_global_rect().get_center().y
-		and common_card.get_global_rect().encloses(common_card.swatch().get_global_rect()))
-	_c("rarity etiketi önizleme SANATIYLA kesişmiyor (etiket sol üst, sanat %6 iç paylı)",
-		not common_card.rarity_tag().get_global_rect().intersects(common_card.swatch()._image.get_global_rect())
-		and not legendary_card.rarity_tag().get_global_rect().intersects(legendary_card.swatch()._image.get_global_rect()))
-	_c("güç amaç metni satır aralığı 3, min 54 (iki satır sakin)", bomb_card._purpose_label.get_theme_constant("line_spacing") == 3
-		and bomb_card._purpose_label.custom_minimum_size.y >= 54.0)
-	var badge: Control = bomb_card.stock_badge()
-	var badge_rect: Rect2 = badge.get_global_rect()
+		and common_card.get_global_rect().grow(1.0).encloses(common_card.swatch().get_global_rect()))
+	var badge_rect: Rect2 = bomb_card.stock_badge().get_global_rect()
 	var well_rect: Rect2 = bomb_card.well().get_global_rect()
-	_c("stok rozeti KUYUNUN çocuğu, kuyunun sağ üst omzuna biner (kesişir), kartın içinde kalır",
-		badge.get_parent() == bomb_card.well() and badge_rect.intersects(well_rect)
-		and badge_rect.position.x > well_rect.get_center().x and badge_rect.position.y < well_rect.position.y + 20.0
-		and bomb_card.get_global_rect().encloses(badge_rect))
-	_c("stok rozeti kartın sağ üst köşesinde DEĞİL (köşede yüzen etiket kalktı)",
-		badge_rect.end.x < bomb_card.get_global_rect().end.x - 40.0)
-	_c("kart yüzü (Face) gövdenin İLK çocuğu — içeriğin altında; sheen + gloss katmanları",
-		bomb_card._body.get_child(0).name == "Face" and bomb_card._body.get_child(0).has_meta(&"sheen")
-		and bomb_card._body.get_child(0).has_meta(&"gloss") and common_card._body.get_child(0).name == "Face"
-		and (bomb_card._body.get_child(0).get_child(0) as Control).clip_contents)
-	_c("kart yüzü katmanları beyaz düşük alfa (gövde tonu korunur; sheen ≤ .4, gloss ≤ .65)",
-		(bomb_card._body.get_child(0).get_meta(&"sheen") as CanvasItem).self_modulate.a <= 0.4
-		and (bomb_card._body.get_child(0).get_meta(&"gloss") as CanvasItem).self_modulate.a <= 0.65
-		and (bomb_card._body.get_child(0).get_meta(&"sheen") as CanvasItem).self_modulate.r == 1.0)
-	_c("skin halesi rarity renginde, düşük alfa (Common lavanta .14 / Rare mavi / Epic mor / Legendary altın .24 ≤ .25)",
-		common_card.glow().self_modulate.is_equal_approx(Color(UiTokens.LAVENDER, 0.14))
-		and rare_card.glow().self_modulate.is_equal_approx(Color(UiTokens.RARITY_RARE, 0.17))
-		and epic_card.glow().self_modulate.is_equal_approx(Color(UiTokens.RARITY_EPIC, 0.18))
-		and legendary_card.glow().self_modulate.is_equal_approx(Color(UiTokens.GOLD, 0.24))
-		and legendary_card.glow().self_modulate.a <= 0.25 and common_card.glow().visible)
-	_c("skin halesi kartın içinde (236 < 296), önizlemenin arkasında (ağaçta önce)",
-		common_card.get_global_rect().encloses(common_card.glow().get_global_rect().grow(-1.0))
-		and common_card.glow().get_index() < common_card.swatch().get_index())
-	_c("Rare halkası okunur mavi (beyaza %25 — eski %42'den doygun), Epic zengin mor (%22)",
-		rare_card._rim.self_modulate.is_equal_approx(UiTokens.RARITY_RARE.lerp(Color.WHITE, 0.25))
-		and epic_card._rim.self_modulate.is_equal_approx(UiTokens.RARITY_EPIC.lerp(Color.WHITE, 0.22)))
-	var header: HBoxContainer = headers[0]
-	var lip_rect: Rect2 = (header.get_meta(&"lip") as Control).get_global_rect()
-	var plate_rect: Rect2 = (header.get_meta(&"plate") as Control).get_global_rect()
-	_c("bölüm plakası dudaklı: dudak plakanın altından 4 px görünür, üstte plakanın altında; plaka çizgilerin arasında",
-		header.has_meta(&"lip") and UiKit.SECTION_LIP == 4.0
-		and lip_rect.end.y >= plate_rect.end.y + 3.5 and lip_rect.position.y >= plate_rect.position.y
-		and is_equal_approx(lip_rect.end.x, plate_rect.end.x) and header.get_child_count() == 3
-		and header.get_global_rect().encloses(plate_rect))
-	_c("bölüm plakası kartların üstüne binmiyor (dudak + halka ilk kart halkasının üstünde)",
-		header.get_global_rect().end.y + 3.0 <= shop.power_cards()[0].get_global_rect().position.y - 5.0)
-	var ribbon: Control = shop.confirm_frame().get_meta(&"ribbon")
-	var close: Button = shop.confirm_frame().get_meta(&"close_button")
-	shop._open_power_confirm(PowerUp.Type.BOMB)
+	_c("stok kabarcığı kuyunun sağ üst omzunda (kesişir), kartın içinde, ≥ 56 px",
+		badge_rect.intersects(well_rect) and badge_rect.position.x > well_rect.get_center().x
+		and badge_rect.position.y < well_rect.position.y + 20.0 and bomb_card.get_global_rect().encloses(badge_rect)
+		and badge_rect.size.x >= 56.0)
+	_c("rarity kenarı: Yaygın açık lavanta · Nadir mavi · Epik mor · Efsanevi altın",
+		common_card.rim_color().is_equal_approx(UiTokens.LAVENDER_LIGHT)
+		and rare_card.rim_color().b > rare_card.rim_color().r
+		and epic_card.rim_color().is_equal_approx(UiTokens.RARITY_EPIC.lerp(Color.WHITE, 0.22))
+		and legendary_card.rim_color().is_equal_approx(UiTokens.GOLD))
+	_c("hale yalnız Epik + Efsanevi; pırıltı yalnız Efsanevi (her kart altına boğulmaz)",
+		not common_card.halo().visible and not rare_card.halo().visible and epic_card.halo().visible
+		and legendary_card.halo().visible and legendary_card.sparkles()[0].visible and not epic_card.sparkles()[0].visible)
+	_c("parça halesi rarity renginde düşük alfa (≤ .3), önizlemenin arkasında",
+		legendary_card.glow().self_modulate.a <= 0.3 and common_card.glow().get_index() < common_card.swatch().get_index())
+	_c("KOLEKSİYON sayacı gerçek kayıttan '4/20'; rarity sayaçları YAYGIN 2/8 · NADİR 1/6 · EPİK 1/4 · EFSANEVİ 0/2",
+		shop.collection_count_text() == "4/20"
+		and _rarity_count(shop, SkinData.Rarity.COMMON) == "2/8" and _rarity_count(shop, SkinData.Rarity.RARE) == "1/6"
+		and _rarity_count(shop, SkinData.Rarity.EPIC) == "1/4" and _rarity_count(shop, SkinData.Rarity.LEGENDARY) == "0/2")
+	_c("rarity alt başlıkları Türkçe büyük harf: YAYGIN / NADİR / EPİK / EFSANEVİ",
+		(shop.rarity_header(SkinData.Rarity.COMMON).get_meta(&"title_label") as Label).text == "YAYGIN"
+		and (shop.rarity_header(SkinData.Rarity.RARE).get_meta(&"title_label") as Label).text == "NADİR"
+		and (shop.rarity_header(SkinData.Rarity.EPIC).get_meta(&"title_label") as Label).text == "EPİK"
+		and (shop.rarity_header(SkinData.Rarity.LEGENDARY).get_meta(&"title_label") as Label).text == "EFSANEVİ")
+
+	print("-- kategori gezinmesi")
+	shop.scroll().scroll_vertical = 0
 	await get_tree().process_frame
+	_c("en üstte ÜCRETSİZ seçili", cats.selected() == &"free" and cats.chip(&"free").is_selected()
+		and not cats.chip(&"powers").is_selected())
+	cats.chip(&"powers").pressed.emit()
+	await _settle(0.6)
+	var powers_y: float = shop.section_header(&"powers").get_global_rect().position.y
+	_c("GÜÇLER cipi → GÜÇLER başlığı sabit bölgenin hemen altında (y %d ≈ %d), cip seçili, tek Mağaza" % [int(powers_y),
+		int(shop.content_top())], absf(powers_y - shop.content_top()) <= 2.0 and cats.selected() == &"powers"
+		and _count_children_of_scene(_main, "res://scenes/ui/shop_screen.tscn") == 1 and _main._active_tab == 3)
+	cats.chip(&"collection").pressed.emit()
+	await _settle(0.6)
+	var coll_y: float = shop.section_header(&"collection").get_global_rect().position.y
+	_c("KOLEKSİYON cipi → KOLEKSİYON başlığı üstte (y %d), cip seçili" % int(coll_y),
+		absf(coll_y - shop.content_top()) <= 2.0 and cats.selected() == &"collection")
+	shop.scroll().scroll_vertical = int(shop.section_header(&"powers").position.y) + 60
 	await get_tree().process_frame
-	_c("onay: kapat X'i kurdeleyle KESİŞMİYOR (kurdele 60 px içeri), krem oturak halkası var, X ≥ 48",
-		not close.get_global_rect().intersects(ribbon.get_global_rect()) and close.has_meta(&"seat_ring")
-		and is_equal_approx(ribbon.offset_left, 60.0) and close.size.x >= 48.0 and close.size.y >= 48.0)
-	_c("onay: kapat X'i ekranın içinde ve gövde köşesine oturmuş (X merkezi gövde sağ kenarına ±20)",
-		close.get_global_rect().end.x <= 720.0 and close.get_global_rect().position.y >= 0.0
-		and absf(close.get_global_rect().get_center().x - shop.confirm_frame().get_global_rect().end.x) <= 20.0)
-	_c("onay: ürün sunumu 190 px, güç kuyusu 164 (148'den +%11)", is_equal_approx(shop._confirm_art.size.y, 190.0)
-		and shop._confirm_art.get_child_count() == 1 and is_equal_approx((shop._confirm_art.get_child(0) as Control).size.x, 164.0))
-	shop._close_confirm()
-	shop._open_confirm(SkinLibrary.find(&"rare_03"))
+	_c("elle kaydırma GÜÇLER bölümüne → cip kaydırmayı izler (GÜÇLER)", cats.selected() == &"powers")
+	shop.scroll().scroll_vertical = 100000
 	await get_tree().process_frame
+	_c("içerik sonu → KOLEKSİYON", cats.selected() == &"collection")
+	cats.chip(&"free").pressed.emit()
+	await _settle(0.6)
+	_c("ÜCRETSİZ cipi → en üst (kaydırma 0), ÜCRETSİZ seçili", shop.scroll().scroll_vertical == 0
+		and cats.selected() == &"free")
+	SaveManager.data["onboarding_completed"] = false
+	shop.refresh()
 	await get_tree().process_frame
-	var confirm_swatch: SkinSwatch = null
-	for child in shop._confirm_art.get_children():
-		if child is SkinSwatch:
-			confirm_swatch = child
-	_c("onay: skin önizlemesi 184 (164'ten +%12), sunum alanının içinde, rarity etiketiyle kesişmiyor",
-		confirm_swatch != null and is_equal_approx(confirm_swatch.size.x, 184.0)
-		and shop._confirm_art.get_global_rect().grow(2.0).encloses(confirm_swatch.get_global_rect())
-		and not confirm_swatch._image.get_global_rect().intersects(
-			(shop._confirm_art.get_child(shop._confirm_art.get_child_count() - 1) as Control).get_global_rect()))
-	_c("onay: modal_frame reçetesi değişmedi (varsayılan kurdele 24 px; Mola/Bonus Sandık M8.6-08'de modal_shell'e geçti)",
-		is_equal_approx((UiKit.modal_frame("x").get_meta(&"ribbon") as Control).offset_left, 24.0))
-	shop._close_confirm()
+	_c("onboarding bitmeden: ÜCRETSİZ bölümü + cipi GİZLİ, en üstte GÜÇLER seçili", not shop.daily_card().visible
+		and not cats.chip(&"free").visible and cats.selected() == &"powers")
+	SaveManager.data["onboarding_completed"] = true
+	shop.refresh()
 	await get_tree().process_frame
+	_c("onboarding sonrası ÜCRETSİZ geri geldi, en üstte seçili", shop.daily_card().visible and cats.chip(&"free").visible
+		and cats.selected() == &"free")
 
 	print("-- satın alma (kanonik tek transaction)")
 	_apply_mid()
@@ -302,33 +339,41 @@ func _ready() -> void:
 	var stock_before: int = SaveManager.powerup_count(PowerUp.Type.BOMB)
 	bomb.buy_button().pressed.emit()
 	await get_tree().process_frame
-	_c("SATIN AL → onay penceresi açılır, satın alma HENÜZ yok", shop.is_confirm_open()
+	_c("fiyat CTA'sı → onay penceresi açılır, satın alma HENÜZ yok", shop.is_confirm_open()
 		and SaveManager.dough() == dough_before and SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_before)
-	_c("onay: başlık 'Bomba ×1', 'Stok ×3 → ×4', fiyat '120 Hamur', bakiye '335 → 215', CTA ButtonCTA", shop._confirm_title.text == "Bomba ×1"
-		and shop._confirm_detail.text == "Stok ×3 → ×4" and shop._confirm_price.text == "120 Hamur"
-		and shop.confirm_balance_text() == "Bakiye 335 → 215"
-		and shop._confirm_yes.theme_type_variation == &"ButtonCTA")
-	shop._confirm_no.pressed.emit()
+	_c("onay: kurdele 'BOMBA', mekanik, STOK '3 → 4', fiyat '120', bakiye '335 → 215'",
+		shop.confirm_title_text() == "BOMBA" and shop.confirm_detail_text() == ShopPowerCard.purpose(PowerUp.Type.BOMB)
+		and shop.confirm_stock_text() == "3 → 4" and shop.confirm_price_text() == "120"
+		and shop.confirm_balance_text() == "335 → 215")
+	_c("onay V3 (confirm_shell): SATIN AL = nane para birimi CTA'sı (Hamur ikonu), VAZGEÇ ikincil, X oturmuş, ≥ 84 px",
+		shop.confirm_yes_button().title() == "SATIN AL" and shop.confirm_yes_button().kind() == SquishyButton.Kind.CURRENCY
+		and shop.confirm_no_button().title() == "VAZGEÇ" and shop.confirm_no_button().kind() == SquishyButton.Kind.SECONDARY
+		and shop.confirm_yes_button().size.y >= 84.0 and shop.confirm_frame().get_meta(&"close_button") != null
+		and (shop.confirm_frame().get_meta(&"close_button") as Control).has_meta(&"seat_ring"))
+	_c("onay açıkken gezinme kabuğu gizli", not _main.global_nav().visible and shop.has_open_overlay())
+	shop.confirm_no_button().pressed.emit()
 	await get_tree().process_frame
-	_c("Vazgeç → pencere kapanır, hiçbir şey harcanmaz", not shop.is_confirm_open()
-		and SaveManager.dough() == dough_before and SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_before)
+	_c("VAZGEÇ → pencere kapanır, hiçbir şey harcanmaz, kabuk geri", not shop.is_confirm_open()
+		and SaveManager.dough() == dough_before and SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_before
+		and _main.global_nav().visible)
 	bomb.buy_button().pressed.emit()
 	await get_tree().process_frame
 	var file_before: PackedByteArray = FileAccess.get_file_as_bytes(save_path) if FileAccess.file_exists(save_path) else PackedByteArray()
-	shop._confirm_yes.pressed.emit()
+	shop.confirm_yes_button().pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_c("SATIN AL → Hamur tam fiyat düştü (335 → 215)", SaveManager.dough() == dough_before - 120)
-	_c("stok +1 (3 → 4), kart rozeti 'Stok ×4'", SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_before + 1
-		and bomb.stock_text() == "Stok ×4")
+	_c("SATIN AL → sonuç PURCHASED, Hamur tam fiyat düştü (335 → 215), stok 3 → 4, kart rozeti '4'",
+		shop.last_result() == SaveManager.PurchaseResult.PURCHASED and SaveManager.dough() == dough_before - 120
+		and SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_before + 1 and bomb.stock_text() == "4")
 	_c("bakiye pill'i anında kanonik model (215)", (bar.pill().get_meta(&"value_label") as Label).text == "215")
-	_c("onay kapandı, başarı plakası görünür ('alındı')", not shop.is_confirm_open()
-		and shop.is_toast_visible() and shop.toast_text().contains("alındı"))
+	# Plaka 0.12 s'de belirir (UiMotion.toast) — görünürlük o süreden sonra okunur.
+	await get_tree().create_timer(0.13).timeout
+	_c("onay kapandı, kısa başarı plakası 'BOMBA +1'", not shop.is_confirm_open() and shop.is_toast_visible()
+		and shop.toast_text() == "BOMBA +1")
 	var written: Dictionary = _read_save_file()
-	_c("dosyadaki Hamur ve stok tutarlı (215 / bomb 4 — tek transaction sonucu; yol kaynak taramasıyla kilitli)",
+	_c("dosyadaki Hamur ve stok tutarlı (215 / bomb 4 — tek transaction sonucu)",
 		int(written.get("dough", -1)) == 215 and int((written.get("powerups", {}) as Dictionary).get("bomb", -1)) == 4)
-	_c("kayıt dosyası yazıldı (SaveManager.save_game)", FileAccess.get_file_as_bytes(save_path) != file_before)
-	# Diğer kartların 'yetmiyor' durumu da anında (215: Büyütücü 180 yetiyor, hepsi yetiyor).
+	_c("kayıt dosyası yazıldı", FileAccess.get_file_as_bytes(save_path) != file_before)
 	_c("diğer kartlar da tazelendi (215 ≥ 180: hepsi satılık)", shop.power_card(PowerUp.Type.UPGRADE).is_affordable())
 
 	print("-- yetersiz Hamur")
@@ -336,35 +381,34 @@ func _ready() -> void:
 	SaveManager.data["dough"] = 80
 	shop.refresh()
 	await get_tree().process_frame
-	_c("80 Hamur: dört güç kartı 'yetmiyor' (ButtonBuyLocked, disabled DEĞİL, fiyat koyu pembe, Hamur ikonu soluk)",
-		_all_power_locked(shop) and not bomb.buy_button().disabled
-		and bomb._price_label.get_theme_color("font_color") == UiTokens.PINK_DEEP
-		and (bomb.price_row().get_child(0) as CanvasItem).self_modulate.a < 0.9)
+	_c("80 Hamur: dört güç kartı INSUFFICIENT (dokunulabilir soluk — disabled DEĞİL)", _all_power_locked(shop)
+		and not bomb.buy_button().disabled)
 	var stock_poor: int = SaveManager.powerup_count(PowerUp.Type.BOMB)
 	file_before = FileAccess.get_file_as_bytes(save_path)
 	bomb.buy_button().pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_c("yetmezken SATIN AL → onay AÇILMAZ, satın alma YOK", not shop.is_confirm_open()
+	_c("yetmezken fiyat CTA'sı → onay AÇILMAZ, satın alma YOK", not shop.is_confirm_open()
 		and SaveManager.dough() == 80 and SaveManager.powerup_count(PowerUp.Type.BOMB) == stock_poor)
-	_c("geri bildirim plakası görünür ('Hamur yetmiyor'), kart sallanıyor", shop.is_toast_visible()
-		and shop.toast_text().contains("yetmiyor") and bomb._wiggle != null and bomb._wiggle.is_valid())
+	await get_tree().create_timer(0.13).timeout
+	_c("geri bildirim 'HAMUR YETMİYOR · 40 EKSİK', kart sallanıyor", shop.is_toast_visible()
+		and shop.toast_text() == "HAMUR YETMİYOR · 40 EKSİK" and bomb._wiggle != null and bomb._wiggle.is_valid())
 	_c("kayıt dosyası DEĞİŞMEDİ (sessiz mutasyon yok)", FileAccess.get_file_as_bytes(save_path) == file_before)
 	await get_tree().create_timer(0.3).timeout
 	_c("sallanma bitti, kart düz (rotation ≈ 0)", absf(bomb.rotation) < 0.001)
-	# Onay açıkken Hamur düşerse (teorik yarış): kanonik yol reddeder, UI toast.
 	_apply_mid()
 	shop.refresh()
 	await get_tree().process_frame
 	bomb.buy_button().pressed.emit()
 	await get_tree().process_frame
 	SaveManager.data["dough"] = 10
-	shop._confirm_yes.pressed.emit()
+	shop.confirm_yes_button().pressed.emit()
 	await get_tree().process_frame
-	_c("onay açıkken Hamur yetmez olursa: satın alma yok, 'yetmedi' plakası", SaveManager.dough() == 10
-		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 3 and shop.toast_text().contains("yetmedi"))
+	_c("onay açıkken Hamur yetmez olursa: INSUFFICIENT, satın alma yok, 'HAMUR YETMEDİ'", SaveManager.dough() == 10
+		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 3 and shop.toast_text() == "HAMUR YETMEDİ"
+		and shop.last_result() == SaveManager.PurchaseResult.INSUFFICIENT)
 
-	print("-- skinler")
+	print("-- parçalar")
 	_apply_mid()
 	shop.refresh()
 	await get_tree().process_frame
@@ -373,81 +417,79 @@ func _ready() -> void:
 		var expected: int = int(EXPECTED_SKIN_PRICES[card.rarity()])
 		if Shop.price(card.rarity()) != expected:
 			rarity_ok = false
-		if not card.is_owned() and card.price_text() != "%d Hamur" % expected:
+		if not card.is_owned() and card.price_text() != str(expected):
 			rarity_ok = false
 			print("    fiyat uyuşmadı: ", card.skin_id(), " ", card.price_text())
-	_c("kilitli kartlarda rarity fiyatı 50/150/400/900 (Shop.PRICES ile aynı)", rarity_ok
+	_c("satılık kartlarda rarity fiyatı 50/150/400/900 fiyat CTA'sında (Shop.PRICES ile aynı)", rarity_ok
 		and Shop.PRICES == [50, 150, 400, 900])
 	var owned_card: ShopSkinCard = shop.skin_card(&"common_01")
 	var showcased_card: ShopSkinCard = shop.skin_card(&"rare_02")
 	var locked_card: ShopSkinCard = shop.skin_card(&"rare_03")
-	_c("sahip olunan kart: SAHİPSİN plakası (OwnedBadge), SATIN AL yok, fiyat yok, ipucu 'Koleksiyonunda'", owned_card.is_owned()
-		and owned_card.state_text() == "SAHİPSİN"
-		and owned_card.state_plate().theme_type_variation == &"OwnedBadge"
-		and not owned_card.buy_button().visible and not owned_card._price_row.visible
-		and owned_card.hint_text() == "Koleksiyonunda")
+	_c("sahip olunan kart: TEK 'SAHİPSİN' cipi, fiyat CTA'sı YOK, ikinci açıklama YOK", owned_card.is_owned()
+		and owned_card.state_text() == "SAHİPSİN" and owned_card.state_plate().visible
+		and not owned_card.buy_button().visible and not _collect_text(owned_card).contains("Koleksiyonunda"))
 	_c("vitrindeki parça da Mağaza'da yalnız SAHİPSİN (TASK/044: TAKILI durumu / takma dili YOK)", showcased_card.is_owned()
-		and showcased_card.state_text() == "SAHİPSİN" and showcased_card.state_plate().theme_type_variation == &"OwnedBadge"
-		and not showcased_card.buy_button().visible and showcased_card.hint_text() == "Koleksiyonunda"
+		and showcased_card.state_text() == "SAHİPSİN" and not showcased_card.buy_button().visible
 		and not showcased_card.has_method("is_equipped") and not ShopSkinCard.State.has("EQUIPPED"))
 	var takili: bool = false
 	for card in shop.skin_cards():
-		if card.state_text().contains("TAKILI") or card.hint_text().to_lower().contains("tak"):
+		var text: String = _collect_text(card)
+		if text.contains("TAKILI") or text.to_lower().contains(" tak"):
 			takili = true
-	_c("hiçbir Mağaza kartında TAKILI / 'tak' ipucu yok", not takili)
-	_c("sahip olunan kart gövdesi PanelShopCardOwned, kilitli PanelShopCard (sahip ≠ satılık), güç PanelShopCardPower",
-		owned_card._body.theme_type_variation == &"PanelShopCardOwned"
-		and locked_card._body.theme_type_variation == &"PanelShopCard"
-		and bomb._body.theme_type_variation == &"PanelShopCardPower")
-	_c("kilitli kart: gerçek FINAL önizleme + kilit rozeti + fiyat + SATIN AL", not locked_card.is_owned()
-		and locked_card.swatch()._image.texture == SkinLibrary.find(&"rare_03").preview_texture
-		and locked_card.swatch()._lock.visible and locked_card._price_row.visible and locked_card.buy_button().visible)
-	_c("rarity dili: Common lavanta halka / Rare mavi / Epic lavanta-mor + hale / Legendary altın + hale + pırıltı",
-		shop.skin_card(&"common_03")._rim.self_modulate.is_equal_approx(UiTokens.LAVENDER_LIGHT)
-		and not shop.skin_card(&"common_03").halo().visible
-		and shop.skin_card(&"rare_03")._rim.self_modulate.b > shop.skin_card(&"rare_03")._rim.self_modulate.r
-		and shop.skin_card(&"epic_02").halo().visible
-		and shop.skin_card(&"legendary_01")._rim.self_modulate.is_equal_approx(UiTokens.GOLD)
-		and shop.skin_card(&"legendary_01").halo().visible and shop.skin_card(&"legendary_01")._sparkles[0].visible
-		and not shop.skin_card(&"epic_02")._sparkles[0].visible)
-	_c("rarity etiketi her kartta (RarityCommon/…)", shop.skin_card(&"common_03").rarity_tag().theme_type_variation == &"RarityCommon"
-		and shop.skin_card(&"legendary_01").rarity_tag().theme_type_variation == &"RarityLegendary")
-	# Kanonik satın alma: rare_03 (150), 335 → 185; vitrin DEĞİŞMEZ.
+	_c("hiçbir Mağaza kartında TAKILI / 'tak' yok", not takili)
+	_c("satılık kart (Phase 1A.1): gerçek FINAL önizleme TAM renk, kilit rozeti YOK + fiyat CTA'sı; sahiplik plakası yok",
+		not locked_card.is_owned() and locked_card.swatch()._image.texture == SkinLibrary.find(&"rare_03").preview_texture
+		and not locked_card.swatch()._lock.visible and locked_card.swatch()._image.modulate == Color.WHITE
+		and locked_card.buy_button().visible and not locked_card.state_plate().visible
+		and locked_card.price_text() == "150" and not SaveManager.owns_skin(&"rare_03"))
+	var no_lock: bool = true
+	for card in shop.skin_cards():
+		if card.swatch()._lock.visible:
+			no_lock = false
+	_c("Mağaza'da HİÇBİR parça kartında kilit rozeti yok (16 satılık + 4 sahip)", no_lock)
+	var album: CanvasLayer = _main._screens[2]
+	_c("Koleksiyon ekranının kendi kilit dili AYNEN: sahip olunmayan albüm kartında kilit var, sahip olunanda yok",
+		album.card(&"rare_03").swatch()._lock.visible and not album.card(&"common_01").swatch()._lock.visible)
+	_c("parça CTA'sı: satılık + yeterli 'AL ● 150'; sahip olunan kartta CTA da 'AL' da yok",
+		locked_card.buy_word_text() == "AL" and owned_card.buy_word_text() == "" and not owned_card.buy_button().visible)
 	var showcase_before: Array[StringName] = SaveManager.profile_showcase()
 	var granted: Array = []
 	SaveManager.skin_granted.connect(func(id: StringName) -> void: granted.append(id))
 	locked_card.buy_button().pressed.emit()
 	await get_tree().process_frame
-	_c("parça SATIN AL → onay (ad, 'Nadir Squishy · koleksiyonuna', 150 Hamur)", shop.is_confirm_open()
-		and shop._confirm_title.text == SkinLibrary.find(&"rare_03").display_name
-		and shop._confirm_detail.text.begins_with("Nadir Squishy · koleksiyonuna")
-		and not shop._confirm_detail.text.contains("skin") and shop._confirm_price.text == "150 Hamur")
-	shop._confirm_yes.pressed.emit()
+	_c("parça fiyat CTA'sı → onay (kurdele ad büyük harf, 'Koleksiyonuna kalıcı eklenir.', 150, rarity etiketi NADİR, STOK yok)",
+		shop.is_confirm_open() and shop.confirm_title_text() == UiType.upper_tr(SkinLibrary.find(&"rare_03").display_name)
+		and shop.confirm_detail_text() == "Koleksiyonuna kalıcı eklenir." and shop.confirm_price_text() == "150"
+		and shop.confirm_stock_text() == "" and _confirm_rarity_text(shop) == "NADİR"
+		and not shop.confirm_detail_text().contains("skin"))
+	var confirm_swatch: SkinSwatch = shop._confirm_art.find_children("*", "SkinSwatch", false, false)[0]
+	_c("onay önizlemesi alınacak parçayı tam renk gösterir (kilit yok, soluk ton yok); kart satılık kalır",
+		not confirm_swatch._lock.visible and confirm_swatch._image.modulate == Color.WHITE
+		and confirm_swatch._image.texture == SkinLibrary.find(&"rare_03").preview_texture
+		and locked_card.buy_button().visible and not SaveManager.owns_skin(&"rare_03"))
+	shop.confirm_yes_button().pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_c("skin satın alındı (owns_skin), Hamur −150 (335 → 185), skin_granted BİR kez", SaveManager.owns_skin(&"rare_03")
-		and SaveManager.dough() == 185 and granted == [&"rare_03"])
-	_c("satın alma geri bildirimi koleksiyon dili ('koleksiyonuna eklendi'; 'tak' yok)",
-		shop.toast_text().contains("koleksiyonuna eklendi") and not shop.toast_text().to_lower().contains(" tak"))
+	_c("parça satın alındı (PURCHASED), Hamur −150 (335 → 185), skin_granted BİR kez", SaveManager.owns_skin(&"rare_03")
+		and SaveManager.dough() == 185 and granted == [&"rare_03"] and shop.last_result() == SaveManager.PurchaseResult.PURCHASED)
+	_c("başarı plakası 'KOLEKSİYONA EKLENDİ'", shop.toast_text() == "KOLEKSİYONA EKLENDİ")
 	_c("vitrine OTOMATİK ekleme YOK: vitrin aynen (rare_02)", SaveManager.profile_showcase() == showcase_before
 		and showcase_before.size() == 1 and showcase_before[0] == &"rare_02")
-	_c("kart SAHİPSİN'e döndü (buton yok), vitrindeki kart da SAHİPSİN", locked_card.is_owned()
+	_c("kart SAHİPSİN'e döndü (CTA yok); sayaçlar canlı: 5/20, NADİR 2/6", locked_card.is_owned()
 		and locked_card.state_text() == "SAHİPSİN" and not locked_card.buy_button().visible
-		and showcased_card.state_text() == "SAHİPSİN")
+		and shop.collection_count_text() == "5/20" and _rarity_count(shop, SkinData.Rarity.RARE) == "2/6")
 	written = _read_save_file()
 	_c("dosyada Hamur 185 ve unlocked_skins rare_03 birlikte (tek transaction sonucu)", int(written.get("dough", -1)) == 185
 		and (written.get("unlocked_skins", []) as Array).has("rare_03"))
-	# Yetmeyen skin: legendary 900 > 185.
 	var legendary: ShopSkinCard = shop.skin_card(&"legendary_01")
-	_c("185 Hamur: Legendary (900) 'yetmiyor' butonu, Common (50) cyan", not legendary.is_affordable()
-		and legendary.buy_button().theme_type_variation == &"ButtonBuyLocked"
+	_c("185 Hamur: Efsanevi (900) INSUFFICIENT, Yaygın (50) NORMAL", not legendary.is_affordable()
+		and legendary.buy_button().state() == SquishyButton.State.INSUFFICIENT and not legendary.buy_button().disabled
 		and shop.skin_card(&"common_03").is_affordable())
 	legendary.buy_button().pressed.emit()
 	await get_tree().process_frame
-	_c("yetmeyen skin → onay yok, satın alma yok, geri bildirim", not shop.is_confirm_open()
+	_c("yetmeyen parça → onay yok, satın alma yok, 'HAMUR YETMİYOR · 715 EKSİK'", not shop.is_confirm_open()
 		and not SaveManager.owns_skin(&"legendary_01") and SaveManager.dough() == 185
-		and shop.toast_text().contains("yetmiyor"))
-	# Koleksiyon'da vitrin değişse de Mağaza kartı SAHİPSİN (refresh kanonik).
+		and shop.toast_text() == "HAMUR YETMİYOR · 715 EKSİK")
 	SaveManager.data["profile_showcase"] = ["rare_03"]
 	shop.scroll().scroll_vertical = 600
 	await get_tree().process_frame
@@ -455,11 +497,12 @@ func _ready() -> void:
 	_main._show_tab(2)
 	_main._show_tab(3)
 	await get_tree().process_frame
-	_c("vitrin değişince Mağaza'ya dönüşte iki kart da SAHİPSİN (vitrin Mağaza'da durum değil)", locked_card.state_text() == "SAHİPSİN"
-		and showcased_card.state_text() == "SAHİPSİN")
-	_c("sekmeye giriş kaydırmayı en üste alır (600 → 0)", shop.scroll().scroll_vertical == 0)
+	_c("vitrin değişince Mağaza'ya dönüşte iki kart da SAHİPSİN (vitrin Mağaza'da durum değil)",
+		locked_card.state_text() == "SAHİPSİN" and showcased_card.state_text() == "SAHİPSİN")
+	_c("sekmeye giriş kaydırmayı en üste alır (600 → 0), ÜCRETSİZ seçili", shop.scroll().scroll_vertical == 0
+		and cats.selected() == &"free")
 
-	print("-- SATIN AL üzerinden sürükleme (06.3, A36: STOP ile 0 px)")
+	print("-- fiyat CTA'sı üzerinden sürükleme (06.3, A36: STOP ile 0 px)")
 	_apply_mid()
 	_main._show_tab(3)
 	shop.refresh()
@@ -469,68 +512,145 @@ func _ready() -> void:
 	shop._confirm.visibility_changed.connect(func() -> void:
 		if shop._confirm.visible:
 			_confirm_opens += 1)
-	_c("ön koşul: dokunmatik kaydırma yolu etkin (emulate_touch_from_mouse — cihazdaki ScrollContainer sürükleme yolu)",
-		DisplayServer.is_touchscreen_available())
-	var bomb_buy: Button = bomb.buy_button()
-	_c("güç SATIN AL: MOUSE_FILTER_PASS (basış ScrollContainer'a da ulaşır; STOP olsa parmak butondayken kaydırma hiç başlamazdı)",
+	_c("ön koşul: dokunmatik kaydırma yolu etkin (emulate_touch_from_mouse)", DisplayServer.is_touchscreen_available())
+	var bomb_buy: SquishyButton = bomb.buy_button()
+	_c("güç fiyat CTA'sı: MOUSE_FILTER_PASS (basış ScrollContainer'a da ulaşır)",
 		bomb_buy.mouse_filter == Control.MOUSE_FILTER_PASS and bomb.is_affordable())
 	var drag: Dictionary = await _drag_from(bomb_buy, shop, 8, -30.0)
-	_c("güç SATIN AL üstünden yavaş dikey sürükleme → Mağaza kaydı (%d → %d px), onay AÇILMADI" % [drag["before"], drag["during"]],
+	_c("güç CTA'sı üstünden yavaş dikey sürükleme → Mağaza kaydı (%d → %d px), onay AÇILMADI" % [drag["before"], drag["during"]],
 		drag["during"] >= drag["before"] + 200 and not drag["confirm"] and not shop.is_confirm_open())
 	_c("sürükleme hiçbir şeyi değiştirmedi: kayıt dosyası aynı, Hamur 335, stok bomb 3", drag["file_same"]
 		and SaveManager.dough() == 335 and SaveManager.powerup_count(PowerUp.Type.BOMB) == 3)
-	_c("bırakıştan sonra güç butonu basılı kalmadı (pressed yok, ölçek 1.0, yazı dudağı 0)", not bomb_buy.is_pressed()
-		and bomb_buy.scale.is_equal_approx(Vector2.ONE) and is_zero_approx((bomb_buy.get_meta(&"title_label") as Label).offset_top))
+	_c("bırakıştan sonra güç CTA'sı basılı kalmadı (pressed yok, basış görseli yok, ölçek 1.0)", not bomb_buy.is_pressed()
+		and not bomb_buy.is_pressed_visual() and bomb_buy.scale.is_equal_approx(Vector2.ONE))
 	shop.scroll().scroll_vertical = 0
 	await _settle(0.3)
 	var opens_before: int = _confirm_opens
 	await _tap(bomb_buy)
-	_c("sürüklemeden sonra normal dokunuş: onay TAM BİR kez açıldı (Bomba ×1), satın alma yok", _confirm_opens == opens_before + 1
-		and shop.is_confirm_open() and shop._confirm_title.text == "Bomba ×1" and SaveManager.dough() == 335)
-	shop._confirm_no.pressed.emit()
-	await _settle(0.3)
+	_c("sürüklemeden sonra normal dokunuş: onay TAM BİR kez açıldı (BOMBA), satın alma yok", _confirm_opens == opens_before + 1
+		and shop.is_confirm_open() and shop.confirm_title_text() == "BOMBA" and SaveManager.dough() == 335)
+	shop.confirm_no_button().pressed.emit()
+	await _settle(0.4)
 	drag = await _drag_from(bomb_buy, shop, 3, -120.0)
-	_c("güç SATIN AL üstünden hızlı fling → Mağaza kaydı (%d → %d px), onay yok" % [drag["before"], drag["during"]],
+	_c("güç CTA'sı üstünden hızlı fling → Mağaza kaydı (%d → %d px), onay yok" % [drag["before"], drag["during"]],
 		drag["during"] >= drag["before"] + 200 and not drag["confirm"] and not shop.is_confirm_open() and drag["file_same"])
-	# Skin butonu (kilitli, alınabilir: Karabiber 150)
 	shop.focus_skin(&"rare_01")
 	await _settle(0.5)
-	var drag_card: ShopSkinCard = shop._cards["rare_01"]
-	var rare_buy: Button = drag_card.buy_button()
+	var drag_card: ShopSkinCard = shop.skin_card(&"rare_01")
+	var rare_buy: SquishyButton = drag_card.buy_button()
 	var rare_center: Vector2 = rare_buy.get_global_rect().get_center()
-	_c("skin SATIN AL: MOUSE_FILTER_PASS, görünür ve tuvalin içinde (focus_skin)", rare_buy.mouse_filter == Control.MOUSE_FILTER_PASS
-		and rare_buy.is_visible_in_tree() and get_viewport().get_visible_rect().has_point(rare_center) and drag_card.is_affordable())
+	_c("parça fiyat CTA'sı: MOUSE_FILTER_PASS, görünür ve tuvalin içinde (focus_skin: sabit bölgenin altında)",
+		rare_buy.mouse_filter == Control.MOUSE_FILTER_PASS and rare_buy.is_visible_in_tree()
+		and get_viewport().get_visible_rect().has_point(rare_center) and drag_card.is_affordable()
+		and drag_card.get_global_rect().position.y >= shop.content_top() - 2.0)
 	drag = await _drag_from(rare_buy, shop, 8, -30.0)
-	_c("skin SATIN AL üstünden yavaş dikey sürükleme → Mağaza kaydı (%d → %d px), onay AÇILMADI" % [drag["before"], drag["during"]],
+	_c("parça CTA'sı üstünden yavaş dikey sürükleme → Mağaza kaydı (%d → %d px), onay AÇILMADI" % [drag["before"], drag["during"]],
 		drag["during"] >= drag["before"] + 200 and not drag["confirm"] and not shop.is_confirm_open())
-	_c("sürükleme hiçbir şeyi değiştirmedi: kayıt dosyası aynı, Hamur 335, skin verilmedi", drag["file_same"]
+	_c("sürükleme hiçbir şeyi değiştirmedi: kayıt dosyası aynı, Hamur 335, parça verilmedi", drag["file_same"]
 		and SaveManager.dough() == 335 and not SaveManager.owns_skin(&"rare_01"))
-	_c("bırakıştan sonra skin butonu basılı kalmadı", not rare_buy.is_pressed()
-		and rare_buy.scale.is_equal_approx(Vector2.ONE) and is_zero_approx((rare_buy.get_meta(&"title_label") as Label).offset_top))
+	_c("bırakıştan sonra parça CTA'sı basılı kalmadı", not rare_buy.is_pressed() and not rare_buy.is_pressed_visual()
+		and rare_buy.scale.is_equal_approx(Vector2.ONE))
 	shop.focus_skin(&"rare_01")
 	await _settle(0.5)
 	opens_before = _confirm_opens
 	await _tap(rare_buy)
-	_c("sürüklemeden sonra skin SATIN AL dokunuşu: onay TAM BİR kez (Karabiber), satın alma yok", _confirm_opens == opens_before + 1
-		and shop.is_confirm_open() and shop._confirm_title.text == "Karabiber" and SaveManager.dough() == 335)
-	shop._confirm_no.pressed.emit()
-	await _settle(0.3)
+	_c("sürüklemeden sonra parça CTA'sı dokunuşu: onay TAM BİR kez (KARABİBER), satın alma yok",
+		_confirm_opens == opens_before + 1 and shop.is_confirm_open() and shop.confirm_title_text() == "KARABİBER"
+		and SaveManager.dough() == 335)
+	shop.confirm_no_button().pressed.emit()
+	await _settle(0.4)
 	shop.focus_skin(&"rare_01")
 	await _settle(0.5)
 	drag = await _drag_from(rare_buy, shop, 3, -120.0)
-	_c("skin SATIN AL üstünden hızlı fling → Mağaza kaydı (%d → %d px), onay yok" % [drag["before"], drag["during"]],
+	_c("parça CTA'sı üstünden hızlı fling → Mağaza kaydı (%d → %d px), onay yok" % [drag["before"], drag["during"]],
 		drag["during"] >= drag["before"] + 200 and not drag["confirm"] and not shop.is_confirm_open() and drag["file_same"])
+	shop.scroll().scroll_vertical = 0
+	await _settle(0.3)
+	var chip: Button = cats.chip(&"collection")
+	drag = await _drag_from(chip, shop, 4, -30.0)
+	_c("kategori cipi üstünden sürükleme: kaydırmaz (sabit çubuk; %d → %d px), bırakış cip DIŞINDA → seçim YOK, onay yok"
+		% [drag["before"], drag["during"]], drag["during"] == drag["before"] and shop.scroll().scroll_vertical == 0
+		and cats.selected() == &"free" and not shop.is_confirm_open() and drag["file_same"])
+
+	print("-- sabit bölge boşlukları dokunuşu yutar (altından kayan CTA'ya düşmez)")
+	var free_chip: Rect2 = cats.chip(&"free").get_global_rect()
+	var powers_chip: Rect2 = cats.chip(&"powers").get_global_rect()
+	var chip_mid_y: float = free_chip.get_center().y
+	var gap_point := Vector2((free_chip.end.x + powers_chip.position.x) * 0.5, chip_mid_y)
+	# Kategori çubuğunun altındaki düz bant 6 px, üst satırla arasındaki boşluk 8 px: ikisinin de ortası.
+	var band_point := Vector2(gap_point.x, free_chip.end.y + 3.0)
+	var top_gap_point := Vector2(gap_point.x, free_chip.position.y - 4.0)
+	var buy_center_y: float = bomb_buy.get_global_rect().get_center().y + float(shop.scroll().scroll_vertical)
+	shop.scroll().scroll_vertical = int(buy_center_y - chip_mid_y)
+	await _settle(0.4)
+	var buy_rect: Rect2 = bomb_buy.get_global_rect()
+	_c("ön koşul: Bomba fiyat CTA'sı cip arası / bant / üst boşluk noktalarının ALTINDA (kaydırılmış, görünmüyor)",
+		powers_chip.position.x - free_chip.end.x >= 4.0 and buy_rect.has_point(gap_point)
+		and buy_rect.has_point(band_point) and buy_rect.has_point(top_gap_point)
+		and not free_chip.has_point(gap_point) and not powers_chip.has_point(gap_point))
+	opens_before = _confirm_opens
+	var selected_before: StringName = cats.selected()
+	for point: Vector2 in [gap_point, band_point, top_gap_point]:
+		await _tap_at(point)
+	_c("cip arası / bant / üst boşluk dokunuşu: onay AÇILMADI, cip seçimi aynı, harcama yok",
+		_confirm_opens == opens_before and not shop.is_confirm_open() and cats.selected() == selected_before
+		and SaveManager.dough() == 335 and SaveManager.powerup_count(PowerUp.Type.BOMB) == 3)
+	# Pozitif kontrol: aynı CTA sabit bölgenin hemen altına (üst 20 px'i bölgenin altında) indirilir; bölgenin 10 px
+	# altındaki dokunuş CTA'ya ulaşır — yani yukarıdaki üç nokta CTA'nın canlı olduğu bir konumda yutuldu.
+	var band_end: float = free_chip.end.y + 6.0
+	shop.scroll().scroll_vertical -= int(band_end - 20.0 - buy_rect.position.y)
+	await _settle(0.4)
+	var live_point := Vector2(gap_point.x, band_end + 10.0)
+	var live_rect: Rect2 = bomb_buy.get_global_rect()
+	await _tap_at(live_point)
+	_c("pozitif kontrol: CTA'nın sabit bölge ALTINDA kalan kısmına dokunuş onayı açar (y %d, CTA %d..%d)"
+		% [int(live_point.y), int(live_rect.position.y), int(live_rect.end.y)], live_rect.has_point(live_point)
+		and _confirm_opens == opens_before + 1 and shop.is_confirm_open() and shop.confirm_title_text() == "BOMBA")
+	shop.confirm_no_button().pressed.emit()
+	await _settle(0.4)
+
+	print("-- parmak yatışması (300 ms; gerçek ScreenTouch dizisi)")
+	shop.scroll().scroll_vertical = 0
+	await _settle(0.4)
+	bomb_buy.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().create_timer(0.08).timeout
+	var yes_pos: Vector2 = shop.confirm_yes_button().get_global_rect().get_center()
+	await _finger(yes_pos, true)
+	var swallowed: bool = _main._settled_sequences.has(0)
+	await _finger(yes_pos, false)
+	await get_tree().process_frame
+	_c("onay açılışından < 300 ms sonra parmakla SATIN AL: dizi yutuldu, satın alma YOK, onay açık",
+		swallowed and shop.is_confirm_open() and SaveManager.dough() == 335
+		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 3)
+	await get_tree().create_timer(0.35).timeout
+	yes_pos = shop.confirm_yes_button().get_global_rect().get_center()
+	await _finger(yes_pos, true)
+	var live: bool = not _main._settled_sequences.has(0)
+	await _finger(yes_pos, false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_c("yatışma bitince (> 300 ms) parmakla SATIN AL: satın alındı (Hamur 335 → 215, stok 3 → 4), onay kapandı",
+		live and not shop.is_confirm_open() and SaveManager.dough() == 215
+		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 4 and shop.last_result() == SaveManager.PurchaseResult.PURCHASED)
+	opens_before = _confirm_opens
+	var again_pos: Vector2 = bomb_buy.get_global_rect().get_center()
+	await _finger(again_pos, true)
+	swallowed = _main._settled_sequences.has(0)
+	await _finger(again_pos, false)
+	await _settle(0.3)
+	_c("kapanıştan hemen sonra (< 300 ms) ikinci parmak dokunuşu: yutuldu, onay yeniden AÇILMADI, ikinci satın alma yok",
+		swallowed and _confirm_opens == opens_before and not shop.is_confirm_open() and SaveManager.dough() == 215
+		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 4)
 
 	print("-- rotalar")
 	_apply_mid()
 	_main._show_tab(3)
 	await get_tree().process_frame
-	# TASK/057 Tur 2: üst çubukta geri oku yok — Ana Sayfa'ya dönüş küresel kabuğun ANA SAYFA öğesi.
 	var nav_before: int = _main.nav_navigations
 	_main.global_nav().item_button(0).pressed.emit()
 	_c("kabuk ANA SAYFA → Ana Sayfa (tam 1 gezinme)", _main._active_tab == 0 and _main._screens[0].visible and not shop.visible
 		and _main.nav_navigations == nav_before + 1)
-	# TASK/058: Ana Sayfa MAĞAZA madalyonu ve Hamur "+" kaldırıldı — giriş kabuğun MAĞAZA öğesi (niyet aynı).
 	_main.global_nav().item_button(3).pressed.emit()
 	_c("kabuk MAĞAZA → Mağaza (tek örnek, çubuk yok)", _main._active_tab == 3 and shop.visible
 		and _main.get_node_or_null("TabBar") == null and _count_class(_main, "ShopPowerCard") == 4)
@@ -546,14 +666,14 @@ func _ready() -> void:
 	_main._show_tab(3)
 	_main._last_back_msec = -1000
 	_main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
-	_c("Mağaza'da geri → Ana Sayfa (çıkış yok: _exit_tree bekçisi SONUC'tan önce gelirse FAIL basar)", _main._active_tab == 0
-		and _main._screens[0].visible)
+	_c("Mağaza'da geri → Ana Sayfa (çıkış yok)", _main._active_tab == 0 and _main._screens[0].visible)
 	_main._show_tab(3)
 	bomb.buy_button().pressed.emit()
 	await get_tree().process_frame
 	_main._last_back_msec = -1000
 	_main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
-	_c("onay açıkken geri → önce onay kapanır, Mağaza kalır", not shop.is_confirm_open() and _main._active_tab == 3)
+	_c("onay açıkken geri → önce onay kapanır, Mağaza kalır, harcama yok", not shop.is_confirm_open()
+		and _main._active_tab == 3 and SaveManager.dough() == 335)
 	_main._last_back_msec = -1000
 	_main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	_c("ikinci geri → Ana Sayfa", _main._active_tab == 0)
@@ -565,8 +685,8 @@ func _ready() -> void:
 	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	_c("gameplay geri tuşu politikası aynen (debounce + quit_on_go_back=false)", main_src.contains("quit_on_go_back = false")
 		and main_src.contains("BACK_DEBOUNCE_MSEC"))
-	_c("alt sekme çubuğu main'den tamamen kalktı (M8.6-06: _tabs / tab_bar.tscn referansı yok)",
-		not main_src.contains("_tabs") and not main_src.contains("tab_bar.tscn"))
+	_c("onay açılış / kapanışı 300 ms parmak yatışması kurar (Main: shop.overlay_changed → settle_touch_input)",
+		main_src.contains("shop.overlay_changed.connect(settle_touch_input)"))
 
 	print("-- yerleşim")
 	_apply_mid()
@@ -582,8 +702,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _check_layout(shop, Vector2(VIEWS[1]), A36_SAFE_TOP, "720x1560")
-	# TASK/057 Tur 2: geri oku yok — satırın ilk düğmesi Hamur pill'i.
-	_c("A36: üst satır punch-hole altından başlar (Hamur pill'i y ≥ 61)", bar.pill().global_position.y >= A36_SAFE_TOP)
+	_c("A36: üst satır punch-hole altından başlar (Hamur pill'i y ≥ 61), kategori çubuğu satırın altında",
+		bar.pill().global_position.y >= A36_SAFE_TOP and cats.get_global_rect().position.y >= bar.height())
 	shop._layout_with_safe_top(-1.0)
 	await _resize(VIEWS[0])
 
@@ -597,25 +717,27 @@ func _ready() -> void:
 		await get_tree().process_frame
 	bomb.buy_button().pressed.emit()
 	shop.skin_card(&"legendary_02").buy_button().pressed.emit()
-	await get_tree().process_frame
+	cats.chip(&"collection").pressed.emit()
+	await _settle(0.5)
 	var file_after: PackedByteArray = FileAccess.get_file_as_bytes(save_path) if FileAccess.file_exists(save_path) else PackedByteArray()
-	_c("Mağaza çizimi/yenilemesi/yetmeyen dokunuş kayıt dosyasını değiştirmedi", file_before == file_after)
+	_c("Mağaza çizimi / yenilemesi / kategori / yetmeyen dokunuş kayıt dosyasını değiştirmedi", file_before == file_after)
 	var shop_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_screen.gd")
 	var power_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_power_card.gd")
 	var skin_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_skin_card.gd")
-	_c("Mağaza Hamur'a doğrudan dokunmuyor (add_dough / spend_dough / data[\"dough\"] / grant_ / save_game yok)",
+	var cat_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_category_bar.gd")
+	_c("Mağaza Hamur'a / kayda doğrudan dokunmuyor (add_dough / spend_dough / data[\"dough\"] / grant_ / save_game yok)",
 		not shop_src.contains("add_dough(") and not shop_src.contains("spend_dough(")
 		and not shop_src.contains("data[\"dough\"]") and not shop_src.contains("grant_")
-		and not shop_src.contains("save_game(") and not shop_src.contains("equip_skin(")
-		and not shop_src.contains("showcase_add(")
+		and not shop_src.contains("save_game") and not shop_src.contains("equip_skin(")
+		and not shop_src.contains("showcase_add(") and not cat_src.contains("SaveManager")
 		and not power_src.contains("SaveManager.data") and not skin_src.contains("SaveManager.data")
-		and not power_src.contains("purchase(") and not skin_src.contains("purchase("))
-	_c("satın alma yalnız kanonik yoldan (PowerUpEconomy.purchase / Shop.purchase)",
-		shop_src.contains("PowerUpEconomy.purchase(") and shop_src.contains("Shop.purchase(")
-		and not shop_src.contains("purchase_powerup_with_dough") and not shop_src.contains("purchase_skin_with_dough"))
+		and not power_src.contains("purchase") and not skin_src.contains("purchase("))
+	_c("satın alma yalnız kanonik sonuç sınıflı yoldan (PowerUpEconomy.purchase_checked / Shop.purchase_checked)",
+		shop_src.contains("PowerUpEconomy.purchase_checked(") and shop_src.contains("Shop.purchase_checked(")
+		and not shop_src.contains("purchase_powerup_") and not shop_src.contains("purchase_skin_"))
 	var price_literal := RegEx.new()
-	price_literal.compile("\"\\d+ Hamur\"")
-	_c("fiyat hardcode yok (\"N Hamur\" literali yok; PowerUpEconomy.price / SkinEntry.price)",
+	price_literal.compile("\"\\d+ Hamur\"|set_price\\(\\d")
+	_c("fiyat hardcode yok (\"N Hamur\" / sabit set_price yok; PowerUpEconomy.price / SkinEntry.price)",
 		price_literal.search(shop_src) == null and price_literal.search(power_src) == null
 		and price_literal.search(skin_src) == null
 		and power_src.contains("PowerUpEconomy.price(") and skin_src.contains("entry.price"))
@@ -631,13 +753,26 @@ func _ready() -> void:
 	_c("runtime dosyalarında _visual_source / spike referansı yok", clean)
 	var fake: bool = false
 	var visible_text: String = _collect_text(shop)
+	var all_text: String = _collect_all_text(shop)
 	for word in FAKE_MONETIZATION:
-		if visible_text.contains(word):
+		if all_text.contains(word):
 			fake = true
 			print("    sahte ürün metni: ", word)
-	_c("ekranda sahte monetizasyon yok (gerçek para / indirim / gem / reklamsız / paket)", not fake)
-	_c("ekranda gerçek para Güç Paketi / reklam ürünü YOK (yalnız 4 güç + 20 skin)", _count_class(shop, "ShopPowerCard") == 4
-		and _count_class(shop, "ShopSkinCard") == 20 and not shop_src.contains("Mini") and not shop_src.contains("Mega"))
+	# Tarama gizli düğümleri de kapsıyor: kapalı onay penceresinin "BAKİYE" satırı yalnız tam taramada görünür.
+	_c("Mağaza'da (gizli onay / plaka dahil) sahte monetizasyon yok (gerçek para / indirim / gem / reklamsız / paket)",
+		not fake and all_text.contains("BAKİYE") and not visible_text.contains("BAKİYE"))
+	_c("ekranda yalnız gerçek ürünler (GÜNLÜK + 4 güç + 20 parça); Power Pack / Başlangıç Paketi / reklam ürünü YOK",
+		_count_class(shop, "ShopPowerCard") == 4 and _count_class(shop, "ShopSkinCard") == 20
+		and not shop_src.contains("Mini") and not shop_src.contains("Mega") and not all_text.contains("REKLAM")
+		and not all_text.contains("BAŞLANGIÇ"))
+	_c("Ana Sayfa teklif yuvası (TASK/062 sözleşmesi) Phase 1A'da BOŞ ve gizli", not _main._screens[0].offer_slot().visible
+		and _main._screens[0].offer_slot().get_child_count() == 0)
+
+	print("-- zemin: kaynak sahne + dışa aktarılmış başlangıç (TASK/062 Phase 1A.3–1A.4, A36 düz gri zemin)")
+	_c("kaynak sahne: Mağaza zemini tam ekran, gece görseli çiziliyor, en altta, dokunuşa kapalı — %s" % _backdrop_desc(shop),
+		_backdrop_full(shop))
+	var exported: Array = await _exported_backdrop("res://scenes/ui/shop_screen.tscn")
+	_c("dışa aktarılmış başlangıç (çapa 0, boyut 0) → Mağaza zemini yine TAM ekran — %s" % exported[1], exported[0])
 
 	_main.queue_free()
 	await get_tree().process_frame
@@ -648,9 +783,7 @@ func _ready() -> void:
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
-## Kayıt güvenlik ağı: test SONUC'a varmadan ağaçtan çıkarsa (uygulama
-## kapandı — örn. Android geri yanlışlıkla quit çağırdı — ya da betik hatası)
-## FAIL basılır ve owner kaydı byte'ıyla geri konur.
+## Kayıt güvenlik ağı: test SONUC'a varmadan ağaçtan çıkarsa FAIL basılır ve owner kaydı byte'ıyla geri konur.
 func _exit_tree() -> void:
 	if _finished:
 		return
@@ -685,8 +818,8 @@ func _resize(view: Vector2i) -> void:
 	await get_tree().process_frame
 
 
-## Gerçek işaretçi dizisi: basış → `steps` dikey hareket (`step_y` px/kare) →
-## bırakış. ScrollContainer'ın dokunmatik sürükleme yolu (cihazla aynı).
+## Gerçek işaretçi dizisi: basış → `steps` dikey hareket (`step_y` px/kare) → bırakış. ScrollContainer'ın dokunmatik
+## sürükleme yolu (cihazla aynı).
 func _drag_from(button: Button, shop: CanvasLayer, steps: int, step_y: float) -> Dictionary:
 	var scroll: ScrollContainer = shop.scroll()
 	var before: int = scroll.scroll_vertical
@@ -708,11 +841,26 @@ func _drag_from(button: Button, shop: CanvasLayer, steps: int, step_y: float) ->
 
 ## Normal dokunuş: basış, bir kare, aynı noktada bırakış (hareket yok).
 func _tap(button: Button) -> void:
-	var pos: Vector2 = button.get_global_rect().get_center()
+	await _tap_at(button.get_global_rect().get_center())
+
+
+func _tap_at(pos: Vector2) -> void:
 	_pointer(pos, true)
 	await get_tree().process_frame
 	_pointer(pos, false)
 	await _settle(0.3)
+
+
+## Gerçek parmak olayı (ScreenTouch, device ≠ öykünme): Main'in 300 ms yatışması YALNIZ parmak dizilerine uygulanır;
+## GUI'ye Godot'nun dokunuştan öykünen faresiyle ulaşır (cihazdaki yol).
+func _finger(pos: Vector2, pressed: bool) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = 0
+	touch.position = pos
+	touch.pressed = pressed
+	Input.parse_input_event(touch)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
 
 
 func _pointer(pos: Vector2, pressed: bool) -> void:
@@ -751,9 +899,20 @@ func _apply_mid() -> void:
 	SaveManager.data["last_login_date"] = Time.get_date_string_from_system()
 
 
+func _no_buy_word(shop: CanvasLayer) -> bool:
+	for card in shop.power_cards():
+		if card.buy_word_text() != "":
+			return false
+	return true
+
+
+func _stock_digit_color(card: ShopPowerCard) -> Color:
+	return (card.stock_badge().get_node("Count") as Label).get_theme_color("font_color")
+
+
 func _all_power_locked(shop: CanvasLayer) -> bool:
 	for card in shop.power_cards():
-		if card.is_affordable() or card.buy_button().theme_type_variation != &"ButtonBuyLocked":
+		if card.is_affordable() or card.buy_button().state() != SquishyButton.State.INSUFFICIENT:
 			return false
 	return true
 
@@ -764,6 +923,23 @@ func _power_art_ok(shop: CanvasLayer) -> bool:
 		if art == null or art.texture == null or art.texture != PowerUp.icon(card.type()):
 			return false
 	return true
+
+
+func _rarity_count(shop: CanvasLayer, rarity: int) -> String:
+	return (shop.rarity_header(rarity).get_meta(&"count_label") as Label).text
+
+
+func _confirm_rarity_text(shop: CanvasLayer) -> String:
+	var tag: Node = shop._confirm_art.find_child("RarityTag", false, false)
+	return (tag.get_meta(&"title_label") as Label).text if tag != null else ""
+
+
+func _count_rewarded_ad(root: Node) -> int:
+	var count: int = 0
+	for node in root.find_children("*", "SquishyButton", true, false):
+		if (node as SquishyButton).kind() == SquishyButton.Kind.REWARDED_AD:
+			count += 1
+	return count
 
 
 func _grid_columns(root: Node, grid_name: String) -> int:
@@ -807,13 +983,27 @@ func _collect_text(node: Node) -> String:
 	var parts: PackedStringArray = []
 	for child in node.get_children():
 		var label := child as Label
-		if label != null:
+		if label != null and label.is_visible_in_tree():
 			parts.append(label.text)
 		var button := child as Button
 		if button != null:
 			parts.append(button.text)
 		parts.append(_collect_text(child))
 	return "\n".join(parts)
+
+
+## Gizli olanlar DAHİL bütün metin (onay penceresi, plaka, kapalı bölümler): sahte ürün metni gizli bir düğümde de olmasın.
+func _collect_all_text(node: Node) -> String:
+	var parts: PackedStringArray = []
+	for child in _all_controls(node):
+		var label := child as Label
+		if label != null:
+			parts.append(label.text)
+		var button := child as Button
+		if button != null:
+			parts.append(button.text)
+	return "
+".join(parts)
 
 
 func _all_cards(shop: CanvasLayer) -> Array[Control]:
@@ -825,29 +1015,30 @@ func _all_cards(shop: CanvasLayer) -> Array[Control]:
 	return out
 
 
-## Yerleşim: üst satır güvenli payın altında ve sabit; kartlar 2 sütun,
-## yatayda ekranda, birbiriyle kesişmiyor, ilk kart satırın altında
-## başlıyor; SATIN AL ≥ 48, geri oku yok (TASK/057 Tur 2); kaydırma sonunda son kart tamamen
-## görünür ve alt paya sığıyor; kaydırma üst satırı oynatmıyor.
+## Yerleşim: üst satır güvenli payın altında ve sabit; kategori çubuğu satırın altında, ekranda, ≥ 64; kartlar yatayda
+## ekranda, birbiriyle kesişmiyor; ilk bölüm sabit bölgenin altında; CTA'lar ≥ 84 / 64; kaydırma sonunda son kart
+## tamamen görünür ve kabuk / banner payının üstünde; kaydırma üst satırı ve çubuğu oynatmıyor.
 func _check_layout(shop: CanvasLayer, view: Vector2, safe_top: float, window_tag: String) -> void:
 	var tag: String = "%s (tuval %dx%d)%s" % [window_tag, int(view.x), int(view.y), " +A36" if safe_top > 0.0 else ""]
 	var visible: Rect2 = get_viewport().get_visible_rect()
 	_c("%s tuval genişliği 720" % tag, is_equal_approx(visible.size.x, 720.0) and is_equal_approx(visible.size.y, view.y))
 	var bar: ScreenTopBar = shop.top_bar()
+	var cats: ShopCategoryBar = shop.category_bar()
 	var scroll: ScrollContainer = shop.scroll()
 	scroll.scroll_vertical = 0
 	await get_tree().process_frame
+	await get_tree().process_frame
 	var bar_bottom: float = bar.height()
 	var screen: Rect2 = Rect2(Vector2(0, safe_top), Vector2(720.0, view.y - safe_top))
-	# TASK/057 Tur 2: üst satırda geri oku yok — satır = başlık kurdelesi + Hamur pill'i.
-	var bar_controls: Array[Control] = [bar.pill(), bar.title_plate()]
-	var bar_ok: bool = true
-	for control in bar_controls:
-		if not screen.encloses(control.get_global_rect()):
-			bar_ok = false
-			print("    üst satır ekran dışı: ", control.name, " ", control.get_global_rect())
-	_c("%s üst satır güvenli payın altında, ekranda" % tag, bar_ok)
-	_c("%s geri oku yok (TASK/057 Tur 2: back_button() null)" % tag, bar.back_button() == null)
+	var bar_ok: bool = screen.encloses(bar.pill().get_global_rect()) and screen.encloses(bar.title_plate().get_global_rect())
+	_c("%s üst satır güvenli payın altında, ekranda; geri oku yok" % tag, bar_ok and bar.back_button() == null)
+	var cat_rect: Rect2 = cats.get_global_rect()
+	var chips_ok: bool = cat_rect.position.y >= bar_bottom and cat_rect.position.x >= 24.0 - 0.5 and cat_rect.end.x <= 696.5
+	for key in cats.keys():
+		var chip: Button = cats.chip(key)
+		if chip.visible and (chip.size.y < 64.0 or chip.size.x < 150.0 or not screen.encloses(chip.get_global_rect())):
+			chips_ok = false
+	_c("%s kategori çubuğu satırın altında, ekranda, cipler ≥ 64 × 150" % tag, chips_ok)
 	var cards: Array[Control] = _all_cards(shop)
 	var inside_x: bool = true
 	var touch: bool = true
@@ -858,69 +1049,109 @@ func _check_layout(shop: CanvasLayer, view: Vector2, safe_top: float, window_tag
 			inside_x = false
 			print("    yatay taşma: ", card.name, " ", rect)
 		var buy: Button = card.buy_button()
-		if buy.visible and (buy.size.x < 48.0 or buy.size.y < 48.0):
+		if buy.visible and (buy.size.y < float(UiTokens.TOUCH_COMPACT) or buy.size.x < 132.0):
 			touch = false
 	for i in cards.size():
 		for j in range(i + 1, cards.size()):
 			if cards[i].get_global_rect().intersects(cards[j].get_global_rect()):
 				overlap = true
 				print("    kart çakışması: ", cards[i].name, " x ", cards[j].name)
-	_c("%s 24 kart yatayda ekranda (kırpma yok), 2 sütun" % tag, inside_x
+	_c("%s 24 kart yatayda ekranda (güç 2 sütun 24 / 696, parça 3 sütun 24 / 696)" % tag, inside_x
 		and is_equal_approx(cards[0].get_global_rect().position.x, 24.0)
-		and is_equal_approx(cards[1].get_global_rect().end.x, 696.0))
+		and is_equal_approx(cards[1].get_global_rect().end.x, 696.0)
+		and is_equal_approx(shop.skin_cards()[2].get_global_rect().end.x, 696.0))
 	_c("%s kartlar birbiriyle kesişmiyor" % tag, not overlap)
-	_c("%s SATIN AL butonları ≥ 48 px (aslında 296×60)" % tag, touch
-		and shop.power_cards()[0].buy_button().size.x >= 200.0
-		and is_equal_approx(shop.power_cards()[0].buy_button().size.y, 60.0))
+	_c("%s fiyat CTA'ları ≥ 64 (güç ≥ 84 × 240)" % tag, touch
+		and shop.power_cards()[0].buy_button().size.x >= 240.0
+		and shop.power_cards()[0].buy_button().size.y >= float(UiTokens.TOUCH_TARGET))
 	var badge_ok: bool = true
 	for card in shop.power_cards():
 		if not card.get_global_rect().encloses(card.stock_badge().get_global_rect()):
 			badge_ok = false
-	_c("%s stok rozetleri kartların içinde (komşu karta / kenara taşmıyor)" % tag, badge_ok)
+	_c("%s stok kabarcıkları kartların içinde" % tag, badge_ok)
+	var first_header: Rect2 = shop.section_headers()[0].get_global_rect()
+	_c("%s ilk bölüm plakası sabit bölgenin (satır + kategori + solma) altında (y %d ≥ %d)" % [tag,
+		int(first_header.position.y), int(shop.content_top())], first_header.position.y >= shop.content_top() - 1.0
+		and first_header.position.y >= cat_rect.end.y)
 	var first: Rect2 = cards[0].get_global_rect()
-	var header: Rect2 = shop.section_headers()[0].get_global_rect()
-	_c("%s ilk bölüm plakası haze solmasının dışında, ilk kart plakanın altında (plaka y %d ≥ bar %d + %d)" % [tag, int(header.position.y), int(bar_bottom), int(shop.HAZE_FADE)],
-		header.position.y >= bar_bottom + shop.HAZE_FADE and first.position.y > header.end.y)
 	_c("%s ilk güç satırı ekranda tamamen görünür" % tag, first.end.y <= view.y and cards[1].get_global_rect().end.y <= view.y)
-	# Kart içi: buton kartın içinde, fiyat butonla kesişmiyor, kuyu kartın içinde.
 	var bomb: ShopPowerCard = shop.power_cards()[0]
 	var buy_rect: Rect2 = bomb.buy_button().get_global_rect()
-	var price_rect: Rect2 = bomb._price_row.get_global_rect()
 	var well_rect: Rect2 = bomb.well().get_global_rect()
-	_c("%s kart içi: buton/fiyat/kuyu kartın içinde, fiyat butonla kesişmiyor" % tag,
-		first.encloses(buy_rect) and first.encloses(price_rect) and first.encloses(well_rect)
-		and not price_rect.intersects(buy_rect) and not well_rect.intersects(price_rect))
+	var name_rect: Rect2 = bomb.name_label().get_global_rect()
+	_c("%s güç kartı içi: CTA / ad / kuyu kartın içinde, birbiriyle kesişmiyor" % tag,
+		first.encloses(buy_rect) and first.encloses(name_rect) and first.grow(1.0).encloses(well_rect)
+		and not name_rect.intersects(buy_rect) and not well_rect.intersects(buy_rect))
 	var skin: ShopSkinCard = shop.skin_cards()[0]
 	var skin_rect: Rect2 = skin.get_global_rect()
-	_c("%s skin kartı: önizleme + ad + plaka kartın içinde" % tag, skin_rect.encloses(skin.swatch().get_global_rect())
-		and skin_rect.encloses(skin._name_label.get_global_rect()) and skin_rect.encloses(skin.state_plate().get_global_rect()))
-	_c("%s kart gövdesi kart dikdörtgenine sığıyor (içerik minimumu ≤ kart; halka/gölge hizalı)" % tag,
-		bomb._body.size.y <= bomb.size.y + 0.5 and bomb._body.get_combined_minimum_size().y <= bomb.size.y + 0.5
-		and skin._body.get_combined_minimum_size().y <= skin.size.y + 0.5)
-	# Kaydırma: sonuna git, son kart tamamen görünür + alt pay; üst satır oynamaz.
+	_c("%s parça kartı: önizleme + ad + SAHİPSİN cipi / CTA kartın içinde" % tag,
+		skin_rect.grow(1.0).encloses(skin.swatch().get_global_rect())
+		and skin_rect.encloses(skin.name_label().get_global_rect())
+		and skin_rect.encloses(skin.state_plate().get_global_rect())
+		and shop.skin_cards()[2].get_global_rect().encloses(shop.skin_cards()[2].buy_button().get_global_rect()))
 	var bar_pos_before: Vector2 = bar.pill().global_position
+	var cat_pos_before: Vector2 = cats.global_position
 	var max_scroll: float = scroll.get_v_scroll_bar().max_value - scroll.size.y
 	scroll.scroll_vertical = int(max_scroll) + 10
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var last: Rect2 = cards[cards.size() - 1].get_global_rect()
-	_c("%s içerik kaydırılabilir (max > 0) ve sonunda son kart tamamen ekranda, alt pay ≥ 40" % tag,
-		max_scroll > 0.0 and last.end.y <= view.y - 40.0 and last.position.y >= bar_bottom)
-	_c("%s kaydırma üst satırı oynatmadı (sabit)" % tag, bar.pill().global_position == bar_pos_before)
-	_c("%s kaydırma sonunda ilk kart satırın altına girip kayboldu" % tag, cards[0].get_global_rect().end.y < bar_bottom)
-	_c("%s ScrollContainer tam ekran (y 0, yükseklik = tuval): içerik satırın ALTINDAN kayar, kırpılmaz" % tag,
+	var floor_y: float = view.y - UiKit.bottom_inset(view) - _main.global_nav().reserve()
+	_c("%s içerik kaydırılabilir; sonunda son kart tamamen ekranda, kabuk / banner payının ÜSTÜNDE (son y %d ≤ %d)" %
+		[tag, int(last.end.y), int(floor_y)], max_scroll > 0.0 and last.end.y <= floor_y
+		and last.position.y >= cat_rect.end.y)
+	_c("%s kaydırma üst satırı ve kategori çubuğunu oynatmadı (sabit)" % tag, bar.pill().global_position == bar_pos_before
+		and cats.global_position == cat_pos_before)
+	_c("%s kaydırma sonunda ilk kart sabit bölgenin altına girip kayboldu" % tag, cards[0].get_global_rect().end.y < bar_bottom)
+	_c("%s ScrollContainer tam ekran (y 0, yükseklik = tuval): içerik sabit bölgenin ALTINDAN kayar, kırpılmaz" % tag,
 		scroll.global_position.y == 0.0 and is_equal_approx(scroll.size.y, view.y))
-	scroll.scroll_vertical = int(first.position.y)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var bar_rect: Rect2 = Rect2(Vector2(0, safe_top), Vector2(720.0, bar_bottom - safe_top))
-	_c("%s orta kaydırmada bir kart üst satırla kesişiyor (satırın altında, haze örtüyor), satır yerinde" % tag,
-		cards[0].get_global_rect().intersects(bar_rect) and bar.pill().global_position == bar_pos_before)
 	var haze: TextureRect = shop.haze()
 	var haze_tex: GradientTexture2D = haze.texture as GradientTexture2D
-	_c("%s üst haze satır boyunca düz bant (≥ .88 alfa) + %d px solma" % [tag, int(shop.HAZE_FADE)],
-		haze.global_position.y == 0.0 and haze.size.y >= bar_bottom + shop.HAZE_FADE - 1.0
+	_c("%s üst haze kategori çubuğunun altına kadar düz bant (≥ .88 alfa) + %d px solma" % [tag, int(shop.HAZE_FADE)],
+		haze.global_position.y == 0.0 and haze.size.y >= cat_rect.end.y + shop.HAZE_FADE - 1.0
 		and haze_tex.gradient.colors[0].a >= 0.88 and haze_tex.gradient.colors[1].a >= 0.88
-		and haze_tex.gradient.offsets[1] * haze.size.y >= bar_bottom - 1.0)
+		and haze_tex.gradient.offsets[1] * haze.size.y >= cat_rect.end.y - 1.0)
 	scroll.scroll_vertical = 0
 	await get_tree().process_frame
+
+
+## TASK/062 Phase 1A.4: ekranın ShellBackdrop zemini tam ekran (çapa 0,0,1,1 + Root boyutu), gece görseli çiziliyor
+## (doku var, görünür, Root boyutunda), en altta (Root'un ilk çocuğu) ve dokunuşa kapalı (zemin + katmanları IGNORE).
+func _backdrop_full(screen: CanvasLayer) -> bool:
+	var root: Control = screen.get_node("Root")
+	var backdrop: Control = root.get_node("Backdrop")
+	var night: TextureRect = backdrop.get_node("Night")
+	var inert: bool = backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	for layer in backdrop.get_children():
+		inert = inert and (layer as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
+	return (root.size.x > 0.0 and root.size.y > 0.0 and backdrop.size.is_equal_approx(root.size)
+		and backdrop.position == Vector2.ZERO
+		and Vector4(backdrop.anchor_left, backdrop.anchor_top, backdrop.anchor_right, backdrop.anchor_bottom) == Vector4(0, 0, 1, 1)
+		and night.texture != null and night.visible and night.modulate.a > 0.0 and night.size.is_equal_approx(root.size)
+		and backdrop.get_index() == 0 and inert)
+
+
+func _backdrop_desc(screen: CanvasLayer) -> String:
+	var root: Control = screen.get_node("Root")
+	var backdrop: Control = root.get_node("Backdrop")
+	return "Root %s, Backdrop %s çapa (%s, %s, %s, %s), Night %s" % [str(root.size), str(backdrop.size), backdrop.anchor_left,
+		backdrop.anchor_top, backdrop.anchor_right, backdrop.anchor_bottom, str((backdrop.get_node("Night") as Control).size)]
+
+
+## Dışa aktarılmış derlemenin başlangıç durumu: export `Root/Backdrop` örneğine `anchors_preset = 0` yazıyor → çapalar ve
+## kenar payları 0 (cihazda zemin 0×0, düz gri; masaüstünde kaynak .tscn yüklendiği için görülmez). Aynı durum elle
+## kurulur; ekran _ready'de zemini kendisi tam ekrana almalı. Döner: [geçti, açıklama].
+func _exported_backdrop(scene_path: String) -> Array:
+	var screen: CanvasLayer = (load(scene_path) as PackedScene).instantiate()
+	var backdrop: Control = screen.get_node("Root/Backdrop")
+	backdrop.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	backdrop.set_offsets_preset(Control.PRESET_TOP_LEFT)
+	var start_zero: bool = Vector4(backdrop.anchor_left, backdrop.anchor_top, backdrop.anchor_right,
+		backdrop.anchor_bottom) == Vector4.ZERO
+	add_child(screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var result: Array = [start_zero and _backdrop_full(screen), _backdrop_desc(screen)]
+	screen.queue_free()
+	await get_tree().process_frame
+	return result

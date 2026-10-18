@@ -554,10 +554,16 @@ Fiyatlar (`scripts/game/shop.gd` → `PRICES`, tune edilebilir tek yer):
 | Legendary | 900 | 2 | 1800 |
 | | | **20** | **4700 Hamur** |
 
-Ekran: rarity'e göre gruplanmış liste; sahip olunanlar "✓ Sahipsin" ile
-işaretli ve soluk (listeden çıkarılmıyor — koleksiyonun ne kadarının
-tamamlandığı görünsün). Hamur yetmiyorsa "Satın Al" pasif. Satın alma
-onay diyaloğundan geçiyor.
+Ekran (**TASK/062 Phase 1A + 1A.1 Mağaza V3 — owner ONAYLADI (görsel + Samsung A36 elle 7/7, 2026-10-18); yerel dalda commit, main entegrasyonu BEKLİYOR**):
+KOLEKSİYON bölümü başlıkta gerçek sahiplik "N/20", rarity alt başlıkları (YAYGIN n/8 · NADİR n/6 · EPİK n/4 ·
+EFSANEVİ n/2) altında 3 sütun parça kartı. Satılık kart: gerçek sanat TAM renk, kilit rozeti YOK (Phase 1A.1 — Mağaza
+ürünü gösterir; Koleksiyon ekranının kilit dili aynen) + fiyat CTA'sı (Hamur yetiyorken küçük "AL" + Hamur ikonu +
+rakam; yetmiyorsa yalnız ikon + rakam); sahip olunan kart tek "✓ SAHİPSİN" cipi, CTA yok (listeden çıkarılmıyor — koleksiyonun ne kadarının tamamlandığı görünsün).
+Hamur yetmiyorsa fiyat CTA'sı **soluk ama dokunulabilir** (INSUFFICIENT): dokunuş onay açmaz, kısa "HAMUR YETMİYOR ·
+N EKSİK" geri bildirimi verir, hiçbir şey satın alınmaz — gerçek pasif (disabled) DEĞİL (M8.6-05'ten beri uygulanan
+davranış; refill penceresi §5.7.3.1 ile aynı). Satın alma onay penceresinden geçiyor.
+*(Önceki durum — M8.6-05 öncesi metin: "rarity'e göre gruplanmış liste; sahip olunanlar ✓ Sahipsin ile işaretli ve
+soluk. Hamur yetmiyorsa Satın Al pasif.")*
 
 > **DENGE ÖLÇÜMÜ (M8.5, `tools/shop_economy.py`, 5000 deneme/senaryo).**
 > Simülatör artık production davranışını birebir modelliyor (%30 skin /
@@ -836,13 +842,21 @@ tamamen anlamsızlaştırır.
 
 #### 5.7.5 Mağaza ekranı
 
-İki bölüm: **GÜÇLER** (üstte, tekrar alınabilir) ve **KOLEKSİYON** (altta,
-kalıcı; TASK/044'e kadar adı "SKİNLER"). Üstte Hamur bakiyesi. Güç kartı: isim, `Stok: ×N`, fiyat, "Satın
-Al". Hamur yetmiyorsa buton pasif. Satın alma onay diyaloğundan geçiyor;
-sonrasında bakiye, stok ve toast anında güncelleniyor.
+**TASK/062 Phase 1A + 1A.1 — Mağaza V3 (owner ONAYLADI — görsel + Samsung A36 elle 7/7, 2026-10-18; yerel dalda commit, main entegrasyonu BEKLİYOR).** Yalnız
+gerçek ürünler; Başlangıç Paketi / gerçek para ürünü / reklam ürünü YOK (Phase 1B ayrı). Üstte Hamur bakiyesi ve sabit
+kategori çubuğu **ÜCRETSİZ · GÜÇLER · KOLEKSİYON** (dokununca bölüme kaydırır, seçili cip kaydırmayı izler). Bölümler:
+**ÜCRETSİZ** (tek GÜNLÜK kartı → aynı GÜNLÜK ÖDÜLLER penceresi, §5.4.1; onboarding bitmeden gizli) · **GÜÇLER** (üstte,
+tekrar alınabilir; 2×2) · **KOLEKSİYON** (kalıcı; TASK/044'e kadar adı "SKİNLER"; §5.6) — içerikte hafif bölüm işaretleriyle
+ayrılır (Phase 1A.1: kategori adı büyük plaka olarak tekrarlanmaz). Güç kartı: büyük owner sanatı, ad, stok YALNIZ rakam
+(§10.7 / TASK/060 dili; stok 0 da aynı lacivert kabarcık — stok 0 "satın alınamaz" demek DEĞİL), fiyat CTA'sı (Hamur
+yetiyorken küçük "AL" + Hamur ikonu + §5.7.1 fiyatı); gücün ne yaptığı onay penceresinde tek satır. Hamur yetmiyorsa CTA soluk ama dokunulabilir (kısa "HAMUR YETMİYOR · N EKSİK", satın alma yok —
+§5.6). Satın alma onay penceresinden geçiyor (ad · mekanik · STOK n → n+1 · fiyat · BAKİYE önce → sonra · SATIN AL /
+VAZGEÇ); sonrasında bakiye, stok ve geri bildirim kalıcılık sonucuna göre (§5.7.6). Ödüllü güç refill'i Mağaza'da YOK
+(yalnız oyunda, stok 0 — §5.7.3). Fiyat, ödül, kota DEĞİŞMEDİ. Ayrıntı: docs/UI_VISUAL_SYSTEM.md §33.
 
-> ⚠️ Güç ikonları hâlâ geçici metin işaretleri (`PowerUp.GLYPHS`) — final
-> power-up art'ı YOK (§10.7).
+*(Önceki durum — M8.6-05 / M8.5-05 metni: "İki bölüm GÜÇLER / KOLEKSİYON. Güç kartı: isim, `Stok: ×N`, fiyat, Satın
+Al. Hamur yetmiyorsa buton pasif." ve "⚠️ Güç ikonları hâlâ geçici metin işaretleri — final power-up art'ı YOK" —
+M8.5-08'den beri owner güç sanatı bağlı, §10.7.)*
 
 #### 5.7.6 Transaction kuralı
 
@@ -852,15 +866,31 @@ logical transaction.**
 Eski skin satın alma `spend_dough()` + `grant_skin()` şeklinde İKİ ayrı kayıt
 yazması yapıyordu; aradaki bir çökme Hamur'u yakıp skin'i vermeyebilirdi.
 Artık hem güç hem skin satın alma `SaveManager` içinde tek mutasyon + tek
-`save_game()` ile yapılıyor (`purchase_powerup_with_dough`,
-`purchase_skin_with_dough`).
+kayıt yazması ile yapılıyor (`purchase_powerup_checked` / `purchase_skin_checked`; eski bool sarmalayıcılar
+`purchase_powerup_with_dough` / `purchase_skin_with_dough` onları çağırır).
 
-Bu tam bir atomic-file/journaling sistemi DEĞİL — dosyanın kendisi hâlâ tek
-`store_string` ile yazılıyor. Çözülen şey uygulama seviyesindeki "yarım
-işlem" penceresi.
+*(Önceki durum — tarihsel: "Bu tam bir atomic-file/journaling sistemi DEĞİL — dosyanın kendisi hâlâ tek
+`store_string` ile yazılıyor." TASK/045.1'den beri kayıt `SaveFile` ile geçici dosya + doğrulama + yedekli taşıma
+olarak yazılıyor; TASK/061 sonucu SAVED / PENDING / FAILED olarak sınıflandırıyor. "Tek mutasyon + tek kayıt"
+kuralı aynen geçerli — yalnız o tek kayıt artık `save_game_checked()`, aşağıda.)*
 
 Başarısız satın alma (yetersiz Hamur, geçersiz tip, adet ≤ 0) **hiçbir alanı
 değiştirmez ve diske yazmaz.** Envanter ve Hamur asla negatife inmez.
+
+**Kalıcılık sonucu (TASK/062 Phase 1A — onaylı, yerel dalda; main'de değil; TASK/061 kayıt güvenliği sözleşmesi):** tek
+yazma kontrollüdür (`SaveFile.write_checked`) ve satın alma sonucu SINIFLANDIRILIR (`purchase_powerup_checked` /
+`purchase_skin_checked` → `SaveManager.PurchaseResult`):
+- **PURCHASED** — kanonik kayıt doğrulandı: başarı gösterilir.
+- **PENDING** — doğrulanmış yeni kayıt kurtarma kopyasında (`.tmp`): bellek satın almayı TAŞIR (geri alınmaz — kurtarılacak
+  satın almayı silerdi), açılış / sonraki kayıt onu kanonik ada taşır; kutlama YOK, "KAYIT BEKLİYOR".
+- **SAVE_FAILED** — bir sonraki okuma işlemi getirmez: YALNIZ işlemin değiştirdiği alanlar (güç: stok + Hamur; parça:
+  sahiplik + Hamur + aynı işlemde açılan başarımlar) işlem öncesine döner; ürün verilmez, sahte başarı yok,
+  "KAYDEDİLEMEDİ"; yeniden deneme TEK ücret.
+`save_game() == false` tek başına geri alma sebebi değildir. Eski bool API (`purchase_*_with_dough`,
+`PowerUpEconomy.purchase`, `Shop.purchase`) korunur: true = işlem geçerli (PURCHASED / PENDING). Oyun içi refill
+penceresi de SAVE_FAILED'i "Hamur yetersiz" değil "KAYDEDİLEMEDİ" olarak gösterir, pencere açık kalır; PENDING'de güç
+verilir ve pencere kapanır ama satın alma sesi / titreşimi (kutlama) yalnız PURCHASED'da — PENDING'de oyunun mevcut durum
+plakasında kısa "KAYIT BEKLİYOR" (~2 s; Phase 1A.1, owner P6; oyun / hedefleme akışı PURCHASED ile aynı).
 
 ### 5.8 Profil (TASK/044 — owner kararı)
 

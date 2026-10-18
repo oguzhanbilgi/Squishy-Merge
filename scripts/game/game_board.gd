@@ -2069,6 +2069,12 @@ func _setup_bokeh() -> void:
 	_bokeh.emitting = true
 
 
+## Main'den kısa durum bildirimi (TASK/062 Phase 1A.1: refill Hamur satın alması kayıtta BEKLERKEN "KAYIT BEKLİYOR").
+## Aynı mevcut HUD durum plakası (dokunma almaz), 2 s sonra kendiliğinden kalkar; oyun / girdi / hedefleme etkilenmez.
+func flash_status(text: String) -> void:
+	_flash_status(text)
+
+
 func _flash_status(text: String) -> void:
 	_hud.set_status(text)
 	await get_tree().create_timer(2.0).timeout

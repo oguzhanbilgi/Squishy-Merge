@@ -59,6 +59,11 @@ var _challenge_sheet: DailyChallengeOverlay
 ## TASK/059: pencereyi açan hub ekranı (0 Ana Sayfa / 1 Harita) — pencere o ekranındır: başka ekrana geçişte kapanır,
 ## kapanınca oyuncu açtığı ekranda kalır. (Meydan okuma ROUND'undan çıkış değişmedi: sonuç / mola → Ana Sayfa.)
 var _challenge_origin_tab: int = 0
+## TASK/062 Phase 1A: refill penceresinde Hamur satın almasının kaydı yazılamadı (işlem geri alındı) — TASK/061 dili.
+const REFILL_SAVE_FAILED_NOTE: String = "KAYDEDİLEMEDİ"
+## TASK/062 Phase 1A.1: refill Hamur satın alması PENDING (güç bellekte + kurtarma kopyasında, kanonik kayıt yazılmadı) —
+## oyun içi kısa durum bildirimi (HUD durum plakası; modal / yeni akış yok).
+const REFILL_PENDING_NOTE: String = "KAYIT BEKLİYOR"
 ## Android geri tusu debounce (bkz. _notification).
 const BACK_DEBOUNCE_MSEC: int = 250
 var _last_back_msec: int = -1000
@@ -265,6 +270,9 @@ func _ready() -> void:
 	# Magaza (M8.6-05): kendi ust satiri (yalniz bakiye).
 	# Magaza GUNLUK ODULLER karti (M8.9-02): ayni pencere, gun boyu acilabilir.
 	shop.daily_rewards_requested.connect(open_daily_rewards)
+	# TASK/062 Phase 1A: satın alma onayının açılış / kapanışında aynı 300 ms parmak yatışması (Profil / GÖREVLER deseni):
+	# hızlı çift dokunuşun ikincisi yeni açılan onayın SATIN AL'ına ya da kapanan pencerenin altındaki karta düşmez.
+	shop.overlay_changed.connect(settle_touch_input)
 	var profile: CanvasLayer = PROFILE_SCENE.instantiate()
 	# Profil (TASK/044): dişli çark -> Ayarlar (tek panel), vitrin yuvası / KOLEKSİYONA GİT -> Koleksiyon (dolu
 	# yuva: o parçanın detayı).
@@ -1846,7 +1854,14 @@ func grant_rewarded_power(type: int, token: int) -> bool:
 func _on_dough_refill_requested(type: int) -> void:
 	if not PowerUp.is_valid_type(type):
 		return
-	if not PowerUpEconomy.purchase(type as PowerUp.Type):
+	var bought: int = PowerUpEconomy.purchase_checked(type as PowerUp.Type)
+	if bought == SaveManager.PurchaseResult.SAVE_FAILED:
+		# TASK/062 Phase 1A: kayıt yazılamadı — işlem geri alındı (Hamur / stok aynı), pencere açık kalır, sahte başarı
+		# yok; sebep "Hamur yetersiz" DEĞİL. Yeniden basmak aynı tek satın almayı yeniden dener.
+		AudioManager.play(&"ui_invalid")
+		_refill.show_unavailable(REFILL_SAVE_FAILED_NOTE, _power_provider_ready(), _provider_note())
+		return
+	if bought != SaveManager.PurchaseResult.PURCHASED and bought != SaveManager.PurchaseResult.PENDING:
 		# Yetersiz Hamur: HİÇBİR state değişmez, pencere açık kalır. TASK/060: sebep tek yerde (Hamur karosu "Hamur
 		# yetersiz" + bakiye; altlıkta ikinci kopya yok) + `ui_invalid`.
 		AudioManager.play(&"ui_invalid")
@@ -1856,21 +1871,30 @@ func _on_dough_refill_requested(type: int) -> void:
 	# Hamur düğmesini kilitler) token'ı ve sağlayıcı talebini de kapat; geç ödül kapanmış pencereye stok vermesin.
 	_clear_refill_request()
 	_cancel_rewarded_request()
-	_finish_refill(type as PowerUp.Type, "+1 %s alındı!")
+	# TASK/062 Phase 1A: PENDING = güç bellekte + doğrulanmış kurtarma kopyasında (oyun sürer) ama kanonik kayıt henüz
+	# yazılmadı → satın alma sesi / titreşimiyle KUTLANMAZ (nötr seçim sesi).
+	_finish_refill(type as PowerUp.Type, "+1 %s alındı!", bought == SaveManager.PurchaseResult.PURCHASED)
 
 
 ## Refill başarılı: pencereyi kapat, oyunu sürdür ve oyuncunun ilk
 ## niyetine dön (hedefli güçlerde hedefleme yeniden açılır — bkz.
-## GameBoard.exit_refill_pending).
-func _finish_refill(type: PowerUp.Type, message: String) -> void:
-	AudioManager.play(&"ui_purchase")
-	Haptics.medium()
+## GameBoard.exit_refill_pending). `celebrate` false: işlem kalıcı kayda
+## henüz ulaşmadı (PENDING) — satın alma sesi + titreşim yok.
+func _finish_refill(type: PowerUp.Type, message: String, celebrate: bool = true) -> void:
+	if celebrate:
+		AudioManager.play(&"ui_purchase")
+		Haptics.medium()
+	else:
+		AudioManager.play(&"ui_select")
 	_refill.hide_refill()
 	# TASK/060: Hamur düğmesine çift dokunuşun ikincisi kapanan pencerenin altındaki board'a düşüp yeniden açılan
 	# hedeflemeyle (Bomba / Büyütücü) gücü İSTEMEDEN kullanmasın / parça bırakmasın — mevcut 300 ms yatışma.
 	settle_touch_input()
 	if _board != null and is_instance_valid(_board):
 		_board.exit_refill_pending(true)
+		if not celebrate:
+			# PENDING: oyuncu işlemin kalıcı kayda henüz ulaşmadığını bilsin (Mağaza'daki "KAYIT BEKLİYOR" ile aynı söz).
+			_board.flash_status(REFILL_PENDING_NOTE)
 	print_verbose(message % PowerUp.display_name(type))
 
 

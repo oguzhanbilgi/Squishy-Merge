@@ -99,6 +99,7 @@ func _ready() -> void:
 	await _touch_settle(home, profile)
 	await _counters()
 	await _layout_all(profile)
+	await _backdrop_checks(profile)
 	await _ads_surface()
 
 	print("-- kayıt")
@@ -551,6 +552,19 @@ func _layout_all(profile: CanvasLayer) -> void:
 	await _resize(VIEWS[0])
 
 
+## TASK/062 Phase 1A.4 (A36 düz gri zemin): kaynak sahnede ve dışa aktarılmış başlangıç durumunda Profil zemini tam ekran.
+func _backdrop_checks(profile: CanvasLayer) -> void:
+	print("-- zemin: kaynak sahne + dışa aktarılmış başlangıç (TASK/062 Phase 1A.4, A36 düz gri zemin)")
+	_main._show_tab(4)
+	await get_tree().process_frame
+	_c("kaynak sahne: Profil zemini tam ekran, gece görseli çiziliyor, en altta, dokunuşa kapalı — %s"
+		% _backdrop_desc(profile), _backdrop_full(profile))
+	var exported: Array = await _exported_backdrop("res://scenes/ui/profile_screen.tscn")
+	_c("dışa aktarılmış başlangıç (çapa 0, boyut 0) → Profil zemini yine TAM ekran — %s" % exported[1], exported[0])
+	_main._show_tab(0)
+	await get_tree().process_frame
+
+
 func _check_layout(profile: CanvasLayer, safe_top: float, window_tag: String) -> void:
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var tag: String = "%s (tuval %dx%d)%s" % [window_tag, roundi(view.x), roundi(view.y), " +A36" if safe_top > 0.0 else ""]
@@ -981,3 +995,45 @@ func _all_nodes(root: Node) -> Array[Node]:
 	for child in root.get_children():
 		out.append_array(_all_nodes(child))
 	return out
+
+
+## TASK/062 Phase 1A.4: ekranın ShellBackdrop zemini tam ekran (çapa 0,0,1,1 + Root boyutu), gece görseli çiziliyor
+## (doku var, görünür, Root boyutunda), en altta (Root'un ilk çocuğu) ve dokunuşa kapalı (zemin + katmanları IGNORE).
+func _backdrop_full(screen: CanvasLayer) -> bool:
+	var root: Control = screen.get_node("Root")
+	var backdrop: Control = root.get_node("Backdrop")
+	var night: TextureRect = backdrop.get_node("Night")
+	var inert: bool = backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	for layer in backdrop.get_children():
+		inert = inert and (layer as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
+	return (root.size.x > 0.0 and root.size.y > 0.0 and backdrop.size.is_equal_approx(root.size)
+		and backdrop.position == Vector2.ZERO
+		and Vector4(backdrop.anchor_left, backdrop.anchor_top, backdrop.anchor_right, backdrop.anchor_bottom) == Vector4(0, 0, 1, 1)
+		and night.texture != null and night.visible and night.modulate.a > 0.0 and night.size.is_equal_approx(root.size)
+		and backdrop.get_index() == 0 and inert)
+
+
+func _backdrop_desc(screen: CanvasLayer) -> String:
+	var root: Control = screen.get_node("Root")
+	var backdrop: Control = root.get_node("Backdrop")
+	return "Root %s, Backdrop %s çapa (%s, %s, %s, %s), Night %s" % [str(root.size), str(backdrop.size), backdrop.anchor_left,
+		backdrop.anchor_top, backdrop.anchor_right, backdrop.anchor_bottom, str((backdrop.get_node("Night") as Control).size)]
+
+
+## Dışa aktarılmış derlemenin başlangıç durumu: export `Root/Backdrop` örneğine `anchors_preset = 0` yazıyor → çapalar ve
+## kenar payları 0 (cihazda zemin 0×0, düz gri; masaüstünde kaynak .tscn yüklendiği için görülmez). Aynı durum elle
+## kurulur; ekran _ready'de zemini kendisi tam ekrana almalı. Döner: [geçti, açıklama].
+func _exported_backdrop(scene_path: String) -> Array:
+	var screen: CanvasLayer = (load(scene_path) as PackedScene).instantiate()
+	var backdrop: Control = screen.get_node("Root/Backdrop")
+	backdrop.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	backdrop.set_offsets_preset(Control.PRESET_TOP_LEFT)
+	var start_zero: bool = Vector4(backdrop.anchor_left, backdrop.anchor_top, backdrop.anchor_right,
+		backdrop.anchor_bottom) == Vector4.ZERO
+	add_child(screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var result: Array = [start_zero and _backdrop_full(screen), _backdrop_desc(screen)]
+	screen.queue_free()
+	await get_tree().process_frame
+	return result

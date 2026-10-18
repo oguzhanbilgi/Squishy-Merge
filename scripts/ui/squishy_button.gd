@@ -7,7 +7,8 @@ extends Button
 ##   REWARD       ÖDÜLÜ AL — nane; ALINDI (CLAIMED) düz krem + nane tik
 ##   REWARDED_AD  REKLAM İZLE n/2 — pembe + film pictosu + sayaç cipi; 2/2 = EXHAUSTED,
 ##                yaş / rıza / reklam yok = UNAVAILABLE (gri, sebep yazısı)
-##   CURRENCY     fiyat dugmesi — Hamur ikonu + fiyat (nane); Hamur yetmiyor = INSUFFICIENT
+##   CURRENCY     fiyat dugmesi — Hamur ikonu + fiyat (nane); Hamur yetmiyor = INSUFFICIENT; istege bagli kucuk
+##                eylem kelimesi ikonun solunda (`set_lead("AL")`, TASK/062 Phase 1A.1)
 ##                (dokunulabilir, soluk — geri bildirim verir; gerçek pasiften ayrık)
 ##
 ## Görsel `UiKit.draw_candy` (dudak + yüz + gloss + dış halka + gölge); BASINCA yüz dudağa
@@ -38,6 +39,8 @@ const RADII: Dictionary = {
 	SizeClass.COMPACT: UiTokens.RADIUS_CONTROL,
 }
 const ICON_SIZES: Dictionary = {SizeClass.HERO: 44.0, SizeClass.NORMAL: 36.0, SizeClass.COMPACT: 24.0}
+## Fiyat düğmesinin eylem kelimesi ("AL", `set_lead`): boy sınıfı yazısının ~%85'i — fiyat baskın kalır.
+const LEAD_SIZES: Dictionary = {SizeClass.HERO: 28, SizeClass.NORMAL: 22, SizeClass.COMPACT: 18}
 const SIDE_PAD: Dictionary = {SizeClass.HERO: 36.0, SizeClass.NORMAL: 24.0, SizeClass.COMPACT: 12.0}
 ## TASK/057 Tur 2: kahraman CTA daha boyutlu — kalın dudak + yükseltilmiş gölge (basışta yine LIP_PRESSED'e iner).
 const LIP_HERO: float = 10.0
@@ -58,6 +61,9 @@ var _title: Label
 var _chip: PanelContainer
 var _chip_label: Label
 var _price: Label
+## İkonun SOLUNDAKİ küçük eylem kelimesi (TASK/062 Phase 1A.1); ilk `set_lead`'de kurulur.
+var _lead: Label = null
+var _lead_text: String = ""
 var _icon_role: String = ""
 var _icon_art: Texture2D = null
 var _counter: String = ""
@@ -215,6 +221,22 @@ func price_text() -> String:
 	return _price.text if _price.visible else ""
 
 
+## Fiyat düğmesinde ikonun SOLUNDA küçük eylem kelimesi ("AL · ● 120"); boş metin gizler. ALINDI'da gizli. Görünüp
+## görünmeyeceği çağıranın kararı (ör. Hamur yetmezken yalnız fiyat — "AL" yanlış beklenti yaratmasın).
+func set_lead(value: String) -> void:
+	_lead_text = value
+	if _lead == null and not value.is_empty():
+		_lead = UiType.v3_label("", UiType.V3_BUTTON, false, HORIZONTAL_ALIGNMENT_CENTER, LEAD_SIZES[_size_class])
+		_lead.name = "Lead"
+		_row.add_child(_lead)
+		_row.move_child(_lead, 0)
+	_apply()
+
+
+func lead_text() -> String:
+	return _lead.text if (_lead != null and _lead.visible) else ""
+
+
 ## Kaydırılan içerikte (M8.6-06.3): PASS — basış ScrollContainer'a da ulaşır; kaydırma
 ## başlayınca basış görseli bırakılır (BaseButton basışı iptal eder, button_up yaymaz).
 func set_scrollable(value: bool) -> void:
@@ -303,6 +325,11 @@ func _apply() -> void:
 	_title.add_theme_color_override("font_color", text_color)
 	UiType.v3(_price, UiType.V3_BUTTON, on_dark, TEXT_SIZES[_size_class])
 	_price.add_theme_color_override("font_color", text_color)
+	if _lead != null:
+		_lead.text = _lead_text
+		_lead.visible = not _lead_text.is_empty() and _state != State.CLAIMED
+		UiType.v3(_lead, UiType.V3_BUTTON, on_dark, LEAD_SIZES[_size_class])
+		_lead.add_theme_color_override("font_color", text_color)
 	# İkon: tür varsayılanı (film / tik / Hamur) ya da çağıranın pictosu / sanatı.
 	var tex: Texture2D = _icon_art
 	var tint: Color = Color.WHITE

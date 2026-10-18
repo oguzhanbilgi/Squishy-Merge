@@ -169,6 +169,9 @@ var _nav_inset: float = 0.0
 
 
 func _ready() -> void:
+	# TASK/062 Phase 1A.4 (A36): export, `Root/Backdrop` örneğine `anchors_preset = 0` yazıyor → cihazda zemin 0×0, düz gri
+	# (Mağaza'daki Phase 1A.3 hatasıyla aynı). Çapalar burada açıkça kurulur (ShopScreen._ready ile aynı düzeltme).
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_tune_backdrop()
 	_vignette.texture = _radial_vignette()
 	_haze.texture = _band_gradient(Color(UiTokens.WORLD_INDIGO, 0.72), Color(UiTokens.WORLD_INDIGO, 0.0))

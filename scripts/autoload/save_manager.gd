@@ -40,6 +40,16 @@ const PLAYER_META_VERSION: int = 1
 const ACHIEVEMENTS_RAW_CAP: int = 64
 ## `select_title` sonucu. Yalnız SELECTED kayda yazar.
 enum TitleResult { SELECTED, ALREADY, LOCKED, UNKNOWN }
+## Hamur satın almasının sonucu (TASK/062 Phase 1A — `purchase_powerup_checked` / `purchase_skin_checked`): tek mantıksal
+## işlem + kalıcılık sınıfı (SaveFile.Outcome, TASK/061 sözleşmesi).
+##   PURCHASED     Hamur düştü + ürün verildi, kanonik kayıt bayt bayt doğrulandı.
+##   PENDING       işlem bellekte ve doğrulanmış yeni kayıt kurtarma kopyasında (`.tmp`): açılış / sonraki kayıt onu kanonik
+##                 ada taşır — geri ALINMAZ (kurtarılacak satın almayı bellekten silerdi). Kutlama yok, "KAYIT BEKLİYOR".
+##   SAVE_FAILED   bir sonraki okuma işlemi GETİRMEZ: yalnız işlemin değiştirdiği alanlar işlem ÖNCESİNE döner (ürün yok,
+##                 Hamur düşmedi) — yeniden deneme güvenli, tek ücret.
+##   INSUFFICIENT  Hamur yetmiyor · INVALID geçersiz tip / adet / parça / fiyat · OWNED parça zaten sahip olunan — doğrulama
+##                 reddi: hiçbir alan değişmez, diske yazılmaz.
+enum PurchaseResult { PURCHASED, PENDING, SAVE_FAILED, INSUFFICIENT, INVALID, OWNED }
 ## Okunan tamsayı kayıt değerinin mutlak sınırı (int64 ~9.22e18'in altında): üstü bozuk
 ## sayılır — `int()` dönüşümü platforma bağlı olmasın, `x ± 1` sarmasın (TASK/045).
 const SAFE_INT_LIMIT: float = 9.0e18
@@ -1072,27 +1082,32 @@ func consume_powerup(type: PowerUp.Type, amount: int = 1) -> bool:
 # Dosya seviyesi (TASK/045.1): o tek yazma da SaveFile işlemiyle — kanonik
 # kayıt ya eski ya yeni haliyle, hiçbir zaman yarım yazılmış olarak kalmaz.
 
-## Hamur ile güç satın alır (GAME_DESIGN.md §5.7).
+## Hamur ile güç satın alır (GAME_DESIGN.md §5.7) — geriye uyumlu bool API (`purchase_powerup_checked` üstünde).
 ##
-## Dönüş: başarılıysa true. Hamur yetmiyorsa, amount <= 0 ise ya da tip
-## geçersizse HİÇBİR alan değişmez ve diske yazma DA olmaz.
+## Dönüş: satın alma GEÇERLİ ise true (PURCHASED ya da PENDING — bellekte ve diskte kurtarılabilir). Hamur yetmiyorsa,
+## amount <= 0 ise, tip geçersizse ya da kayıt yazılamadıysa (SAVE_FAILED — işlem geri alındı) false ve HİÇBİR alan
+## işlem öncesinden farklı değildir. Sonucu ayırt etmesi gereken çağıran (Mağaza, refill penceresi) checked API'yi kullanır.
 func purchase_powerup_with_dough(type: PowerUp.Type, amount: int = 1) -> bool:
-	if amount <= 0:
-		return false
-	if not PowerUp.is_valid_type(type):
-		return false
+	return _purchase_holds(purchase_powerup_checked(type, amount))
+
+
+## TASK/062 Phase 1A — güç satın alma, TEK mantıksal işlem: Hamur düşmesi + stok artışı aynı mutasyon, aynı kontrollü
+## yazma (`save_game_checked` — `save_game` ile aynı yük). Sonuç PurchaseResult; SAVE_FAILED'de YALNIZ `powerups` + `dough`
+## işlem öncesine döner (başka alan değişmez; işlem başka alana yazmaz). Doğrulama reddi diske yazmaz.
+func purchase_powerup_checked(type: PowerUp.Type, amount: int = 1) -> int:
+	if amount <= 0 or not PowerUp.is_valid_type(type):
+		return PurchaseResult.INVALID
 	var cost: int = PowerUpEconomy.price(type) * amount
 	if dough() < cost:
-		return false
-
+		return PurchaseResult.INSUFFICIENT
+	var before: Dictionary = _purchase_snapshot(["powerups", "dough"])
 	# İki mutasyon, tek yazma.
 	var stock: Dictionary = _powerup_stock().duplicate()
 	var key: String = PowerUp.save_key(type)
 	stock[key] = int(stock.get(key, 0)) + amount
 	data["powerups"] = stock
 	data["dough"] = dough() - cost
-	save_game()
-	return true
+	return _settle_purchase(before)
 
 
 ## Bugün BU güç için kaç başarılı ödüllü refill verildi (TASK/060: güç başına sayaç).
@@ -1135,27 +1150,72 @@ func grant_rewarded_powerup(type: PowerUp.Type, today: String) -> bool:
 	return true
 
 
-## Hamur ile skin satın alır. Aynı transactional kural: tek yazma.
-##
-## Dönüş: başarılıysa true. Sahip olunan skin, tanımsız id ya da yetersiz
-## Hamur durumunda hiçbir şey değişmez.
+## Hamur ile skin satın alır — geriye uyumlu bool API (`purchase_skin_checked` üstünde). Dönüş: satın alma GEÇERLİ ise
+## true (PURCHASED / PENDING). Sahip olunan / katalogda olmayan parça, negatif fiyat, yetersiz Hamur ya da yazılamayan
+## kayıt (SAVE_FAILED — geri alındı) → false, hiçbir alan işlem öncesinden farklı değil.
 func purchase_skin_with_dough(id: StringName, cost: int) -> bool:
-	if cost < 0 or owns_skin(id):
-		return false
-	if dough() < cost:
-		return false
+	return _purchase_holds(purchase_skin_checked(id, cost))
 
+
+## TASK/062 Phase 1A — koleksiyon parçası satın alma, TEK mantıksal işlem: Hamur düşmesi + sahiplik + (TASK/045) aynı
+## işlemde açılan başarımlar aynı mutasyon, aynı kontrollü yazma. Sonuç PurchaseResult; SAVE_FAILED'de YALNIZ
+## `unlocked_skins` + `dough` + `unlocked_achievements` işlem öncesine döner ve `skin_granted` YAYILMAZ (parça verilmedi).
+## PURCHASED / PENDING'de `skin_granted` (+ başarım açıldıysa `player_meta_changed`) bir kez yayılır — bellek parçayı taşır.
+func purchase_skin_checked(id: StringName, cost: int) -> int:
+	if cost < 0 or SkinLibrary.find(id) == null:
+		return PurchaseResult.INVALID
+	if owns_skin(id):
+		return PurchaseResult.OWNED
+	if dough() < cost:
+		return PurchaseResult.INSUFFICIENT
+	var before: Dictionary = _purchase_snapshot(["unlocked_skins", "dough", "unlocked_achievements"])
 	var owned: Array = owned_skins().duplicate()
 	owned.append(String(id))
 	data["unlocked_skins"] = owned
 	data["dough"] = dough() - cost
 	# Koleksiyon başarımları (TASK/045) aynı transaction'da — ekonomi aynen.
 	var unlocked: bool = not _unlock_satisfied_achievements().is_empty()
-	save_game()
+	var result: int = _settle_purchase(before)
+	if result == PurchaseResult.SAVE_FAILED:
+		return result
 	skin_granted.emit(id)
 	if unlocked:
 		player_meta_changed.emit()
-	return true
+	return result
+
+
+## Satın alma işleminin dokunduğu alanların ham değerleri (yoksa "yok" işareti) — SAVE_FAILED'de aynen geri konur.
+func _purchase_snapshot(keys: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for key: String in keys:
+		if data.has(key):
+			var value: Variant = data[key]
+			out[key] = {"has": true, "value": value.duplicate(true) if (value is Dictionary or value is Array) else value}
+		else:
+			out[key] = {"has": false}
+	return out
+
+
+## Mutasyondan sonra TEK kontrollü yazma ve sınıflandırma (TASK/061 `claim_mission_reward` deseni): SAVED → PURCHASED,
+## PENDING → PENDING (bellek KALIR — doğrulanmış yeni kayıt kurtarma kopyasında), FAILED → anlık görüntü geri konur.
+## `save_game() == false` tek başına geri alma sebebi DEĞİL: karar `SaveFile.write_checked`in yan etkisiz sınıflamasıdır.
+func _settle_purchase(before: Dictionary) -> int:
+	var persist: int = save_game_checked()
+	if persist == SaveFile.Outcome.SAVED:
+		return PurchaseResult.PURCHASED
+	if persist == SaveFile.Outcome.PENDING:
+		return PurchaseResult.PENDING
+	for key: String in before:
+		var entry: Dictionary = before[key]
+		if bool(entry["has"]):
+			data[key] = entry["value"]
+		else:
+			data.erase(key)
+	return PurchaseResult.SAVE_FAILED
+
+
+static func _purchase_holds(result: int) -> bool:
+	return result == PurchaseResult.PURCHASED or result == PurchaseResult.PENDING
 
 
 # --- Günlük giriş (M5) ---
