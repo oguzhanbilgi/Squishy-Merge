@@ -153,8 +153,8 @@ func _start_path() -> void:
 	_main.open_daily_challenge()
 	await _settle(3)
 	var sheet: DailyChallengeOverlay = _main._challenge_sheet
-	_c("ön koşul: pencere D+1'i gösteriyor ('Dev Dumpling yap · 36 hamlede')", sheet.visible
-		and sheet.shown_day() == FRI and sheet.goal_text() == "Dev Dumpling yap · 36 hamlede")
+	_c("ön koşul: merkez D+1'i gösteriyor ('Dev Dumpling Yap' · '36 HAMLE' — TASK/063)", sheet.visible
+		and sheet.shown_day() == FRI and sheet.goal_text() == "Dev Dumpling Yap" and sheet.moves_text() == "36 HAMLE")
 	DailyRewards.clock_override = THU
 	sheet.start_button().pressed.emit()
 	await _settle(3)

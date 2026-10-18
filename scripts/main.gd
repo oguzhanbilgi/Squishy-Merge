@@ -54,7 +54,8 @@ var _chest_info: CanvasLayer
 var _missions: MissionsOverlay
 ## MEYDAN OKUMA penceresi (TASK/047): Ana Sayfa'nın MEYDAN OKUMA girişi açar; GÖREVLER ile aynı aile
 ## (Main'e ait ikincil pencere, reklam yüzeyi değil, kayda yazmaz — BAŞLA yalnız talep yayar).
-## TASK/059: Harita'nın MEYDAN portalı da AYNI pencereyi açar.
+## TASK/059: Harita'nın MEYDAN portalı da AYNI pencereyi açar. TASK/063: pencere Meydan Okuma merkezi V3 (Challenge Hub —
+## "BUGÜNÜN MEYDAN OKUMASI", büyük hedef, hamle / ödül cipleri, durum, BAŞLA); rota, kapılar ve sahiplik DEĞİŞMEDİ.
 var _challenge_sheet: DailyChallengeOverlay
 ## TASK/059: pencereyi açan hub ekranı (0 Ana Sayfa / 1 Harita) — pencere o ekranındır: başka ekrana geçişte kapanır,
 ## kapanınca oyuncu açtığı ekranda kalır. (Meydan okuma ROUND'undan çıkış değişmedi: sonuç / mola → Ana Sayfa.)
@@ -1129,8 +1130,8 @@ func _on_mission_claim_requested(id: StringName, period_key: String) -> void:
 		_screens[0].refresh_dough(int(outcome["dough"]) > 0 and bool(outcome["saved"]))
 
 
-## Ana Sayfa'nın MEYDAN OKUMA girişi (TASK/047) ve Harita'nın MEYDAN portalı (TASK/059): bugünün meydan okuma
-## penceresi — yalnız okur, kayda yazmaz, reklam çağırmaz. Onboarding / tutorial / round / yaş ekranı / başka pencere
+## Ana Sayfa'nın MEYDAN OKUMA girişi (TASK/047) ve Harita'nın MEYDAN portalı (TASK/059): bugünün Meydan Okuma merkezi
+## (TASK/063 V3) — yalnız okur, kayda yazmaz, reklam çağırmaz. Onboarding / tutorial / round / yaş ekranı / başka pencere
 ## açıkken, Ana Sayfa ya da Harita önde değilken veya gün gerçeği yokken açılmaz (dokunma yolu zaten karartmalı; bu,
 ## kod yollarını da kapatır).
 func open_daily_challenge() -> void:

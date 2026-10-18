@@ -10,9 +10,9 @@ extends Node
 ##               sağında aynı satırda, OYNA'nın altında), bugünün hedef portresi, "+20" (tamamlanmadan) / TAMAM; GÖREVLER N/6
 ##               aynen; Harita'da Ana Sayfa karosu yok (TASK/059: tek MEYDAN portalı — aynı pencere,
 ##               map_v3_test); onboarding bitmeden gizli; tutorial günü (ilk gün kuralı YOK) görünür; gün gerçeği yoksa gizli
-##   pencere     kurdele "MEYDAN OKUMA", "Büyük Dumpling yap · 15 hamlede" (T5) / "Dev Dumpling yap · 36
-##               hamlede" (T6), "+20 HAMUR · İlk tamamlayışta", ipucu, yalıtım notu, BAŞLA; tamamlandı:
-##               TAMAMLANDI çipi + "Yarın yenilenir" + KAPAT (BAŞLA / ödül yok, yalıtım notu durur)
+##   pencere     TASK/063 merkezi: kurdele "BUGÜNÜN MEYDAN OKUMASI", "Büyük Dumpling Yap" + "15 HAMLE" (T5) /
+##               "Dev Dumpling Yap" + "36 HAMLE" (T6), "+20 HAMUR", kısa kural satırı, yalıtım notu, BAŞLA; tamamlandı:
+##               "+20 ALINDI" + TAMAMLANDI çipi + "Yarın yenilenir" + KAPAT (BAŞLA / ödül yok, yalıtım notu durur)
 ##   girdi       Android geri / X / karartma / KAPAT kapatır; hızlı çift dokunuş sızmaz (300 ms dizi
 ##               kuralı aynen); BAŞLA → meydan okuma round'u; açmak / kapatmak kayda yazmaz
 ##   kapılar     sandık / ayarlar / günlük / GÖREVLER / yaş ekranı açıkken açılmaz; açıkken onlar altına
@@ -198,11 +198,13 @@ func _sheet_content() -> void:
 	await _wait_settled()
 	await _open()
 	var ribbon: PanelContainer = sheet.frame().get_meta(&"ribbon")
-	_c("kurdele 'MEYDAN OKUMA'", (ribbon.get_meta(&"title_label") as Label).text == "MEYDAN OKUMA")
-	_c("ana satır (perşembe): 'Büyük Dumpling yap · 15 hamlede'", sheet.goal_text() == "Büyük Dumpling yap · 15 hamlede")
-	_c("ödül: '+20 HAMUR · İlk tamamlayışta'", sheet.reward_text() == "+20 HAMUR · İlk tamamlayışta")
-	_c("ipucu: 'Her gün yeni meydan okuma. Parça sırası gün boyu aynı; istediğin kadar dene.'",
-		sheet.hint_text() == "Her gün yeni meydan okuma. Parça sırası gün boyu aynı; istediğin kadar dene.")
+	_c("kurdele 'BUGÜNÜN MEYDAN OKUMASI' (TASK/063)",
+		(ribbon.get_meta(&"title_label") as Label).text == "BUGÜNÜN MEYDAN OKUMASI")
+	_c("hedef (perşembe): 'Büyük Dumpling Yap' + cip '15 HAMLE'", sheet.goal_text() == "Büyük Dumpling Yap"
+		and sheet.moves_text() == "15 HAMLE")
+	_c("ödül cipi: '+20 HAMUR' ('ALINDI' yok)", sheet.reward_text() == "+20 HAMUR" and sheet.claimed_text() == "")
+	_c("kural satırı: 'Sınırsız deneme · parça sırası gün boyu aynı'",
+		sheet.hint_text() == "Sınırsız deneme · parça sırası gün boyu aynı")
 	_c("yalıtım notu: 'Görev, XP ve sandık ilerlemesine sayılmaz.'",
 		sheet.isolation_text() == "Görev, XP ve sandık ilerlemesine sayılmaz.")
 	_c("BAŞLA görünür, KAPAT CTA / TAMAMLANDI yok", sheet.start_button().is_visible_in_tree()
@@ -212,17 +214,19 @@ func _sheet_content() -> void:
 	await _wait_settled()
 	DailyRewards.clock_override = FRI
 	await _open()
-	_c("cuma (T6): 'Dev Dumpling yap · 36 hamlede' + T6 portresi (Büyük Dumpling yazmaz)",
-		sheet.goal_text() == "Dev Dumpling yap · 36 hamlede" and _portrait_texture(sheet) == DUMPLING_VISUAL.TEXTURES[5])
+	_c("cuma (T6): 'Dev Dumpling Yap' + '36 HAMLE' + T6 portresi (Büyük Dumpling yazmaz)",
+		sheet.goal_text() == "Dev Dumpling Yap" and sheet.moves_text() == "36 HAMLE"
+		and _portrait_texture(sheet) == DUMPLING_VISUAL.TEXTURES[5])
 	sheet.close_sheet(false)
 	await _wait_settled()
 	_back_to_thursday()
 	SaveManager.data["daily_challenge"] = {"version": 1, "completed_day_key": THU}
 	await _open()
-	_c("tamamlandı: TAMAMLANDI çipi + 'Yarın yenilenir' + KAPAT; BAŞLA / ödül / ipucu yok, yalıtım notu durur",
+	_c("tamamlandı: '+20 ALINDI' + TAMAMLANDI çipi + 'Yarın yenilenir' + KAPAT; BAŞLA / ödül / ipucu yok, yalıtım notu durur",
 		sheet.is_done_shown() and sheet.tomorrow_text() == "Yarın yenilenir" and sheet.close_cta().is_visible_in_tree()
 		and _cta_text(sheet.close_cta()) == "KAPAT" and not sheet.start_button().visible and sheet.reward_text() == ""
-		and sheet.hint_text() == "" and sheet.isolation_text() == "Görev, XP ve sandık ilerlemesine sayılmaz.")
+		and sheet.claimed_text() == "+20 ALINDI" and sheet.hint_text() == ""
+		and sheet.isolation_text() == "Görev, XP ve sandık ilerlemesine sayılmaz.")
 	sheet.close_cta().pressed.emit()
 	await _settle(2)
 	_c("KAPAT pencereyi kapatır, Ana Sayfa'da kalınır, round başlamaz", not sheet.visible and _main._board == null
@@ -410,7 +414,8 @@ func _midnight_sheet() -> void:
 	await _finger_tap(start_pos)
 	await _settle(2)
 	_c("gün döndü: parmakla BAŞLA round BAŞLATMADI, pencere bugüne (cuma T6·540·36) tazelendi", _main._board == null
-		and sheet.visible and sheet.shown_day() == FRI and sheet.goal_text() == "Dev Dumpling yap · 36 hamlede")
+		and sheet.visible and sheet.shown_day() == FRI and sheet.goal_text() == "Dev Dumpling Yap"
+		and sheet.moves_text() == "36 HAMLE")
 	_c("  … Ana Sayfa girişi de cumaya tazelendi (T6 portresi)", _home().challenge_portrait_texture() == DUMPLING_VISUAL.TEXTURES[5])
 	await _finger_tap(start_pos)
 	await _settle(2)
@@ -851,6 +856,8 @@ func _leave_round() -> void:
 
 
 func _cta_text(button: Button) -> String:
+	if button is SquishyButton:
+		return (button as SquishyButton).title()
 	return (button.get_meta(&"title_label") as Label).text
 
 

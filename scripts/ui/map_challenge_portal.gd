@@ -1,8 +1,10 @@
 class_name MapChallengePortal
 extends Button
 ## Harita V3 MEYDAN portalı (TASK/059). Normal level düğümüyle KARIŞMAYAN, haritanın yan yolunun (sol pembe köprü)
-## ucunda duran özel giriş: dokunuş Main'in MEVCUT MEYDAN OKUMA penceresini açar (`Main.open_daily_challenge`;
-## yeni Meydan Okuma merkezi YOK — TASK/063). Text-light (UI_VISUAL_SYSTEM §29): sanat + tek kelime + rozet.
+## ucunda duran özel giriş: dokunuş Main'in Meydan Okuma merkezini açar (`Main.open_daily_challenge` →
+## `DailyChallengeOverlay`, TASK/063 Challenge Hub V3 — Ana Sayfa MEYDAN karosuyla AYNI merkez; merkezin sahnesi bu portalın
+## kimliğini büyütür: aynı yıldız halkası + pembe kuyu + gerçek hedef). Text-light (UI_VISUAL_SYSTEM §29): sanat + tek
+## kelime + rozet.
 ##
 ## Anatomi (arkadan öne): erik temas gölgesi → pembe hale (nefes) → owner `badge_starburst` yıldız halkası (yavaş döner —
 ## level dairelerinden ve altın Sonsuz madalyonundan ayrı ŞEKİL) → pembe candy kuyu (`UiKit.candy_well`) içinde bugünün
