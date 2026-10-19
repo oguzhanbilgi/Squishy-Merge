@@ -43,6 +43,8 @@ enum Stage { ENTRY, PICK, CONFIRM, DONE }
 enum Field { DAY, MONTH, YEAR }
 
 const TITLE: String = "YAŞINI DOĞRULA"
+## TASK/065: yeniden girişteki vazgeç düğmesi ürünün diğer VAZGEÇ'leriyle (Mağaza onayı, Koleksiyon) aynı büyük harf.
+const CANCEL_TEXT: String = "VAZGEÇ"
 const SUBTITLE: String = "Devam etmek için doğum tarihini seç."
 const NOTE: String = "Doğum tarihin cihazından çıkmaz."
 const ERROR_TEXT: String = "Tarihi kontrol edip tekrar dene."
@@ -308,7 +310,7 @@ func _build_footer(footer: VBoxContainer) -> void:
 	_confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GestureGuard.on_pressed(_confirm, press_confirm)
 	_confirm_row.add_child(_confirm)
-	_cancel = UiKit.button("Vazgeç", &"ButtonSecondary")
+	_cancel = UiKit.button(CANCEL_TEXT, &"ButtonSecondary")
 	_cancel.name = "Cancel"
 	GestureGuard.on_pressed(_cancel, _on_cancel)
 	footer.add_child(_cancel)

@@ -166,6 +166,11 @@ func _build_card() -> void:
 	_cta.custom_minimum_size.x = 210.0
 	GestureGuard.on_pressed(_cta, func() -> void: cta_pressed.emit())
 	_buttons.add_child(_cta)
+	# TASK/065: görsel 58 px candy aynen; dokunma alanı dikeyde `TOUCH_TARGET` 84 (§27.1 — ilk açılışın ana eylemi
+	# BAŞLA / DEVAM, A36'da ~33 dp idi). Yalnız dikey pay (13 + 13): yan yana iki düğmenin alanları kesişmez, pay kartın
+	# kendi iç boşluğunda kalır (üstte gövde yazısı dokunuş almaz).
+	for cta_button: Button in [_cta_alt, _cta]:
+		HitPadButton.extend_to(cta_button, Vector2(cta_button.custom_minimum_size.x, 58.0), float(UiTokens.TOUCH_TARGET))
 
 
 ## ATLA: küçük, gösterişsiz, ana CTA DEĞİL (§11) — üst sağ köşede düz yazı.

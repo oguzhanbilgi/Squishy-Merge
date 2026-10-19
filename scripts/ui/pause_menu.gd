@@ -21,6 +21,12 @@ signal resume_pressed
 signal restart_pressed
 signal exit_pressed
 
+## TASK/065: kurdele ve altlık yazıları diğer pencerelerle aynı BÜYÜK HARF dilinde (GÖREVLER / AYARLAR / DEVAM ET …);
+## eylemler ve sözcükler aynen. Türkçe büyük harf elle yazılır ("İ" — `to_upper()` Türkçe değil).
+const TITLE: String = "MOLA"
+const RESTART_TEXT: String = "YENİDEN BAŞLAT"
+const EXIT_TEXT: String = "ANA MENÜYE DÖN"
+
 var _frame: Control
 var _resume: Button
 var _restart: Button
@@ -32,7 +38,7 @@ var _exit: Button
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell("Mola", 560.0, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(TITLE, 560.0, &"ribbon", false, true)
 	_anchor.add_child(_frame)
 	var footer: VBoxContainer = _frame.get_meta(&"footer")
 	footer.add_theme_constant_override("separation", UiTokens.SPACE_MD)
@@ -44,12 +50,12 @@ func _ready() -> void:
 	_resume.name = "Resume"
 	GestureGuard.on_pressed(_resume, _emit_if_open.bind(resume_pressed))
 	footer.add_child(_resume)
-	_restart = UiKit.button("Yeniden Başlat", &"ButtonSecondary", "refresh")
+	_restart = UiKit.button(RESTART_TEXT, &"ButtonSecondary", "refresh")
 	_restart.name = "Restart"
 	GestureGuard.on_pressed(_restart, _emit_if_open.bind(restart_pressed))
 	footer.add_child(_restart)
 	footer.add_child(UiKit.settings_divider())
-	_exit = UiKit.button("Ana Menüye Dön", &"ButtonDanger", "home")
+	_exit = UiKit.button(EXIT_TEXT, &"ButtonDanger", "home")
 	_exit.name = "Exit"
 	GestureGuard.on_pressed(_exit, _emit_if_open.bind(exit_pressed))
 	footer.add_child(_exit)

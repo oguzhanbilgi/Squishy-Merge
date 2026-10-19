@@ -18,6 +18,8 @@ extends CanvasLayer
 signal play_pressed
 signal closed
 
+## TASK/065: kurdele diğer pencere kurdeleleriyle aynı BÜYÜK HARF dilinde (GÜNLÜK ÖDÜLLER / GÖREVLER …).
+const TITLE: String = "BONUS SANDIK"
 const CHEST_ART: Texture2D = preload("res://assets/visual/ui/chest_closed.png")
 const WELL_SIZE: float = 150.0
 const WELL_ART: float = 112.0
@@ -35,7 +37,7 @@ var _play: Button
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell("Bonus Sandık", 560.0, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(TITLE, 560.0, &"ribbon", false, true)
 	_anchor.add_child(_frame)
 	var body: VBoxContainer = _frame.get_meta(&"body")
 	body.add_theme_constant_override("separation", UiTokens.SPACE_MD)

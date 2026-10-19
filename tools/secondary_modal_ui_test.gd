@@ -470,6 +470,15 @@ func _test_daily() -> void:
 	_c("iskelet: kurdele GÜNLÜK ÖDÜLLER + oturmuş X", frame.get_meta(&"ribbon") != null
 		and ((frame.get_meta(&"ribbon") as PanelContainer).get_meta(&"title_label") as Label).text == "GÜNLÜK ÖDÜLLER"
 		and (frame.get_meta(&"close_button") as Button).has_meta(&"seat_ring"))
+	# TASK/065: altlık KAPAT V3 (Ayarlar / Meydan Okuma merkezi ile aynı), kart içi AÇ / REKLAM İZLE ≥ TOUCH_COMPACT.
+	var daily_close: Button = daily.close_button()
+	_c("TASK/065: Günlük altlık KAPAT = SquishyButton SECONDARY NORMAL, ≥ %d px" % UiTokens.TOUCH_TARGET,
+		daily_close is SquishyButton and (daily_close as SquishyButton).kind() == SquishyButton.Kind.SECONDARY
+		and (daily_close as SquishyButton).size_class() == SquishyButton.SizeClass.NORMAL
+		and (daily_close as SquishyButton).title() == "KAPAT" and daily_close.size.y >= UiTokens.TOUCH_TARGET)
+	_c("TASK/065: kart içi AÇ / REKLAM İZLE ≥ %d px" % UiTokens.TOUCH_COMPACT,
+		daily.free_button().size.y >= UiTokens.TOUCH_COMPACT and daily.dough_button().size.y >= UiTokens.TOUCH_COMPACT
+		and daily.chest_button().size.y >= UiTokens.TOUCH_COMPACT)
 	# Kapat + yeniden aç: ikinci +15 YOK, kutlama tekrarlanmaz.
 	var file_after_claim: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
 	daily.close_button().pressed.emit()
@@ -565,6 +574,9 @@ func _test_pause() -> void:
 	_c("oturmuş X: halka var, kurdele kuyruğuyla kesişmiyor", close.has_meta(&"seat_ring")
 		and not close.get_global_rect().intersects(ribbon.get_global_rect()))
 	var buttons: Array[Button] = pause.buttons()
+	_c("TASK/065: kurdele 'MOLA', altlık BÜYÜK HARF (DEVAM ET · YENİDEN BAŞLAT · ANA MENÜYE DÖN)",
+		((ribbon as PanelContainer).get_meta(&"title_label") as Label).text == "MOLA"
+		and buttons[1].text == "YENİDEN BAŞLAT" and buttons[2].text == "ANA MENÜYE DÖN")
 	_c("hiyerarşi: DEVAM ET ButtonCTA (88) > Yeniden Başlat ButtonSecondary (58) = Ana Menüye Dön ButtonDanger (58)",
 		buttons[0].theme_type_variation == &"ButtonCTA" and buttons[1].theme_type_variation == &"ButtonSecondary"
 		and buttons[2].theme_type_variation == &"ButtonDanger" and buttons[0].size.y > buttons[1].size.y
@@ -620,6 +632,8 @@ func _test_chest() -> void:
 		and absf(chest._bar.value - 49.0 / 75.0) < 0.011 and chest._remaining.text == "Sandığa 26 merge kaldı")
 	_c("oturmuş X, kurdele kuyruğuyla kesişmiyor", close.has_meta(&"seat_ring")
 		and not close.get_global_rect().intersects(ribbon.get_global_rect()))
+	_c("TASK/065: kurdele 'BONUS SANDIK' (diğer kurdelelerle aynı büyük harf)",
+		((ribbon as PanelContainer).get_meta(&"title_label") as Label).text == "BONUS SANDIK")
 	var panel: Control = frame.get_meta(&"panel")
 	_c("gövde (kuyu, kural, çubuk, not) panelde; OYNA altlıkta çerçevede",
 		_children_inside(frame.get_meta(&"body"), panel.get_global_rect())

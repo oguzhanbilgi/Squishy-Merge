@@ -67,7 +67,8 @@ const SPARKLE_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.
 const REWARD_GEM := preload("res://scripts/ui/reward_gem.gd")
 const OPTION_WELL: float = 60.0
 const OPTION_ART: float = 40.0
-const OPTION_BUTTON_HEIGHT: float = 58.0
+## TASK/065: kart içi kompakt eylem (AÇ / REKLAM İZLE) en az `UiTokens.TOUCH_COMPACT` 64 (§27.1; önce 58 = A36'da ~33 dp).
+const OPTION_BUTTON_HEIGHT: float = 64.0
 const FREE_TITLE: String = "ÜCRETSİZ SANDIK"
 const FREE_SUB: String = "Günde 1 · reklam yok"
 const FREE_BUTTON: String = "AÇ"
@@ -402,7 +403,9 @@ func _build_footer() -> void:
 	_continue.visible = false
 	_continue.pressed.connect(_on_continue_pressed)
 	footer.add_child(_continue)
-	_close = UiKit.button(CLOSE_TEXT, &"ButtonSecondary")
+	# TASK/065: altlık KAPAT = V3 `SquishyButton` SECONDARY NORMAL (84 px dokunma kuralı, §27.1) — Ayarlar (TASK/064) ve
+	# Meydan Okuma merkezinin KAPAT'ıyla aynı; eylem / görünürlük sözleşmesi aynen.
+	_close = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
 	_close.name = "Close"
 	GestureGuard.on_pressed(_close, close_popup)
 	footer.add_child(_close)

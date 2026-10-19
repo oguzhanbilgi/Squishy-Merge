@@ -236,6 +236,11 @@ func _test_welcome_gate() -> void:
 	_c("overlay açık", _overlay().is_open())
 	_c("karşılama metni", _overlay().title_text() == "Hoş geldin!")
 	_c("CTA BAŞLA görünür", _overlay().cta_button().visible)
+	var cta_hit: HitPadButton = _overlay().cta_button() as HitPadButton
+	_c("TASK/065: BAŞLA görseli 58 px aynen, dokunma alanı dikeyde ≥ %d, kartın içinde" % UiTokens.TOUCH_TARGET,
+		cta_hit != null and absf(cta_hit.size.y - 58.0) < 0.5
+		and cta_hit.hit_rect_global().size.y >= UiTokens.TOUCH_TARGET - 0.5
+		and _overlay().card_rect().encloses(cta_hit.hit_rect_global()))
 	_c("ATLA kontrolü görünür ama ana CTA değil", _overlay().skip_button().visible)
 	await _player_drop(360.0)
 	_c("WELCOME'ta bırakma yok sayıldı (board boş)", _pieces().is_empty())
@@ -663,6 +668,12 @@ func _test_back_prompt() -> void:
 	_c("onboarding hâlâ false", not SaveManager.onboarding_completed())
 	_c("iki CTA var (DEVAM ET / ATLA)", _overlay().cta_button().visible
 		and _overlay().cta_alt_button().visible)
+	var hit_a: HitPadButton = _overlay().cta_button() as HitPadButton
+	var hit_b: HitPadButton = _overlay().cta_alt_button() as HitPadButton
+	_c("TASK/065: iki CTA'nın dokunma alanı ≥ %d, birbirine girmiyor" % UiTokens.TOUCH_TARGET, hit_a != null and hit_b != null
+		and hit_a.hit_rect_global().size.y >= UiTokens.TOUCH_TARGET - 0.5
+		and hit_b.hit_rect_global().size.y >= UiTokens.TOUCH_TARGET - 0.5
+		and not hit_a.hit_rect_global().intersects(hit_b.hit_rect_global()))
 	_tutorial().advance()
 	await get_tree().process_frame
 	_c("DEVAM ET kaldığı adıma döndü",
