@@ -1,12 +1,15 @@
 class_name PlayBillingBackend
 extends BillingBackend
-## TASK/062 Phase 1B — resmi Godot Google Play Billing eklentisine (godot-sdk-integrations/godot-google-play-billing,
-## Android eklenti v2, master hattı 3.x — Play Billing Library 9.1.0) bakan arka uç. Eklenti BU DALDA KURULU DEĞİL
-## (indirme owner onayı bekliyor — PLUGIN_DOWNLOAD_REQUEST.md): eklenti yokken `create` null döner ve hiçbir şey yapılmaz.
+## TASK/062 Phase 1B — resmi Godot Google Play Billing eklentisine (godot-sdk-integrations/godot-google-play-billing
+## 3.3.0, Android eklenti v2 — Play Billing Library 9.1.0) bakan arka uç. Eklenti `addons/GodotGooglePlayBilling/`
+## altında SABİTLİ (değiştirilmemiş upstream, SHA'lar release kapısında) ama project.godot'ta henüz ETKİN DEĞİL (owner
+## dosyası — PROJECT_GODOT_CHANGE_REQUEST). Singleton yalnız Android'de, eklenti etkin bir export'ta vardır: yoksa
+## `create` null döner ve hiçbir şey yapılmaz (masaüstü / testler / etkin olmayan eklenti).
 ##
-## Eklentinin belgelenmiş GDScript sarmalayıcısını (`class_name BillingClient extends Node`, eklentinin export_scripts'i;
-## kurulunca addons/GodotGooglePlayBilling/ altında) DİNAMİK yükler — derleme zamanında eklenti sınıfına referans YOK
-## (eklenti yokken betik ayrıştırma hatası olmasın). Kullanılan API (eklenti 3.3.0 belgeleri / kaynağı):
+## Eklentinin GDScript sarmalayıcısını (`class_name BillingClient extends Node`, addons/GodotGooglePlayBilling/
+## BillingClient.gd) DİNAMİK yükler — sınıfa derleme zamanında referans YOK (klasör kaldırılsa da bu betik ayrışsın).
+## Testler aynı yüzeyli sahte bir istemciyi `use_client` ile verir (tools/fake_billing_client.gd). Kullanılan API
+## (BillingClient.gd 3.3.0 — kaynakla birebir doğrulandı):
 ##   yöntemler  start_connection() · end_connection() · is_ready() · query_product_details(ids, ProductType.INAPP) ·
 ##              query_purchases(ProductType.INAPP) · purchase(product_id) -> Dictionary · acknowledge_purchase(token)
 ##   sinyaller  connected · disconnected · connect_error(code, msg) · query_product_details_response(r) ·
@@ -26,6 +29,8 @@ const CLIENT_SCRIPT_FALLBACK: String = "res://addons/GodotGooglePlayBilling/Bill
 const INAPP_FALLBACK: int = 0
 
 var _client: Node = null
+## YALNIZ testler: eklenti sarmalayıcısının yerine aynı yüzeyli istemci (`use_client`).
+var _injected: Node = null
 var _inapp: int = INAPP_FALLBACK
 
 
@@ -48,6 +53,14 @@ static func create() -> PlayBillingBackend:
 	return PlayBillingBackend.new()
 
 
+## YALNIZ testler: eklentisiz masaüstünde sarmalayıcıyla AYNI yüzeyli (yöntem / sinyal / ProductType) bir istemciyle arka
+## uç kurar — eşleme (sinyal → normal biçim, yanıt kodu → sonuç) cihazsız sınanır. Üretim yolu `create()`.
+static func with_client(client: Node) -> PlayBillingBackend:
+	var backend := PlayBillingBackend.new()
+	backend._injected = client
+	return backend
+
+
 func backend_name() -> String:
 	return "godot-google-play-billing"
 
@@ -55,15 +68,19 @@ func backend_name() -> String:
 func attach(host: Node) -> void:
 	if _client != null:
 		return
-	var script: Script = load(client_script_path()) as Script
-	if script == null:
-		push_warning("PlayBillingBackend: BillingClient betiği yüklenemedi — billing kapalı.")
-		return
-	_client = script.new() as Node
+	if _injected != null:
+		_client = _injected
+	else:
+		var loaded: Script = load(client_script_path()) as Script
+		if loaded == null:
+			push_warning("PlayBillingBackend: BillingClient betiği yüklenemedi — billing kapalı.")
+			return
+		_client = loaded.new() as Node
 	if _client == null:
 		return
 	_client.name = "BillingClient"
-	var types: Variant = script.get_script_constant_map().get("ProductType")
+	var script: Script = _client.get_script() as Script
+	var types: Variant = script.get_script_constant_map().get("ProductType") if script != null else null
 	if types is Dictionary and (types as Dictionary).has("INAPP"):
 		_inapp = int((types as Dictionary)["INAPP"])
 	host.add_child(_client)

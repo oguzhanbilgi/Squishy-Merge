@@ -128,6 +128,20 @@ const JURISDICTION_REVIEW_BLOCKER: String = "UYUM: yargı bölgesi yaş yüküml
 ## etiketi ↔ Google Play derecesi (support.google.com/admob/answer/10478094): G 3+ · PG 7+ ·
 ## T 12+ · MA 16+ / 18+. Reklam derecesi -> gereken en düşük uygulama derecesi.
 const AD_RATING_MIN_APP_RATING: Dictionary = {"G": "3+", "PG": "7+", "T": "12+", "MA": "16+"}
+## Resmi Google Play Billing eklentisi (TASK/062 Phase 1B — addons/GodotGooglePlayBilling/VERSION.md): DEĞİŞTİRİLMEMİŞ
+## upstream 3.3.0 (PBL billing-ktx 9.1.0). Klasör varsa altı dosyanın SHA-256'sı birebir olmalı (eksik / farklı → CODE);
+## klasör yoksa billing kurulu değildir, engel yok (Başlangıç Paketi bayrağı kapalıyken servis zaten kurulmaz).
+const BILLING_PLUGIN_DIR: String = "res://addons/GodotGooglePlayBilling"
+const BILLING_PLUGIN_VERSION: String = "3.3.0"
+const BILLING_LIBRARY_DEPENDENCY: String = "com.android.billingclient:billing-ktx:9.1.0"
+const BILLING_PLUGIN_FILES: Dictionary = {
+	"BillingClient.gd": "4f9c0c7c223e5c3b04493dca4abeecd5ccb3e439711c812438bc604eb95ab149",
+	"export_plugin.gd": "adeb55dc9b0894975f138f26303a5f9447caa92d74aee0afafb479c06e2648ee",
+	"plugin.cfg": "dd532c3d60afd05f3701ae035b578ff96a0382056ec1bf7282827cf86501565c",
+	"LICENSE": "2a4af9d86d0855f90c3d41d4df3599d1920b52d6f95ed1d87bd9e247e0d5dbd5",
+	"bin/release/GodotGooglePlayBilling-release.aar": "b667b4ae3ecf91d7dea90bebd4ba5a7aef56cfc2cd7de4787aeb51a1927dcef7",
+	"bin/debug/GodotGooglePlayBilling-debug.aar": "f7f8f3f1c8099e58127332c8c27f353a7eea079e749682d2ebd83d1bd4bd6f3d",
+}
 
 
 ## Kuralları uygular. `inputs` anahtarları: build ("release"|"debug"),
@@ -264,6 +278,9 @@ static func evaluate(inputs: Dictionary) -> Dictionary:
 		known_plugin_defects(String(inputs.get("plugin_release_aar_sha256", ""))))
 	for defect in defects:
 		_add(blockers, CATEGORY_CODE, String(defect))
+	# 6b) Google Play Billing eklentisi (TASK/062 Phase 1B): kuruluysa sabitlenmiş upstream 3.3.0 dosyaları.
+	for problem in inputs.get("billing_plugin_problems", []):
+		_add(blockers, CATEGORY_CODE, String(problem))
 
 	# 7) İmza: upload anahtarı (Play App Signing) — yalnız varlık, sır okunmaz.
 	var signed: bool = bool(inputs.get("signed", true))
@@ -332,6 +349,7 @@ static func project_inputs(preset: Dictionary, build: String) -> Dictionary:
 		"privacy_policy_url": String(ProjectSettings.get_setting(SETTING_PRIVACY_URL, "")),
 		"plugin_release_aar_sha256": aar_sha,
 		"plugin_known_defects": known_plugin_defects(aar_sha),
+		"billing_plugin_problems": billing_plugin_problems(BILLING_PLUGIN_DIR),
 		"plugin_facade_patched": facade.contains("func has_privacy_options_api()") and facade.contains("func show_privacy_options_form()"),
 		"plugin_facade_tfat": facade.contains("@export var age_restricted_treatment: AdmobConfig.AgeRestrictedTreatment")
 			and facade.contains(".set_age_restricted_treatment(age_restricted_treatment)")
@@ -415,6 +433,21 @@ static func ad_content_rating_problem(app_rating: String, routed: Variant) -> St
 	if order.find(app_rating) < order.find(required):
 		return "UYUM (Play Uygunsuz Reklamlar): uygulamanın Play içerik derecesi %s, yaş bandı yönlendirmesi %s reklam gönderiyor (AdMob etiketi %s ↔ en az %s) — owner kararı: yönlendirme derecelerini uygulamanın derecesine indir (3+ → G, 7+ → PG, 12+ → T) — AGE_BAND_ROUTING.md §6" % [app_rating, highest, highest, required]
 	return ""
+
+
+## Google Play Billing eklenti klasörü (`dir`) sabitlenmiş upstream 3.3.0 mı? Klasör yoksa [] (billing kurulu değil).
+## Varsa her BILLING_PLUGIN_FILES dosyası mevcut ve SHA-256'sı birebir olmalı; döner: CODE engeli metinleri.
+static func billing_plugin_problems(dir: String) -> Array:
+	var out: Array = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
+	for rel: String in BILLING_PLUGIN_FILES:
+		var path: String = dir.path_join(rel)
+		if not FileAccess.file_exists(path):
+			out.append("addons/GodotGooglePlayBilling/%s eksik — sabitlenmiş upstream %s değil" % [rel, BILLING_PLUGIN_VERSION])
+		elif FileAccess.get_sha256(path) != String(BILLING_PLUGIN_FILES[rel]):
+			out.append("addons/GodotGooglePlayBilling/%s SHA-256 sabitlenmiş upstream %s ile aynı değil" % [rel, BILLING_PLUGIN_VERSION])
+	return out
 
 
 ## Verilen release AAR SHA-256'sı için kayıtlı bilinen kusurlar (CODE engeli metinleri).
