@@ -21,9 +21,10 @@ const SIZE: Vector2 = Vector2(216.0, 262.0)
 const BODY_MARGIN: Vector4 = Vector4(10, 10, 10, 24)
 const STAGE_SIZE: Vector2 = Vector2(150.0, 142.0)
 const NAME_FONT_SIZE: int = 18
-const AVATAR_TEXT: String = "AVATAR"
-const SLOT_TEXT: String = "%d. YUVA"
-const EMPTY_TITLE: String = "BOŞ YUVA"
+## Çeviri anahtarları (meta.csv; Koleksiyon değiştirme adımıyla aynı yuva dili); etiketler bağlı.
+const AVATAR_TEXT: String = "COLL_SLOT_AVATAR"
+const SLOT_TEXT: String = "COLL_SLOT"
+const EMPTY_TITLE: String = "PROF_SLOT_EMPTY"
 const WELL_SIZE: float = 88.0
 ## Gövde tonları (tema `PanelCollectionCard` / `...Locked` ile aynı); iç pay
 ## BODY_MARGIN ile GERÇEKTEN uygulanır — içerik alt dudağa binmez.
@@ -145,7 +146,8 @@ func _build_empty(host: Control) -> void:
 	plus.offset_top = -20.0
 	plus.offset_bottom = 20.0
 	well_host.add_child(plus)
-	var title := UiKit.label(EMPTY_TITLE, &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	var title := UiKit.label("", &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(title, EMPTY_TITLE)
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_empty.add_child(title)
@@ -158,8 +160,11 @@ func _build_badge() -> void:
 	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_badge.add_theme_stylebox_override("panel", UiKit.style("frame_round20",
 		UiTokens.GOLD if _slot == 0 else UiTokens.LAVENDER_SURFACE, Vector4(12, 2, 12, 4)))
-	_badge_label = UiKit.label(AVATAR_TEXT if _slot == 0 else SLOT_TEXT % (_slot + 1),
-		&"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	_badge_label = UiKit.label("", &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	if _slot == 0:
+		Localization.bind(_badge_label, AVATAR_TEXT)
+	else:
+		Localization.bind(_badge_label, SLOT_TEXT, [_slot + 1])
 	_badge_label.add_theme_font_size_override("font_size", 14)
 	_badge_label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
 	_badge.add_child(_badge_label)

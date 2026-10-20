@@ -20,21 +20,23 @@ signal closed
 ## ÖDÜLÜ AL (TASK/061): gösterilen dönemin anahtarıyla — doğrulama ve ödül SaveManager'da (Main).
 signal claim_requested(id: StringName, period_key: String)
 
-const TITLE: String = "GÖREVLER"
+## Yerelleştirme: oyuncu metinleri ÇEVİRİ ANAHTARI (meta.csv); statik etiketler bağlı, dinamik olanlar dil değişince
+## (`locale_changed`) yeniden yazılır — pencere açıkken de (kayıt durumu notu korunur).
+const TITLE: String = "MIS_TITLE"
 const WIDTH: float = 600.0
 const COUNT_FORMAT: String = "%d / %d"
-const COUNT_UNIT: String = "GÖREV"
-const NOTE_TEXT: String = "Tamamla, ödülünü al!"
-const COMPLETE_TEXT: String = "Hepsi tamam!"
-const DAILY_TITLE: String = "GÜNLÜK"
-const WEEKLY_TITLE: String = "HAFTALIK"
-const DAILY_HINT: String = "Yarın yenilenir"
-const WEEKLY_HINT: String = "Pazartesi yenilenir"
+const COUNT_UNIT: String = "MIS_UNIT"
+const NOTE_TEXT: String = "MIS_NOTE"
+const COMPLETE_TEXT: String = "MIS_ALL_DONE"
+const DAILY_TITLE: String = "MIS_DAILY"
+const WEEKLY_TITLE: String = "MIS_WEEKLY"
+const DAILY_HINT: String = "MIS_DAILY_RESET"
+const WEEKLY_HINT: String = "MIS_WEEKLY_RESET"
 ## Kayıt güvenliği (TASK/061): talep kalıcı kayıtta doğrulanmadıysa kutlama yerine notta kısa, gerçeği söyleyen durum.
 ##   KAYIT BEKLİYOR  ödül doğrulanmış kurtarma kopyasında (SaveFile PENDING): kart ALINDI doğru, kanonik ad henüz değil
 ##   KAYDEDİLEMEDİ   ödül diskte yok, bellek geri alındı (SAVE_FAILED): kart ALINABİLİR kalır
-const SAVE_PENDING_TEXT: String = "KAYIT BEKLİYOR"
-const SAVE_FAILED_TEXT: String = "KAYDEDİLEMEDİ"
+const SAVE_PENDING_TEXT: String = "MIS_SAVE_PENDING"
+const SAVE_FAILED_TEXT: String = "MIS_SAVE_FAILED"
 const GAIN_FORMAT: String = "+%d"
 ## "+10" yükselişi: süre, mesafe (tuval px).
 const GAIN_TIME: float = 0.85
@@ -43,6 +45,8 @@ const STAR_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
 
 var _frame: Control
+## Notta gösterilen kayıt durumu anahtarı ("" = normal not) — dil değişiminde korunur.
+var _status_key: String = ""
 var _count: Label
 var _star: TextureRect
 var _attention: AttentionBadge
@@ -60,7 +64,8 @@ var _last_gain: Control
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell(TITLE, WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), WIDTH, &"ribbon", false, true)
+	MetaText.bind_modal_title(_frame, TITLE)
 	_frame.name = "MissionsShell"
 	_anchor.add_child(_frame)
 	_build_hero(_frame.get_meta(&"hero"))
@@ -69,6 +74,7 @@ func _ready() -> void:
 	for period: StringName in [Missions.PERIOD_DAILY, Missions.PERIOD_WEEKLY]:
 		var daily: bool = period == Missions.PERIOD_DAILY
 		var header := _section_header(DAILY_TITLE if daily else WEEKLY_TITLE, DAILY_HINT if daily else WEEKLY_HINT)
+		header.name = "Section_%s" % String(period)
 		body.add_child(header)
 		_headers[period] = header
 		for id in Missions.ids_for(period):
@@ -88,7 +94,19 @@ func _ready() -> void:
 	$Center.resized.connect(func() -> void:
 		if visible:
 			UiKit.seat_modal_below_safe_top(_anchor, _frame, _safe_top_override))
+	Localization.locale_changed.connect(_on_locale_changed)
 	UiKit.modal_relayout(_frame)
+
+
+## Dil değişti: kart başlıkları / durumlar ve not uygulanan dilde; gösterilen kayıt durumu (KAYIT BEKLİYOR /
+## KAYDEDİLEMEDİ) korunur. Bağlı başlık / birim / bölüm başlıkları zaten yenilendi.
+func _on_locale_changed(_locale: String) -> void:
+	var status_key: String = _status_key
+	refresh()
+	if not status_key.is_empty():
+		_show_save_status(status_key)
+	if visible:
+		UiKit.modal_relayout(_frame)
 
 
 func _build_hero(hero: VBoxContainer) -> void:
@@ -106,7 +124,8 @@ func _build_hero(hero: VBoxContainer) -> void:
 	_count.name = "Count"
 	_count.add_theme_font_size_override("font_size", 32)
 	row.add_child(_count)
-	var unit := UiKit.label(COUNT_UNIT, &"LabelBadge")
+	var unit := UiKit.label("", &"LabelBadge")
+	Localization.bind(unit, COUNT_UNIT)
 	unit.add_theme_font_size_override("font_size", 16)
 	unit.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -123,7 +142,7 @@ func _build_hero(hero: VBoxContainer) -> void:
 	_bar = UiKit.progress_bar(0.0, &"ProgressBarMint", 14.0)
 	_bar.name = "CountRail"
 	hero.add_child(_bar)
-	_note = UiKit.label(NOTE_TEXT, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	_note = UiKit.label(Localization.t(NOTE_TEXT), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	_note.name = "Note"
 	_note.add_theme_font_size_override("font_size", 15)
 	_note.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -131,13 +150,14 @@ func _build_hero(hero: VBoxContainer) -> void:
 	hero.add_child(_note)
 
 
-## Bölüm başlığı: erik "GÜNLÜK" + ince lavanta çizgi + takvim picto + sabit yenilenme ipucu.
+## Bölüm başlığı: erik "GÜNLÜK" + ince lavanta çizgi + takvim picto + sabit yenilenme ipucu. `title` / `hint`: çeviri
+## anahtarı (etiketler bağlı).
 func _section_header(title: String, hint: String) -> Control:
 	var row := HBoxContainer.new()
-	row.name = "Section_%s" % title
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
-	var label := UiKit.label(title, &"LabelBadge")
+	var label := UiKit.label("", &"LabelBadge")
+	Localization.bind(label, title)
 	label.name = "Title"
 	label.add_theme_font_size_override("font_size", 17)
 	label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -150,7 +170,8 @@ func _section_header(title: String, hint: String) -> Control:
 	calendar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(calendar)
 	# İkincil erik (kremde okunur kontrast; üçüncül ton 14 px'te soluk kalıyordu).
-	var hint_label := UiKit.label(hint, &"LabelCaption")
+	var hint_label := UiKit.label("", &"LabelCaption")
+	Localization.bind(hint_label, hint)
 	hint_label.name = "Hint"
 	hint_label.add_theme_font_size_override("font_size", 15)
 	hint_label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -198,7 +219,8 @@ func refresh() -> void:
 	_bar.theme_type_variation = &"ProgressBarGold" if complete else &"ProgressBarMint"
 	_star.visible = complete
 	_attention.show_count(claimable)
-	_note.text = COMPLETE_TEXT if complete else NOTE_TEXT
+	_status_key = ""
+	_note.text = Localization.t(COMPLETE_TEXT if complete else NOTE_TEXT)
 	_note.add_theme_color_override("font_color", UiTokens.GOLD_DEEP if complete else UiTokens.TEXT_SECONDARY)
 
 
@@ -229,9 +251,10 @@ func apply_claim(id: StringName, outcome: Dictionary) -> void:
 	Haptics.light()
 
 
-## Kayıt durumu notu (bir sonraki `refresh` normal nota döner).
-func _show_save_status(text: String) -> void:
-	_note.text = text
+## Kayıt durumu notu (bir sonraki `refresh` normal nota döner). `key`: çeviri anahtarı.
+func _show_save_status(key: String) -> void:
+	_status_key = key
+	_note.text = Localization.t(key)
 	_note.add_theme_color_override("font_color", UiTokens.TEXT_WARNING_STRONG)
 
 

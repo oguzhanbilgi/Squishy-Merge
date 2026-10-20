@@ -41,7 +41,8 @@ const GLOW_ALPHA: Dictionary = {
 }
 const NAME_FONT_SIZE: int = 19
 const STATE_ROW_HEIGHT: float = 26.0
-const SHOWCASED_TEXT: String = "VİTRİNDE"
+## Çeviri anahtarı (SHOWCASED / VİTRİNDE, meta.csv); plaka etiketi bağlı.
+const SHOWCASED_TEXT: String = "COLL_SHOWCASED"
 const SPARKLE_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 ## Legendary pırıltıları: kart uzayı konum, kutu, faz — dört köşe (Mağaza
 ## kartıyla aynı dil), yalnız sahne alanında (ad satırına değmez), sinüs,
@@ -172,7 +173,8 @@ func _build_showcase_plate() -> void:
 	var star := UiKit.art(SPARKLE_ART, 16)
 	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plate_row.add_child(star)
-	var plate_label := UiKit.label(SHOWCASED_TEXT, &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	var plate_label := UiKit.label("", &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(plate_label, SHOWCASED_TEXT)
 	plate_label.add_theme_font_size_override("font_size", 14)
 	plate_label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
 	plate_row.add_child(plate_label)
@@ -249,6 +251,8 @@ func refresh() -> void:
 
 
 func _apply_entry(entry: SkinEntry) -> void:
+	# Ad da burada: `refresh` (dil değişimi dahil) adı uygulanan dilde yeniden yazar.
+	_name_label.text = entry.display_name
 	if entry.showcased:
 		_state = State.SHOWCASED
 	elif entry.owned:

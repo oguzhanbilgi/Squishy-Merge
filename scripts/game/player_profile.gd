@@ -17,8 +17,8 @@ extends RefCounted
 ## Gameplay'e HİÇBİR etkisi yok: profil, vitrin ve avatar yalnız görüntü.
 
 ## Görünen ad (TASK/044): nötr ve yerel. Düzenlenebilir takma ad YOK (TASK/045 de
-## eklemedi). Hesap / sunucu / kimlik iddiası YOK.
-const DEFAULT_NAME: String = "Oyuncu"
+## eklemedi). Hesap / sunucu / kimlik iddiası YOK. Çeviri anahtarı (Player / Oyuncu, meta.csv).
+const DEFAULT_NAME: String = "PROF_PLAYER_NAME"
 
 ## Sabit level numaraları, süreç başına BİR kez taranır (TASK/045): başarım uzlaştırması
 ## round sonunda aynı karede birkaç kez yıldız / level sayar ve her `load_levels()`
@@ -28,7 +28,7 @@ static var _level_numbers: Array[int] = []
 
 
 static func display_name() -> String:
-	return DEFAULT_NAME
+	return Localization.t(DEFAULT_NAME)
 
 
 ## Avatar: vitrinin ilk parçası, vitrin boşsa kanonik Squishy (hiç null değil).
@@ -224,15 +224,21 @@ static func _achievement_row(id: StringName, stats: Dictionary, unlocked: Array)
 	var title_id: StringName = AchievementCatalog.title_for_achievement(id)
 	return {
 		"id": id,
-		"name": String(entry["name"]),
-		"description": String(entry["description"]),
+		"name": AchievementCatalog.achievement_name(id),
+		"description": AchievementCatalog.achievement_description(id),
 		"metric": entry["metric"],
 		"target": goal,
 		"value": goal if is_open else mini(AchievementCatalog.progress(id, stats), goal),
 		"unlocked": is_open,
 		"title_id": title_id,
-		"title_name": AchievementCatalog.title_name(title_id) if title_id != &"" else "",
+		"title_name": _title_name_or_empty(title_id),
 	}
+
+
+static func _title_name_or_empty(title_id: StringName) -> String:
+	if title_id == &"":
+		return ""
+	return AchievementCatalog.title_name(title_id)
 
 
 ## Unvan seçicinin satırları (katalog sırası): {id, name, unlocked, selected,
@@ -243,15 +249,14 @@ static func title_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for id in AchievementCatalog.title_ids():
 		var source: StringName = AchievementCatalog.title_source(id)
-		var source_entry: Dictionary = AchievementCatalog.find(source)
 		rows.append({
 			"id": id,
 			"name": AchievementCatalog.title_name(id),
 			"unlocked": AchievementCatalog.is_title_unlocked(id, unlocked),
 			"selected": id == selected,
 			"source_id": source,
-			"source_name": String(source_entry.get("name", "")),
-			"source_description": String(source_entry.get("description", "")),
+			"source_name": AchievementCatalog.achievement_name(source),
+			"source_description": AchievementCatalog.achievement_description(source),
 		})
 	return rows
 

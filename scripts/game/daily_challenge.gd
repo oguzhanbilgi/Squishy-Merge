@@ -58,9 +58,9 @@ enum FailReason { NONE, OVERFLOW, MOVES_EXHAUSTED }
 const KEY_VERSION: String = "version"
 const KEY_COMPLETED: String = "completed_day_key"
 
-## Oyuncu dili (tek üretim dili Türkçe).
-const TITLE: String = "MEYDAN OKUMA"
-const GOAL_FORMAT: String = "%s yap · %d hamlede"
+## Oyuncu dili: çeviri ANAHTARLARI (meta.csv, EN varsayılan + TR).
+const TITLE: String = "CHAL_TITLE"
+const GOAL_FORMAT: String = "CHAL_GOAL_LINE"
 const SECONDS_PER_DAY: int = 86400
 
 
@@ -140,7 +140,7 @@ static func current_view() -> Dictionary:
 static func goal_text(view: Dictionary) -> String:
 	if view.is_empty():
 		return ""
-	return GOAL_FORMAT % [TierConfig.tier_name(int(view["target_tier"])), int(view["drop_budget"])]
+	return Localization.t(GOAL_FORMAT, [TierConfig.tier_name(int(view["target_tier"])), int(view["drop_budget"])])
 
 
 # --- Deterministik dizi ----------------------------------------------------------------

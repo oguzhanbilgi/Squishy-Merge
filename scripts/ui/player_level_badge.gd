@@ -7,7 +7,7 @@ extends Control
 ## LV. 2 500 018'e kadar kırpılmadan sığar (seviyenin tasarım tavanı yok).
 ## Dokunma almaz (dekor). `celebrate()` seviye atlamada altın parıltı + pop.
 
-const LV_TEXT: String = "LV."
+const LV_TEXT: String = "LV."  # i18n-ok kısaltma (EN + TR onaylı "LV.")
 const BODY: Color = UiTokens.LAVENDER_DEEP
 ## Rakam sayısı → 76 px diskte punto (çap oranıyla ölçeklenir).
 const NUMBER_SIZES: Array[int] = [36, 36, 30, 25, 21, 18, 16, 14]

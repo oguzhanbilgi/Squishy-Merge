@@ -15,9 +15,10 @@ signal closed
 ## Seçim kayda yazıldı (Profil kimliği tazelenir).
 signal title_selected(id: StringName)
 
-const TITLE: String = "UNVANLAR"
+## Çeviri anahtarları (meta.csv): başlık + not bağlı, satırlar dil değişince yeniden kurulur.
+const TITLE: String = "TITLE_HEADER"
 const WIDTH: float = 600.0
-const NOTE: String = "Unvanın profilinde adının altında görünür. Yeni unvanlar başarımlarla açılır."
+const NOTE: String = "TITLE_NOTE"
 ## Koleksiyon detayındaki eylem kilidiyle aynı (hızlı çift dokunuş).
 const ACTION_LOCK_MSEC: int = 350
 
@@ -44,11 +45,13 @@ func _init() -> void:
 	_anchor.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_anchor)
-	_frame = UiKit.modal_shell(TITLE, WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), WIDTH, &"ribbon", false, true)
+	MetaText.bind_modal_title(_frame, TITLE)
 	_frame.name = "TitleShell"
 	_anchor.add_child(_frame)
 	var hero: VBoxContainer = _frame.get_meta(&"hero")
-	var note := UiKit.label(NOTE, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	var note := UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(note, NOTE)
 	note.name = "Note"
 	note.add_theme_font_size_override("font_size", 16)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -70,6 +73,10 @@ func _init() -> void:
 	resized.connect(func() -> void:
 		if visible:
 			UiKit.seat_modal_below_safe_top(_anchor, _frame, _safe_top_override))
+	# Dil değişti: açık seçicinin satırları (ad / durum) uygulanan dilde yeniden yazılır.
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		if visible:
+			refresh())
 
 
 func open() -> void:

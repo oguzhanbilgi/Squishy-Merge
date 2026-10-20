@@ -446,7 +446,7 @@ static func _ident_regex() -> RegEx:
 
 
 func DailyRewardsPopup_caption() -> String:
-	return str(load("res://scripts/ui/daily_rewards_popup.gd").get_script_constant_map().get("SKIN_CAPTION", ""))
+	return Localization.t(str(load("res://scripts/ui/daily_rewards_popup.gd").get_script_constant_map().get("SKIN_CAPTION", "")))
 
 
 # --- Yardımcılar -----------------------------------------------------------------

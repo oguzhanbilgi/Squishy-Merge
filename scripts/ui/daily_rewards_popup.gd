@@ -45,14 +45,17 @@ signal ad_dough_requested
 signal ad_chest_requested
 signal closed
 
-const RIBBON: String = "GÜNLÜK ÖDÜLLER"
+## Yerelleştirme: oyuncu metinleri ÇEVİRİ ANAHTARI (localization/meta.csv; KAPAT / ALINDI ortak core.csv). Statik
+## etiketler bağlı; dinamikler (giriş satırı, kart durumları, açık reveal) dil değişince `_on_locale_changed`.
+## Main'in verdiği sağlayıcı / hata notları (provider_note, show_unavailable) Main'in dilinde gelir.
+const RIBBON: String = "DAILY_TITLE"
 const MODAL_WIDTH: float = 560.0
 ## Giriş ödülü üst bölgesi (M8.9-02.1).
-const LOGIN_DAY: String = "%d. GÜN"
-const LOGIN_REWARD: String = "+%d HAMUR"
-const LOGIN_CLAIMED: String = "ALINDI"
-const LOGIN_PENDING: String = "BUGÜN"
-const LOGIN_BROKEN_NOTE: String = "Serin kırılmıştı, sayaç sıfırlandı."
+const LOGIN_DAY: String = "DAILY_LOGIN_DAY"
+const LOGIN_REWARD: String = "DAILY_DOUGH_AMOUNT"
+const LOGIN_CLAIMED: String = "UI_CLAIMED"
+const LOGIN_PENDING: String = "DAILY_TODAY"
+const LOGIN_BROKEN_NOTE: String = "DAILY_STREAK_BROKEN"
 const DOUGH_ART_SMALL: float = 30.0
 ## Skin kartının halesi kartın dışına taşar (ResultRewardCard: −30/−26/−30/−34);
 ## reveal'de kart bu paylarla sarılır — hale kırpılmaz (M8.9-02.1).
@@ -60,7 +63,7 @@ const SKIN_CARD_MARGIN: Vector4 = Vector4(30.0, 26.0, 30.0, 34.0)
 ## Kartın kendi notu (`ResultRewardCard.SKIN_NOTE_TEXT`), dar kartta gizlenip altta tam
 ## genişlik yazılır: rozet "YENİ SQUISHY" + "keşfedildi!" = "Yeni Squishy keşfedildi!"
 ## (round sonu kartıyla aynı). "Yeni Squishy" iki kez YAZILMAZ (TASK/044 A36 kapısı).
-const SKIN_CAPTION: String = "keşfedildi!"
+const SKIN_CAPTION: String = "DAILY_SKIN_FOUND"
 const CHEST_ART: Texture2D = preload("res://assets/visual/ui/chest_closed.png")
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
 const SPARKLE_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
@@ -69,29 +72,29 @@ const OPTION_WELL: float = 60.0
 const OPTION_ART: float = 40.0
 ## TASK/065: kart içi kompakt eylem (AÇ / REKLAM İZLE) en az `UiTokens.TOUCH_COMPACT` 64 (§27.1; önce 58 = A36'da ~33 dp).
 const OPTION_BUTTON_HEIGHT: float = 64.0
-const FREE_TITLE: String = "ÜCRETSİZ SANDIK"
-const FREE_SUB: String = "Günde 1 · reklam yok"
-const FREE_BUTTON: String = "AÇ"
-const DOUGH_TITLE: String = "+%d HAMUR"
-const DOUGH_SUB: String = "Reklam izle · Günde 1"
-const CHEST_TITLE: String = "REKLAMLI SANDIK"
-const CHEST_SUB: String = "Reklam izle · Günde 2"
-const AD_BUTTON: String = "REKLAM İZLE"
-const CLOSE_TEXT: String = "KAPAT"
-const CONTINUE_TEXT: String = "DEVAM"
-const STATUS_READY: String = "HAZIR"
-const STATUS_CLAIMED: String = "ALINDI"
-const STATUS_PREPARING: String = "REKLAM HAZIRLANIYOR"
-const STATUS_DONE: String = "BUGÜNLÜK BİTTİ"
+const FREE_TITLE: String = "DAILY_FREE_CHEST"
+const FREE_SUB: String = "DAILY_FREE_SUB"
+const FREE_BUTTON: String = "DAILY_OPEN"
+const DOUGH_TITLE: String = "DAILY_DOUGH_AMOUNT"
+const DOUGH_SUB: String = "DAILY_AD_DOUGH_SUB"
+const CHEST_TITLE: String = "DAILY_AD_CHEST"
+const CHEST_SUB: String = "DAILY_AD_CHEST_SUB"
+const AD_BUTTON: String = "DAILY_WATCH_AD"
+const CLOSE_TEXT: String = "UI_CLOSE"
+const CONTINUE_TEXT: String = "DAILY_CONTINUE"
+const STATUS_READY: String = "DAILY_READY"
+const STATUS_CLAIMED: String = "UI_CLAIMED"
+const STATUS_PREPARING: String = "DAILY_PREPARING"
+const STATUS_DONE: String = "DAILY_DONE_TODAY"
 const STATUS_REMAINING: String = "%d / %d"
-const STATUS_REMAINING_SUB: String = "%d hak kaldı"
-const NOTE_REQUESTING: String = "Reklam isteniyor…"
-const NOTE_NO_PROVIDER: String = "Ödüllü reklam henüz bağlı değil."
-const NOTE_CLOCK_BEHIND: String = "Cihaz saati geri alınmış görünüyor; ödüller tarih yetişince yenilenir."
-const REVEAL_DOUGH: String = "+%d HAMUR"
-const REVEAL_BONUS_NOTE: String = "%s Squishy'lerin tamamı sende — yerine bonus Hamur"
-const REVEAL_TITLE_FREE: String = "ÜCRETSİZ SANDIK"
-const REVEAL_TITLE_AD: String = "REKLAMLI SANDIK"
+const STATUS_REMAINING_SUB: String = "DAILY_LEFT"
+const NOTE_REQUESTING: String = "DAILY_REQUESTING"
+const NOTE_NO_PROVIDER: String = "DAILY_NO_PROVIDER"
+const NOTE_CLOCK_BEHIND: String = "DAILY_CLOCK_BEHIND"
+const REVEAL_DOUGH: String = "DAILY_DOUGH_AMOUNT"
+const REVEAL_BONUS_NOTE: String = "DAILY_BONUS_NOTE"
+const REVEAL_TITLE_FREE: String = "DAILY_FREE_CHEST"
+const REVEAL_TITLE_AD: String = "DAILY_AD_CHEST"
 ## Reveal zamanlaması (s): sandık belirir → açılır → Hamur → skin → DEVAM.
 const REVEAL_OPEN_DELAY: float = 0.32
 const REVEAL_DOUGH_DELAY: float = 0.58
@@ -161,7 +164,8 @@ var _close_button: Button
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell(RIBBON, MODAL_WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(RIBBON), MODAL_WIDTH, &"ribbon", false, true)
+	MetaText.bind_modal_title(_frame, RIBBON)
 	_frame.name = "DailyRewardsShell"
 	_anchor.add_child(_frame)
 	_build_login_hero()
@@ -171,6 +175,19 @@ func _ready() -> void:
 	_close_button = _frame.get_meta(&"close_button")
 	GestureGuard.on_pressed(_close_button, close_popup)
 	UiKit.attach_dim_close(_dim, close_popup)
+	Localization.locale_changed.connect(_on_locale_changed)
+	UiKit.modal_relayout(_frame)
+
+
+## Dil değişti: açık pencerenin giriş satırı, kart durumları / notları ve süren reveal uygulanan dilde yeniden yazılır
+## (açık talep / kilit / reveal akışı korunur; hiçbir şey alınmaz, kayda yazılmaz). Bağlı etiketler zaten yenilendi.
+func _on_locale_changed(_locale: String) -> void:
+	if not visible:
+		return
+	_apply_login_texts()
+	refresh(_provider_ready, _provider_note)
+	if _revealing and _reward != null:
+		_apply_reveal_texts(_reward)
 	UiKit.modal_relayout(_frame)
 
 
@@ -187,7 +204,7 @@ func _build_login_hero() -> void:
 	row.add_theme_constant_override("separation", UiTokens.SPACE_MD)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(row)
-	_login_day = UiKit.badge(LOGIN_DAY % 1)
+	_login_day = UiKit.badge(Localization.t(LOGIN_DAY, [1]))
 	_login_day.name = "LoginDay"
 	_login_day_label = _login_day.get_child(0).get_child(0)
 	_login_day_label.add_theme_font_size_override("font_size", 17)
@@ -200,11 +217,11 @@ func _build_login_hero() -> void:
 	coin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reward_row.add_child(coin)
-	_login_reward = UiKit.label(LOGIN_REWARD % DailyReward.DAILY_DOUGH, &"LabelPrice")
+	_login_reward = UiKit.label(Localization.t(LOGIN_REWARD, [DailyReward.DAILY_DOUGH]), &"LabelPrice")
 	_login_reward.name = "LoginReward"
 	_login_reward.add_theme_font_size_override("font_size", 30)
 	reward_row.add_child(_login_reward)
-	_login_chip = UiKit.badge(LOGIN_CLAIMED, &"LockBadge")
+	_login_chip = UiKit.badge(Localization.t(LOGIN_CLAIMED), &"LockBadge")
 	_login_chip.name = "LoginChip"
 	_login_chip_label = _login_chip.get_child(0).get_child(0)
 	_login_chip_label.add_theme_font_size_override("font_size", 14)
@@ -233,34 +250,37 @@ func _build_cards() -> void:
 	_cards_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_cards_host)
 
-	_free = UiKit.button(FREE_BUTTON, &"ButtonPurchase")
+	_free = UiKit.button(Localization.t(FREE_BUTTON), &"ButtonPurchase")
+	Localization.bind(_free, FREE_BUTTON)
 	_free.name = "Free"
 	_free.custom_minimum_size = Vector2(0, OPTION_BUTTON_HEIGHT)
 	GestureGuard.on_pressed(_free, _on_free_pressed)
-	var free_parts: Dictionary = _option_card("FreeCard", CHEST_ART, FREE_ACCENT, FREE_TITLE, FREE_SUB, _free)
+	var free_parts: Dictionary = _option_card("FreeCard", CHEST_ART, FREE_ACCENT, FREE_TITLE, FREE_SUB, _free)  # i18n-ok düğüm adı
 	_free_card = free_parts["card"]
 	_free_status = free_parts["status"]
 	_free_status_label = free_parts["status_label"]
 	_free_note = free_parts["note"]
 	_cards_host.add_child(_free_card)
 
-	_dough = UiKit.button(AD_BUTTON, &"ButtonPrimary", "movie")
+	_dough = UiKit.button(Localization.t(AD_BUTTON), &"ButtonPrimary", "movie")
+	Localization.bind(_dough, AD_BUTTON)
 	_dough.name = "Dough"
 	_dough.custom_minimum_size = Vector2(0, OPTION_BUTTON_HEIGHT)
 	GestureGuard.on_pressed(_dough, _on_dough_pressed)
-	var dough_parts: Dictionary = _option_card("DoughCard", DOUGH_ART, DOUGH_ACCENT,
-		DOUGH_TITLE % DailyRewards.AD_DOUGH_AMOUNT, DOUGH_SUB, _dough)
+	var dough_parts: Dictionary = _option_card("DoughCard", DOUGH_ART, DOUGH_ACCENT,  # i18n-ok düğüm adı
+		DOUGH_TITLE, DOUGH_SUB, _dough, [DailyRewards.AD_DOUGH_AMOUNT])
 	_dough_card = dough_parts["card"]
 	_dough_status = dough_parts["status"]
 	_dough_status_label = dough_parts["status_label"]
 	_dough_note = dough_parts["note"]
 	_cards_host.add_child(_dough_card)
 
-	_chest = UiKit.button(AD_BUTTON, &"ButtonPrimary", "movie")
+	_chest = UiKit.button(Localization.t(AD_BUTTON), &"ButtonPrimary", "movie")
+	Localization.bind(_chest, AD_BUTTON)
 	_chest.name = "AdChest"
 	_chest.custom_minimum_size = Vector2(0, OPTION_BUTTON_HEIGHT)
 	GestureGuard.on_pressed(_chest, _on_chest_pressed)
-	var chest_parts: Dictionary = _option_card("AdChestCard", CHEST_ART, CHEST_ACCENT, CHEST_TITLE, CHEST_SUB, _chest)
+	var chest_parts: Dictionary = _option_card("AdChestCard", CHEST_ART, CHEST_ACCENT, CHEST_TITLE, CHEST_SUB, _chest)  # i18n-ok düğüm adı
 	_chest_card = chest_parts["card"]
 	_chest_status = chest_parts["status"]
 	_chest_status_label = chest_parts["status_label"]
@@ -271,9 +291,10 @@ func _build_cards() -> void:
 
 ## Seçenek kartı (Refill reçetesi): bir ton geri krem gövde + ince lavanta
 ## halka; solda kimlik kuyusu (candy_well), yanında Baloo başlık + alt satır;
-## sağda durum rozeti; altında gerekirse sebep notu ve tam genişlik buton.
+## sağda durum rozeti; altında gerekirse sebep notu ve tam genişlik buton. `title` / `sub_text`: çeviri anahtarı
+## (etiketler bağlı; `title_args` başlığın biçim argümanları).
 func _option_card(card_name: String, well_tex: Texture2D, accent: Color, title: String,
-		sub_text: String, button: Button) -> Dictionary:
+		sub_text: String, button: Button, title_args: Variant = null) -> Dictionary:
 	var card := PanelContainer.new()
 	card.name = card_name
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -308,11 +329,13 @@ func _option_card(card_name: String, well_tex: Texture2D, accent: Color, title: 
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(text)
-	var title_label := UiKit.label(title, &"LabelSection")
+	var title_label := UiKit.label("", &"LabelSection")
+	Localization.bind(title_label, title, title_args)
 	title_label.name = "Title"
 	title_label.add_theme_font_size_override("font_size", 21)
 	text.add_child(title_label)
-	var sub := UiKit.label(sub_text, &"LabelBody")
+	var sub := UiKit.label("", &"LabelBody")
+	Localization.bind(sub, sub_text)
 	sub.name = "Sub"
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -320,7 +343,7 @@ func _option_card(card_name: String, well_tex: Texture2D, accent: Color, title: 
 	var status_host := CenterContainer.new()
 	status_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(status_host)
-	var status := UiKit.badge(STATUS_READY)
+	var status := UiKit.badge(Localization.t(STATUS_READY))
 	status.name = "Status"
 	var status_label: Label = status.get_child(0).get_child(0)
 	status_label.add_theme_font_size_override("font_size", 14)
@@ -383,7 +406,8 @@ func _build_reveal() -> void:
 	_reveal_skin_margin.add_theme_constant_override("margin_right", int(SKIN_CARD_MARGIN.z))
 	_reveal_skin_margin.add_theme_constant_override("margin_bottom", int(SKIN_CARD_MARGIN.w))
 	_reveal_skin_host.add_child(_reveal_skin_margin)
-	_reveal_skin_caption = UiKit.label(SKIN_CAPTION, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	_reveal_skin_caption = UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_reveal_skin_caption, SKIN_CAPTION)
 	_reveal_skin_caption.name = "SkinCaption"
 	_reveal_skin_caption.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 	_reveal_skin_caption.modulate.a = 0.0
@@ -398,14 +422,16 @@ func _build_footer() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.visible = false
 	footer.add_child(_note)
-	_continue = UiKit.button(CONTINUE_TEXT, &"ButtonPrimary")
+	_continue = UiKit.button(Localization.t(CONTINUE_TEXT), &"ButtonPrimary")
+	Localization.bind(_continue, CONTINUE_TEXT)
 	_continue.name = "Continue"
 	_continue.visible = false
 	_continue.pressed.connect(_on_continue_pressed)
 	footer.add_child(_continue)
 	# TASK/065: altlık KAPAT = V3 `SquishyButton` SECONDARY NORMAL (84 px dokunma kuralı, §27.1) — Ayarlar (TASK/064) ve
 	# Meydan Okuma merkezinin KAPAT'ıyla aynı; eylem / görünürlük sözleşmesi aynen.
-	_close = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	_close = SquishyButton.new(Localization.t(CLOSE_TEXT), SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	Localization.bind(_close, CLOSE_TEXT)
 	_close.name = "Close"
 	GestureGuard.on_pressed(_close, close_popup)
 	footer.add_child(_close)
@@ -446,18 +472,25 @@ func _apply_login(login: Dictionary) -> bool:
 	var streak: int = int(_login.get("streak", 0))
 	var claimed: bool = bool(_login.get("claimed_today", false))
 	var just_claimed: bool = bool(_login.get("just_claimed", false)) and claimed
-	_login_day_label.text = LOGIN_DAY % maxi(streak, 1)
-	_login_reward.text = LOGIN_REWARD % int(_login.get("reward", DailyReward.DAILY_DOUGH))
-	_login_chip_label.text = LOGIN_CLAIMED if claimed else LOGIN_PENDING
+	_apply_login_texts()
 	_login_chip.theme_type_variation = &"LockBadge" if claimed else &"Badge"
 	_login_chip_label.theme_type_variation = &"LabelBadgeOnDark" if claimed else &"LabelBadge"
 	_login_chip_label.add_theme_font_size_override("font_size", 14)
 	# Kutlama açılışta oynar (mark_today); zaten alınmışsa bugün yıldızlı.
 	_strip.set_streak(streak, claimed and not just_claimed)
 	var broken: bool = bool(_login.get("streak_broken", false))
-	_login_note.text = LOGIN_BROKEN_NOTE if broken else ""
 	_login_note.visible = broken
 	return just_claimed
+
+
+## Giriş satırının metinleri (uygulanan dilde) — açılışta ve dil değişince; seri şeridine / kutlamaya dokunmaz.
+func _apply_login_texts() -> void:
+	var claimed: bool = bool(_login.get("claimed_today", false))
+	_login_day_label.text = Localization.t(LOGIN_DAY, [maxi(int(_login.get("streak", 0)), 1)])
+	_login_reward.text = Localization.t(LOGIN_REWARD, [int(_login.get("reward", DailyReward.DAILY_DOUGH))])
+	_login_chip_label.text = Localization.t(LOGIN_CLAIMED if claimed else LOGIN_PENDING)
+	var broken: bool = bool(_login.get("streak_broken", false))
+	_login_note.text = Localization.t(LOGIN_BROKEN_NOTE) if broken else ""
 
 
 ## Kartların durumunu kanonik modelden (`DailyRewards.state()`) tazeler.
@@ -470,24 +503,25 @@ func refresh(provider_ready: bool, provider_note: String = "") -> void:
 
 	# A) Ücretsiz sandık.
 	var free_ok: bool = bool(state["free_chest_available"])
-	_set_status(_free_status, _free_status_label, STATUS_READY if free_ok else STATUS_CLAIMED, free_ok)
+	_set_status(_free_status, _free_status_label, Localization.t(STATUS_READY if free_ok else STATUS_CLAIMED), free_ok)
 	_free.disabled = not free_ok or _free_sent
 	_set_note(_free_note, "", false)
 
 	# B) +150 Hamur (reklam).
 	var dough_ok: bool = bool(state["ad_dough_available"])
 	_apply_ad_card(_dough, _dough_status, _dough_status_label, _dough_note, dough_ok,
-		STATUS_READY if dough_ok else STATUS_CLAIMED, "daily_dough")
+		Localization.t(STATUS_READY if dough_ok else STATUS_CLAIMED), "daily_dough")
 
 	# C) Reklamlı sandık (2/gün).
 	var left: int = int(state["ad_chests_remaining"])
 	var chest_ok: bool = left > 0
-	_chest_sub.text = CHEST_SUB
+	_chest_sub.text = Localization.t(CHEST_SUB)
 	_apply_ad_card(_chest, _chest_status, _chest_status_label, _chest_note, chest_ok,
-		(STATUS_REMAINING % [left, DailyRewards.AD_CHESTS_PER_DAY]) if chest_ok else STATUS_DONE, "daily_chest", true)
+		(STATUS_REMAINING % [left, DailyRewards.AD_CHESTS_PER_DAY]) if chest_ok else Localization.t(STATUS_DONE),
+		"daily_chest", true)
 
 	if clock_behind:
-		_note.text = NOTE_CLOCK_BEHIND
+		_note.text = Localization.t(NOTE_CLOCK_BEHIND)
 		_note.visible = true
 
 
@@ -501,13 +535,13 @@ func _apply_ad_card(button: Button, status: PanelContainer, status_label: Label,
 	button.disabled = not enabled
 	var reason: String = ""
 	if pending:
-		reason = NOTE_REQUESTING
+		reason = Localization.t(NOTE_REQUESTING)
 	elif quota_ok and not _provider_ready:
-		reason = _provider_note if _provider_note != "" else NOTE_NO_PROVIDER
+		reason = _provider_note if _provider_note != "" else Localization.t(NOTE_NO_PROVIDER)
 	if not quota_ok:
 		_set_status(status, status_label, ready_text, false)
 	elif pending or not _provider_ready:
-		_set_status(status, status_label, ready_text if keep_count else STATUS_PREPARING, false)
+		_set_status(status, status_label, ready_text if keep_count else Localization.t(STATUS_PREPARING), false)
 	else:
 		_set_status(status, status_label, ready_text, true)
 	_set_note(note, reason, pending)
@@ -620,6 +654,17 @@ func _on_continue_pressed() -> void:
 
 # --- Reveal ---------------------------------------------------------------------------
 
+## Reveal metinleri (uygulanan dilde): başlık, "+N HAMUR", bonus notu. Görünürlük / akış `_start_reveal`'da.
+func _apply_reveal_texts(reward: DailyChestReward) -> void:
+	_reveal_title.text = Localization.t(REVEAL_TITLE_AD if reward.source == "ad" else REVEAL_TITLE_FREE)
+	_reveal_dough.text = Localization.t(REVEAL_DOUGH, [reward.dough()])
+	if reward.skin_exhausted and reward.rarity >= 0:
+		_reveal_note.text = Localization.t(REVEAL_BONUS_NOTE,
+			[SkinData.rarity_display_name(reward.rarity as SkinData.Rarity)])
+	else:
+		_reveal_note.text = ""
+
+
 func _start_reveal(reward: DailyChestReward) -> void:
 	_end_reveal(false)
 	_revealing = true
@@ -627,13 +672,11 @@ func _start_reveal(reward: DailyChestReward) -> void:
 	_close.visible = false
 	_continue.visible = true
 	_continue.disabled = true
-	_reveal_title.text = REVEAL_TITLE_AD if reward.source == "ad" else REVEAL_TITLE_FREE
-	_reveal_dough.text = REVEAL_DOUGH % reward.dough()
 	_reveal_dough.modulate.a = 0.0
 	_reveal_note.visible = false
 	_reveal_note.modulate.a = 0.0
+	_apply_reveal_texts(reward)
 	if reward.skin_exhausted and reward.rarity >= 0:
-		_reveal_note.text = REVEAL_BONUS_NOTE % SkinData.rarity_display_name(reward.rarity as SkinData.Rarity)
 		_reveal_note.visible = true
 	# Sandık: efekt kademesi skin varsa onun rarity'si (Legendary altın an).
 	var gem_view := ChestReward.new()

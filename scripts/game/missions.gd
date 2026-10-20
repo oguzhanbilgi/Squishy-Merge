@@ -69,12 +69,12 @@ const CATALOG: Array[Dictionary] = [
 	{"id": &"weekly_clears", "period": PERIOD_WEEKLY, "metric": METRIC_CLEARS, "target": 5, "reward": 40},
 ]
 
-## Oyuncu dili — iç id'den AYRI (id kayıtta durur, metin yalnız burada). Projenin tek üretim
-## dili Türkçe (yerelleştirme / RTL katmanı yok); sayı hedeften gelir, metin ile hedef ayrışamaz.
+## Oyuncu dili — iç id'den AYRI (id kayıtta durur, metin yalnız burada). Değerler çeviri ANAHTARI (meta.csv,
+## EN varsayılan + TR); hedef 1 ise `_ONE` sürümü (tekil İngilizce). Sayı hedeften gelir, metin ile hedef ayrışamaz.
 const TITLE_FORMATS: Dictionary = {
-	METRIC_MERGES: "%d birleşme yap",
-	METRIC_ROUNDS: "%d tur tamamla",
-	METRIC_CLEARS: "%d level tamamla",
+	METRIC_MERGES: "MIS_TITLE_MERGES",
+	METRIC_ROUNDS: "MIS_TITLE_ROUNDS",
+	METRIC_CLEARS: "MIS_TITLE_CLEARS",
 }
 
 ## Durum anahtarları (kayıt biçimi).
@@ -137,7 +137,9 @@ static func title(id: StringName) -> String:
 	var entry: Dictionary = find(id)
 	if entry.is_empty():
 		return ""
-	return String(TITLE_FORMATS[entry["metric"]]) % int(entry["target"])
+	var target: int = int(entry["target"])
+	var key: String = String(TITLE_FORMATS[entry["metric"]])
+	return Localization.t(key + "_ONE" if target == 1 else key, [target])  # i18n-ok anahtar soneki
 
 
 ## Bir dönemin tüm görevleri bir kez tamamlanınca verilen en fazla Hamur (30 / 120).

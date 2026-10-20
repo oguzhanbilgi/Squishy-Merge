@@ -399,9 +399,9 @@ func _test_shop_and_modal() -> void:
 	_c("AÇ -> pencere açıldı (Mağaza kartı aynı pencere)", popup.visible and not popup.is_revealing())
 	_c("sağlayıcısız: ücretsiz AÇ aktif; reklamlı butonlar PASİF + 'henüz bağlı değil'; rozetler HAZIR / REKLAM HAZIRLANIYOR / 2 / 2 (kalan hak görünür)",
 		not popup.free_button().disabled and popup.dough_button().disabled and popup.chest_button().disabled
-		and popup.free_status_text() == popup.STATUS_READY and popup.dough_status_text() == popup.STATUS_PREPARING
-		and popup.chest_status_text() == "2 / 2" and popup.dough_note_text() == popup.NOTE_NO_PROVIDER
-		and popup.chest_note_text() == popup.NOTE_NO_PROVIDER)
+		and popup.free_status_text() == Localization.t(popup.STATUS_READY) and popup.dough_status_text() == Localization.t(popup.STATUS_PREPARING)
+		and popup.chest_status_text() == "2 / 2" and popup.dough_note_text() == Localization.t(popup.NOTE_NO_PROVIDER)
+		and popup.chest_note_text() == Localization.t(popup.NOTE_NO_PROVIDER))
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
 	popup.dough_button().pressed.emit()
 	popup.chest_button().pressed.emit()
@@ -432,7 +432,7 @@ func _test_shop_and_modal() -> void:
 	popup.continue_button().pressed.emit()
 	await _settle(2)
 	_c("DEVAM -> kartlara dönüş, ücretsiz ALINDI, ikinci kura YOK (Hamur aynı)", not popup.is_revealing()
-		and popup.free_status_text() == popup.STATUS_CLAIMED and popup.free_button().disabled
+		and popup.free_status_text() == Localization.t(popup.STATUS_CLAIMED) and popup.free_button().disabled
 		and SaveManager.dough() == dough_after_reveal)
 	popup.free_button().pressed.emit()
 	await _settle(1)
@@ -451,8 +451,8 @@ func _test_shop_and_modal() -> void:
 	main.open_daily_rewards()
 	await _settle(2)
 	_c("pencere: ALINDI / ALINDI / BUGÜNLÜK BİTTİ, bütün butonlar pasif, KAPAT var", popup.visible
-		and popup.free_status_text() == popup.STATUS_CLAIMED and popup.dough_status_text() == popup.STATUS_CLAIMED
-		and popup.chest_status_text() == popup.STATUS_DONE and popup.free_button().disabled
+		and popup.free_status_text() == Localization.t(popup.STATUS_CLAIMED) and popup.dough_status_text() == Localization.t(popup.STATUS_CLAIMED)
+		and popup.chest_status_text() == Localization.t(popup.STATUS_DONE) and popup.free_button().disabled
 		and popup.dough_button().disabled and popup.chest_button().disabled and popup.close_button().visible)
 	# Android geri kapatır.
 	main._last_back_msec = -100000
@@ -463,8 +463,8 @@ func _test_shop_and_modal() -> void:
 	DailyRewards.clock_override = DAY_BEFORE
 	main.open_daily_rewards()
 	await _settle(1)
-	_c("saat geride: pencerede açıklama notu, ödüller yenilenmedi", popup.note_text() == popup.NOTE_CLOCK_BEHIND
-		and popup.free_status_text() == popup.STATUS_CLAIMED)
+	_c("saat geride: pencerede açıklama notu, ödüller yenilenmedi", popup.note_text() == Localization.t(popup.NOTE_CLOCK_BEHIND)
+		and popup.free_status_text() == Localization.t(popup.STATUS_CLAIMED))
 	popup.close_popup()
 	DailyRewards.clock_override = DAY_A
 	DailyRewards.set_rng(null)
@@ -497,11 +497,11 @@ func _test_main_integration() -> void:
 	await _settle(2)
 	_c("pencere açık, reklam henüz yüklenmedi -> reklamlı butonlar pasif + 'hazırlanıyor'", popup.visible
 		and popup.dough_button().disabled and popup.dough_note_text() == MonetizationManager.NOTE_PREPARING
-		and popup.dough_status_text() == popup.STATUS_PREPARING)
+		and popup.dough_status_text() == Localization.t(popup.STATUS_PREPARING))
 	var ad1: String = fake.complete_rewarded_load(true)
 	await _settle(1)
 	_c("reklam yüklendi -> pencere tazelendi: REKLAM İZLE aktif, HAZIR / 2 / 2", not popup.dough_button().disabled
-		and not popup.chest_button().disabled and popup.dough_status_text() == popup.STATUS_READY
+		and not popup.chest_button().disabled and popup.dough_status_text() == Localization.t(popup.STATUS_READY)
 		and popup.chest_status_text() == "2 / 2")
 
 	# +150 Hamur: talep -> show -> earned -> +150; çift/geç ödül yok.
@@ -524,7 +524,7 @@ func _test_main_integration() -> void:
 	fake.emit_rewarded_earned(ad1)
 	await _settle(2)
 	_c("ödül -> +150 tam bir kez, kota tüketildi, pencere açık ve tazelendi (ALINDI)", SaveManager.dough() == before + 150
-		and not DailyRewards.ad_dough_available() and popup.visible and popup.dough_status_text() == popup.STATUS_CLAIMED
+		and not DailyRewards.ad_dough_available() and popup.visible and popup.dough_status_text() == Localization.t(popup.STATUS_CLAIMED)
 		and not popup.is_request_pending())
 	fake.emit_rewarded_earned(ad1)
 	_c("çift ödül callback'i ikinci +150 VERMEZ", SaveManager.dough() == before + 150)
@@ -660,10 +660,10 @@ func _test_unified_login() -> void:
 	_c("TEK pencere açıldı (GÜNLÜK ÖDÜLLER, auto); eski DailyRewardPopup ağaçta yok", popup.visible and popup.is_auto_opened()
 		and main.get_node_or_null("DailyRewardPopup") == null and not main.has_method("_on_daily_closed"))
 	_c("üst bölge: '3. GÜN', '+15 HAMUR', ALINDI, bugünkü düğüm kutlandı (yıldız), 7 düğüm", popup.login_day_text() == "3. GÜN"
-		and popup.login_reward_text() == "+15 HAMUR" and popup.login_chip_text() == popup.LOGIN_CLAIMED
+		and popup.login_reward_text() == "+15 HAMUR" and popup.login_chip_text() == Localization.t(popup.LOGIN_CLAIMED)
 		and popup.strip().is_today_marked() and popup.strip().node_count() == 7
 		and popup.strip().node_state(2) == StreakStrip.State.TODAY and popup.strip().node_state(1) == StreakStrip.State.CLAIMED)
-	_c("üç kart gerçek durumda: ücretsiz HAZIR, sandık 2 / 2", popup.free_status_text() == popup.STATUS_READY
+	_c("üç kart gerçek durumda: ücretsiz HAZIR, sandık 2 / 2", popup.free_status_text() == Localization.t(popup.STATUS_READY)
 		and popup.chest_status_text() == "2 / 2")
 	_c("kutlama tek sefer: pencere 'az önce alındı' ile açıldı, Main bayrağı tüketildi", popup._login["just_claimed"] == true
 		and main._login_view["just_claimed"] == false)
@@ -674,7 +674,7 @@ func _test_unified_login() -> void:
 	await _settle(2)
 	_c("Ana Sayfa madalyonundan yeniden açılış: aynı pencere, +15 YOK, seri 3, dosya aynı, ALINDI", popup.visible
 		and not popup.is_auto_opened() and SaveManager.dough() == 115 and SaveManager.daily_streak() == 3
-		and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes_after and popup.login_chip_text() == popup.LOGIN_CLAIMED)
+		and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes_after and popup.login_chip_text() == Localization.t(popup.LOGIN_CLAIMED))
 	popup.close_popup()
 	await _settle(2)
 	main._show_tab(3)
@@ -682,8 +682,8 @@ func _test_unified_login() -> void:
 	main._screens[3].daily_button().pressed.emit()
 	await _settle(2)
 	_c("Mağaza kartından yeniden açılış: aynı pencere/durum, +15 YOK", popup.visible and SaveManager.dough() == 115
-		and popup.login_day_text() == "3. GÜN" and popup.login_chip_text() == popup.LOGIN_CLAIMED
-		and popup.free_status_text() == popup.STATUS_READY)
+		and popup.login_day_text() == "3. GÜN" and popup.login_chip_text() == Localization.t(popup.LOGIN_CLAIMED)
+		and popup.free_status_text() == Localization.t(popup.STATUS_READY))
 	popup.close_popup()
 	await _settle(2)
 	_c("Ana Sayfa bildirim noktası yok (bugün alındı), seri pill'i '3 günlük seri'", not main._screens[0].is_daily_claimable())
@@ -697,7 +697,7 @@ func _test_unified_login() -> void:
 		and SaveManager.daily_streak() == 3 and not popup.visible)
 	main._on_daily_requested()
 	await _settle(2)
-	_c("elle açılış gün boyu mümkün (ALINDI, kutlama yok)", popup.visible and popup.login_chip_text() == popup.LOGIN_CLAIMED
+	_c("elle açılış gün boyu mümkün (ALINDI, kutlama yok)", popup.visible and popup.login_chip_text() == Localization.t(popup.LOGIN_CLAIMED)
 		and popup.strip().is_today_marked() and SaveManager.dough() == 115)
 	popup.close_popup()
 	main.queue_free()
@@ -843,7 +843,7 @@ func _test_auto_popup_and_onboarding() -> void:
 	_main_script.ads_backend_override = null
 	var popup: CanvasLayer = main._daily_rewards
 	_c("açılış: TEK pencere — GÜNLÜK ÖDÜLLER otomatik açıldı (auto), giriş ödülü içinde (ALINDI), eski pencere yok",
-		popup.visible and popup.is_auto_opened() and popup.login_chip_text() == popup.LOGIN_CLAIMED
+		popup.visible and popup.is_auto_opened() and popup.login_chip_text() == Localization.t(popup.LOGIN_CLAIMED)
 		and main.get_node_or_null("DailyRewardPopup") == null and SaveManager.last_login_date() == Time.get_date_string_from_system())
 	_c("bugün görüldü işaretlendi", SaveManager.daily_popup_seen_day() == DAY_A and not DailyRewards.popup_due())
 	_c("olay: daily_popup_shown auto=true", _events_named(&"daily_popup_shown").size() == 1

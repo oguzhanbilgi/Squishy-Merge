@@ -19,7 +19,12 @@ signal play_pressed
 signal closed
 
 ## TASK/065: kurdele diğer pencere kurdeleleriyle aynı BÜYÜK HARF dilinde (GÜNLÜK ÖDÜLLER / GÖREVLER …).
-const TITLE: String = "BONUS SANDIK"
+## Yerelleştirme: çeviri ANAHTARLARI (meta.csv); başlık / kural / OYNA bağlı, ilerleme satırı dil değişince yeniden.
+const TITLE: String = "CHEST_BONUS_TITLE"
+const RULE_TEXT: String = "CHEST_BONUS_RULE"
+const PLAY_TEXT: String = "CHEST_BONUS_PLAY"
+const LEFT_TEXT: String = "CHEST_BONUS_LEFT"
+const READY_TEXT: String = "CHEST_BONUS_READY"
 const CHEST_ART: Texture2D = preload("res://assets/visual/ui/chest_closed.png")
 const WELL_SIZE: float = 150.0
 const WELL_ART: float = 112.0
@@ -37,7 +42,8 @@ var _play: Button
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell(TITLE, 560.0, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), 560.0, &"ribbon", false, true)
+	MetaText.bind_modal_title(_frame, TITLE)
 	_anchor.add_child(_frame)
 	var body: VBoxContainer = _frame.get_meta(&"body")
 	body.add_theme_constant_override("separation", UiTokens.SPACE_MD)
@@ -54,8 +60,8 @@ func _ready() -> void:
 	_well.offset_top = -(WELL_SIZE + 6.0) * 0.5
 	_well.offset_bottom = (WELL_SIZE + 6.0) * 0.5
 	well_host.add_child(_well)
-	var rule := UiKit.label("Her %d merge'de bir bonus sandık kazanırsın — hangi level'da olduğun fark etmez."
-		% ChestSystem.MERGES_PER_BONUS_CHEST, &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	var rule := UiKit.label("", &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(rule, RULE_TEXT, [ChestSystem.MERGES_PER_BONUS_CHEST])
 	rule.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(rule)
@@ -71,7 +77,9 @@ func _ready() -> void:
 	_remaining = UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	body.add_child(_remaining)
 	var footer: VBoxContainer = _frame.get_meta(&"footer")
-	_play = UiKit.cta("OYNA", "", &"ButtonCTA", "play")
+	_play = UiKit.cta(Localization.t(PLAY_TEXT), "", &"ButtonCTA", "play")
+	if _play.has_meta(&"title_label"):
+		Localization.bind(_play.get_meta(&"title_label"), PLAY_TEXT)
 	_play.name = "Play"
 	GestureGuard.on_pressed(_play, func() -> void:
 		_hide()
@@ -79,21 +87,30 @@ func _ready() -> void:
 	footer.add_child(_play)
 	GestureGuard.on_pressed(_frame.get_meta(&"close_button") as Button, close_info)
 	UiKit.attach_dim_close(_dim, close_info)
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		if visible:
+			_apply_progress()
+			UiKit.modal_relayout(_frame))
 	UiKit.modal_relayout(_frame)
 
 
 ## Kayıt yalnızca OKUNUR.
 func open_info() -> void:
+	_apply_progress()
+	visible = true
+	UiKit.modal_relayout(_frame)
+	UiMotion.modal_open(_frame, _dim)
+	AudioManager.play(&"ui_modal_open")
+
+
+## İlerleme (kayıt yalnız OKUNUR) — uygulanan dilde.
+func _apply_progress() -> void:
 	var merges: int = int(SaveManager.data.get("merges_since_bonus_chest", 0))
 	var per_chest: int = ChestSystem.MERGES_PER_BONUS_CHEST
 	_bar.value = float(merges) / float(per_chest)
 	_count.text = "%d/%d" % [merges, per_chest]
 	var left: int = maxi(per_chest - merges, 0)
-	_remaining.text = "Sandığa %d merge kaldı" % left if left > 0 else "Sandık hazır — oyna ve al!"
-	visible = true
-	UiKit.modal_relayout(_frame)
-	UiMotion.modal_open(_frame, _dim)
-	AudioManager.play(&"ui_modal_open")
+	_remaining.text = Localization.t(LEFT_TEXT, [left]) if left > 0 else Localization.t(READY_TEXT)
 
 
 func close_info() -> void:

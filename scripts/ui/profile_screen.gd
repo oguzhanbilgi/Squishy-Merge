@@ -46,7 +46,8 @@ signal overlay_toggled
 ## TASK/057: ekran içi pencere (başarımlar / unvan) görünürlüğü değişti — Main gezinme kabuğunu gizler / gösterir.
 signal overlay_changed
 
-const TITLE: String = "PROFİL"
+## Yerelleştirme: oyuncu metinleri ÇEVİRİ ANAHTARI (localization/meta.csv); dil değişince `_on_locale_changed`.
+const TITLE: String = "PROF_TITLE"
 const SIDE_MARGIN: float = 24.0
 ## İlk kart haze bandının altında başlar (Mağaza deseni: boşluk = HAZE_FADE).
 const CONTENT_TOP_GAP: float = 28.0
@@ -55,17 +56,23 @@ const BOTTOM_PADDING: float = 56.0
 const HAZE_FADE: float = 28.0
 const IDENTITY_HEIGHT: float = 178.0
 const AVATAR_SIZE: float = 136.0
-const SHOWCASE_TITLE: String = "VİTRİN"
-const STATS_TITLE: String = "İSTATİSTİKLER"
-const POWERS_TITLE: String = "GÜÇLER"
-const COLLECTION_TITLE: String = "KOLEKSİYON"
-const COLLECTION_CTA: String = "KOLEKSİYONA GİT"
-const COLLECTION_UNIT: String = "SQUISHY"
-const PARTIAL_NOTE: String = "güncellemeden beri"
-const ENDLESS_LOCKED_NOTE: String = "Sonsuz mod kilitli"
-const ENDLESS_OPEN_NOTE: String = "Sonsuz mod açık"
-const TIER_NOTE: String = "Tier %d"
-const TIER_MIN_NOTE: String = "Tier %d · en az"
+const SHOWCASE_TITLE: String = "PROF_SHOWCASE"
+const STATS_TITLE: String = "PROF_STATS"
+const POWERS_TITLE: String = "PROF_POWERS"
+const COLLECTION_TITLE: String = "COLL_TITLE"
+const COLLECTION_CTA: String = "PROF_GO_COLLECTION"
+## Birim: oyunun özel adı (her dilde "SQUISHY").
+const COLLECTION_UNIT: String = "SQUISHY"  # i18n-ok özel ad
+const PARTIAL_NOTE: String = "PROF_SINCE_UPDATE"
+const ENDLESS_LOCKED_NOTE: String = "PROF_ENDLESS_LOCKED"
+const ENDLESS_OPEN_NOTE: String = "PROF_ENDLESS_OPEN"
+const TIER_NOTE: String = "PROF_TIER"
+const TIER_MIN_NOTE: String = "PROF_TIER_MIN"
+## İstatistik kutucuğu kimliği → etiket anahtarı.
+const STAT_CAPTIONS: Dictionary = {
+	&"endless": "PROF_STAT_ENDLESS", &"merges": "PROF_STAT_MERGES", &"stars": "PROF_STAT_STARS",
+	&"levels": "PROF_STAT_LEVELS", &"rounds": "PROF_STAT_ROUNDS", &"tier": "PROF_STAT_TIER",
+}
 const POWER_TILE: Vector2 = Vector2(159.0, 168.0)
 const POWER_WELL: float = 92.0
 const POWER_ART: float = 70.0
@@ -80,11 +87,11 @@ const TITLE_HIT_PAD: float = (UiTokens.TOUCH_COMPACT - TITLE_BUTTON_HEIGHT) * 0.
 const TITLE_BUTTON_MARGIN: Vector4 = Vector4(16, 3, 14, 7)
 const LEVEL_BADGE: float = 76.0
 const LEVEL_RAIL: float = 22.0
-const ACHIEVEMENTS_TITLE: String = "BAŞARIMLAR"
-const ACHIEVEMENTS_UNIT: String = "BAŞARIM"
-const ACHIEVEMENTS_CTA: String = "TÜM BAŞARIMLAR"
-const NEXT_GOALS_TEXT: String = "SIRADAKİ HEDEFLERİN"
-const ALL_DONE_TEXT: String = "Tüm başarımlar tamam — harikasın!"
+const ACHIEVEMENTS_TITLE: String = "ACH_TITLE"
+const ACHIEVEMENTS_UNIT: String = "ACH_UNIT"
+const ACHIEVEMENTS_CTA: String = "ACH_ALL"
+const NEXT_GOALS_TEXT: String = "ACH_NEXT_GOALS"
+const ALL_DONE_TEXT: String = "ACH_ALL_DONE_PROFILE"
 const ACHIEVEMENT_PREVIEWS: int = 3
 const STAR_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 const DUMPLING_VISUAL: GDScript = preload("res://scripts/game/dumpling_visual.gd")
@@ -109,6 +116,8 @@ var _stat_tiles: Dictionary = {}
 ## PowerUp.Type -> stok rakamı (Label, kabarcığın içinde) / kabarcık (Control, `_draw_stock` ile çizilir).
 var _power_counts: Dictionary = {}
 var _power_bubbles: Dictionary = {}
+## PowerUp.Type -> ad etiketi (dil değişince yeniden yazılır).
+var _power_names: Dictionary = {}
 var _collection_count: Label
 var _collection_star: TextureRect
 var _collection_bar: ProgressBar
@@ -152,7 +161,7 @@ func _ready() -> void:
 	_tune_backdrop()
 	_vignette.texture = _radial_vignette()
 	_haze.texture = _band_gradient(Color(UiTokens.WORLD_INDIGO, 0.78), Color(UiTokens.WORLD_INDIGO, 0.0))
-	_bar = ScreenTopBar.new(TITLE, false, "settings")
+	_bar = ScreenTopBar.new(Localization.t(TITLE), false, "settings")
 	# TASK/064: dişli görseli 56 px (paylaşılan üst satır ölçüsü) kalır; dokunma alanı V3 ana hedefe (84) büyür.
 	HitPadButton.extend_to(_bar.action_button(), Vector2(ScreenTopBar.ROW_HEIGHT, ScreenTopBar.ROW_HEIGHT),
 		float(UiTokens.TOUCH_TARGET))
@@ -196,6 +205,7 @@ func _ready() -> void:
 	SaveManager.player_meta_changed.connect(func() -> void:
 		if visible:
 			_refresh_meta())
+	Localization.locale_changed.connect(_on_locale_changed)
 	_layout()
 	refresh()
 
@@ -256,8 +266,10 @@ static func _fit_to_body(wrap: Control, body: PanelContainer, min_height: float)
 
 
 ## TASK/064: hafif bölüm işareti (Mağaza V3 Phase 1A.1 dili — ince çizgi · başlık · ince çizgi), M8.6 oval plaka değil.
+## `title`: çeviri anahtarı (başlık bağlanır, dil değişince yeniden yazılır).
 func _section(key: StringName, title: String) -> void:
-	var header := SectionMarker.make(title)
+	var header := SectionMarker.make(Localization.t(title))
+	Localization.bind(header.get_meta(&"title_label"), title)
 	header.name = "Header_%s" % String(key)
 	_content.add_child(header)
 	_sections[key] = header
@@ -398,7 +410,8 @@ func _build_achievements() -> void:
 	_achievement_count.name = "Count"
 	_achievement_count.add_theme_font_size_override("font_size", 32)
 	head.add_child(_achievement_count)
-	var unit := UiKit.label(ACHIEVEMENTS_UNIT, &"LabelBadge")
+	var unit := UiKit.label(Localization.t(ACHIEVEMENTS_UNIT), &"LabelBadge")
+	Localization.bind(unit, ACHIEVEMENTS_UNIT)
 	unit.add_theme_font_size_override("font_size", 15)
 	unit.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -414,7 +427,7 @@ func _build_achievements() -> void:
 	_achievement_bar = UiKit.progress_bar(0.0, &"ProgressBarMint", 14.0)
 	_achievement_bar.name = "ProgressBar"
 	column.add_child(_achievement_bar)
-	_achievement_caption = UiKit.label(NEXT_GOALS_TEXT, &"LabelBadge")
+	_achievement_caption = UiKit.label(Localization.t(NEXT_GOALS_TEXT), &"LabelBadge")
 	_achievement_caption.name = "Caption"
 	_achievement_caption.add_theme_font_size_override("font_size", 15)
 	_achievement_caption.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -428,7 +441,7 @@ func _build_achievements() -> void:
 		row.name = "Preview%d" % (i + 1)
 		column.add_child(row)
 		_achievement_rows.append(row)
-	_achievements_cta = _make_cta(ACHIEVEMENTS_CTA, "AchievementsCta")
+	_achievements_cta = _make_cta(ACHIEVEMENTS_CTA, "AchievementsCta")  # i18n-ok düğüm adı
 	GestureGuard.on_pressed(_achievements_cta, open_achievements)
 	column.add_child(_achievements_cta)
 
@@ -436,8 +449,10 @@ func _build_achievements() -> void:
 ## TASK/064: kart içi CTA = V3 `SquishyButton` PRIMARY NORMAL (84 px = A36'da 48 dp; Mağaza V3 güç CTA'sıyla aynı boy),
 ## M8.6 candy_button 58 px yerine. Kaydırılan içerikte: PASS + kaydırma başlayınca basış görseli bırakılır (bileşenin
 ## kendi NOTIFICATION_SCROLL_BEGIN'i — M8.6-06.3 kuralı).
-func _make_cta(text: String, node_name: String) -> SquishyButton:
-	var cta := SquishyButton.new(text, SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.NORMAL)
+## `key`: çeviri anahtarı (düğme bağlanır).
+func _make_cta(key: String, node_name: String) -> SquishyButton:
+	var cta := SquishyButton.new(Localization.t(key), SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.NORMAL)
+	Localization.bind(cta, key)
 	cta.name = node_name
 	cta.set_scrollable(true)
 	return cta
@@ -489,15 +504,17 @@ func _build_stats() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	_content.add_child(grid)
 	var specs: Array = [
-		[&"endless", "SONSUZ REKOR", UiIcons.CROWN, UiTokens.GOLD],
-		[&"merges", "BİRLEŞTİRME", DUMPLING_VISUAL.TEXTURES[1], UiTokens.PINK],
-		[&"stars", "YILDIZ", UiIcons.STAR_FILLED, UiTokens.GOLD_BRIGHT],
-		[&"levels", "TAMAMLANAN LEVEL", UiIcons.FLAG, UiTokens.CYAN],
-		[&"rounds", "OYNANAN TUR", UiKit.icon_texture("play"), UiTokens.MINT],
-		[&"tier", "EN YÜKSEK TIER", DUMPLING_VISUAL.TEXTURES[0], UiTokens.LAVENDER],
+		[&"endless", UiIcons.CROWN, UiTokens.GOLD],
+		[&"merges", DUMPLING_VISUAL.TEXTURES[1], UiTokens.PINK],
+		[&"stars", UiIcons.STAR_FILLED, UiTokens.GOLD_BRIGHT],
+		[&"levels", UiIcons.FLAG, UiTokens.CYAN],
+		[&"rounds", UiKit.icon_texture("play"), UiTokens.MINT],
+		[&"tier", DUMPLING_VISUAL.TEXTURES[0], UiTokens.LAVENDER],
 	]
 	for spec in specs:
-		var tile := ProfileStatTile.new(String(spec[1]), spec[2] as Texture2D, spec[3] as Color)
+		var caption_key: String = STAT_CAPTIONS[spec[0]]
+		var tile := ProfileStatTile.new(Localization.t(caption_key), spec[1] as Texture2D, spec[2] as Color)
+		Localization.bind(tile.caption_label(), caption_key)
 		tile.name = "Stat_%s" % String(spec[0])
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(tile)
@@ -563,6 +580,7 @@ func _make_power_tile(type: PowerUp.Type) -> Control:
 	var title := UiType.v3_label(UiType.upper_tr(PowerUp.display_name(type)), UiType.V3_CARD_TITLE, false,
 		HORIZONTAL_ALIGNMENT_CENTER, POWER_NAME_TEXT)
 	title.name = "Name"
+	_power_names[type] = title
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(title)
@@ -594,7 +612,7 @@ func _build_collection() -> void:
 	_collection_count.name = "Count"
 	_collection_count.add_theme_font_size_override("font_size", 32)
 	row.add_child(_collection_count)
-	var unit := UiKit.label(COLLECTION_UNIT, &"LabelBadge")
+	var unit := UiKit.label(COLLECTION_UNIT, &"LabelBadge")  # i18n-ok özel ad (SQUISHY)
 	unit.add_theme_font_size_override("font_size", 15)
 	unit.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -632,7 +650,7 @@ func _build_collection() -> void:
 		chip.add_child(chip_label)
 		chips.add_child(chip)
 		_collection_chips[rarity] = chip_label
-	_collection_cta = _make_cta(COLLECTION_CTA, "CollectionCta")
+	_collection_cta = _make_cta(COLLECTION_CTA, "CollectionCta")  # i18n-ok düğüm adı
 	GestureGuard.on_pressed(_collection_cta, func() -> void: collection_requested.emit())
 	column.add_child(_collection_cta)
 
@@ -694,6 +712,24 @@ func refresh() -> void:
 	_scroll.scroll_vertical = 0
 
 
+## Dil değişti (Ayarlar): kurdele, güç adları ve dinamik metinler (kimlik, başarım önizlemeleri, istatistik notları,
+## rarity çipleri, açık başarım / unvan penceresi) uygulanan dilde yeniden yazılır; kaydırma yerinde kalır. Bağlı
+## (`bind`) bölüm başlıkları / CTA'lar / etiketler zaten yenilendi.
+func _on_locale_changed(_locale: String) -> void:
+	_bar.set_title(Localization.t(TITLE))
+	for type in _power_names:
+		(_power_names[type] as Label).text = UiType.upper_tr(PowerUp.display_name(type))
+	var showcase: Array[SkinEntry] = PlayerProfile.showcase_entries()
+	for i in _slots.size():
+		_slots[i].set_entry(showcase[i] if i < showcase.size() else null)
+	_refresh_identity()
+	_refresh_achievements()
+	_refresh_stats()
+	_refresh_collection()
+	_refresh_overlays()
+	_layout()
+
+
 ## Oyuncu ilerlemesi değişti (unvan seçimi / başarım): kaydırmaya dokunmadan kimlik,
 ## başarımlar ve açık pencere tazelenir.
 func _refresh_meta() -> void:
@@ -741,7 +777,7 @@ func _refresh_achievements() -> void:
 	_achievement_bar.value = float(unlocked) / float(maxi(total, 1))
 	_achievement_bar.theme_type_variation = &"ProgressBarGold" if complete else &"ProgressBarMint"
 	_achievement_star.visible = complete
-	_achievement_caption.text = ALL_DONE_TEXT if complete else NEXT_GOALS_TEXT
+	_achievement_caption.text = Localization.t(ALL_DONE_TEXT if complete else NEXT_GOALS_TEXT)
 	_achievement_caption.add_theme_color_override("font_color", UiTokens.GOLD_DEEP if complete else UiTokens.TEXT_SECONDARY)
 	var goals: Array[Dictionary] = PlayerProfile.next_goal_rows(ACHIEVEMENT_PREVIEWS)
 	for i in _achievement_rows.size():
@@ -758,20 +794,20 @@ func _refresh_stats() -> void:
 	var endless_open: bool = PlayerProfile.is_endless_unlocked()
 	(_stat_tiles[&"endless"] as ProfileStatTile).set_value(
 		GameplayHud._thousands(record) if record > 0 else "",
-		"" if endless_open else ENDLESS_LOCKED_NOTE)
+		"" if endless_open else Localization.t(ENDLESS_LOCKED_NOTE))
 	(_stat_tiles[&"merges"] as ProfileStatTile).set_value(GameplayHud._thousands(PlayerProfile.total_merges()))
 	(_stat_tiles[&"stars"] as ProfileStatTile).set_value("%d/%d" % [PlayerProfile.total_stars(), PlayerProfile.max_stars()])
 	(_stat_tiles[&"levels"] as ProfileStatTile).set_value(
 		"%d/%d" % [PlayerProfile.completed_levels(), PlayerProfile.level_count()],
-		ENDLESS_OPEN_NOTE if endless_open else "")
+		Localization.t(ENDLESS_OPEN_NOTE) if endless_open else "")
 	(_stat_tiles[&"rounds"] as ProfileStatTile).set_value(GameplayHud._thousands(PlayerProfile.rounds_played()),
-		PARTIAL_NOTE if PlayerProfile.counters_partial() else "")
+		Localization.t(PARTIAL_NOTE) if PlayerProfile.counters_partial() else "")
 	var tier: int = PlayerProfile.highest_tier()
 	var tier_tile: ProfileStatTile = _stat_tiles[&"tier"]
 	if tier > 0:
 		# Sayaçlardan önceki ilerlemeden türetilen değer bir alt sınır: "en az".
 		tier_tile.set_value(TierConfig.tier_name(tier),
-			(TIER_MIN_NOTE if PlayerProfile.highest_tier_is_lower_bound() else TIER_NOTE) % tier)
+			Localization.t(TIER_MIN_NOTE if PlayerProfile.highest_tier_is_lower_bound() else TIER_NOTE, [tier]))
 		tier_tile.set_art(DUMPLING_VISUAL.TEXTURES[tier - 1], TierConfig.color(tier))
 	else:
 		tier_tile.set_value("")

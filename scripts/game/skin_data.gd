@@ -29,7 +29,7 @@ enum Pattern { NONE, SPECKLE, FLECK, RING, MARBLE, SWIRL, CRYSTAL, STREAK, WAVE,
 ## prod'da olmamalı).
 @export var preview_texture: Texture2D = null
 
-@export_group("Gameplay render (EMEKLİ — TASK/044, okunmaz)")
+@export_group("Gameplay render (EMEKLİ — TASK/044, okunmaz)")  # i18n-ok editör grubu
 ## Hamur gövdesinin ana rengi (orta ton).
 @export var body_color: Color = Color(0.96, 0.92, 0.84)
 ## Gölge tonu (sprite'ın koyu bölgeleri buna gider).
@@ -64,33 +64,39 @@ enum Pattern { NONE, SPECKLE, FLECK, RING, MARBLE, SWIRL, CRYSTAL, STREAK, WAVE,
 ## gösterilen ad `rarity_display_name` / `rarity_display_upper`.
 static func rarity_name(value: Rarity) -> String:
 	match value:
-		Rarity.COMMON: return "Common"
-		Rarity.RARE: return "Rare"
-		Rarity.EPIC: return "Epic"
-		Rarity.LEGENDARY: return "Legendary"
+		Rarity.COMMON: return "Common"  # i18n-ok iç ad
+		Rarity.RARE: return "Rare"  # i18n-ok iç ad
+		Rarity.EPIC: return "Epic"  # i18n-ok iç ad
+		Rarity.LEGENDARY: return "Legendary"  # i18n-ok iç ad
 	return "?"
 
 
-## Oyuncuya gösterilen Türkçe rarity adı (M8.6-06; Koleksiyon + Mağaza).
+## Oyuncuya gösterilen rarity adı (M8.6-06; Koleksiyon + Mağaza) — yerelleştirilmiş (COLL_RARITY_*, meta.csv).
 ## Kimlik/enum/id değişmedi: yalnızca görüntü eşlemesi.
 static func rarity_display_name(value: Rarity) -> String:
-	match value:
-		Rarity.COMMON: return "Yaygın"
-		Rarity.RARE: return "Nadir"
-		Rarity.EPIC: return "Epik"
-		Rarity.LEGENDARY: return "Efsanevi"
-	return "?"
+	if value < Rarity.COMMON or value > Rarity.LEGENDARY:
+		return "?"
+	return Localization.t("COLL_RARITY_" + rarity_name(value).to_upper())
 
 
-## Büyük harf sürümü etiketler için — Godot `to_upper` Türkçe İ'yi bilmez
-## ("Nadir" → "NADIR" olurdu), o yüzden elle.
+## Büyük harf sürümü etiketler için — dile duyarlı (`Localization.upper`: Türkçede "Nadir" → "NADİR").
 static func rarity_display_upper(value: Rarity) -> String:
-	match value:
-		Rarity.COMMON: return "YAYGIN"
-		Rarity.RARE: return "NADİR"
-		Rarity.EPIC: return "EPİK"
-		Rarity.LEGENDARY: return "EFSANEVİ"
-	return "?"
+	if value < Rarity.COMMON or value > Rarity.LEGENDARY:
+		return "?"
+	return Localization.upper(rarity_display_name(value))
+
+
+## Parçanın çeviri anahtarı (`COLL_PIECE_COMMON_02` …; meta.csv). Ad .tres'teki `display_name` (Türkçe kaynak) ile
+## eşleşir; anahtar yoksa `display_name` gösterilir (yeni .tres eklenip çevirisi unutulursa boş kart olmaz).
+func name_key() -> String:
+	return "COLL_PIECE_" + String(id).to_upper()
+
+
+## Oyuncuya gösterilen ad (uygulanan dilde). Koleksiyon / Mağaza / Profil / sandık bunu okur.
+func title() -> String:
+	var key: String = name_key()
+	var text: String = Localization.t(key)
+	return display_name if text == key else text
 
 
 ## Sandık/kart rengi — rarity'yi bir bakışta ayırt etmek için.

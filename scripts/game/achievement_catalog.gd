@@ -23,44 +23,44 @@ const METRIC_COLLECTION: StringName = &"collection"
 const METRICS: Array[StringName] = [METRIC_MERGES, METRIC_STARS, METRIC_LEVELS, METRIC_COLLECTION]
 
 const ACHIEVEMENTS: Array[Dictionary] = [
-	{"id": &"first_merge", "name": "İlk Squish", "description": "İlk birleşmeni yap.",
+	{"id": &"first_merge", "name": "İlk Squish", "description": "İlk birleşmeni yap.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_MERGES, "target": 1},
-	{"id": &"merge_100", "name": "Hamur Isınıyor", "description": "Toplam 100 birleşme yap.",
+	{"id": &"merge_100", "name": "Hamur Isınıyor", "description": "Toplam 100 birleşme yap.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_MERGES, "target": 100},
-	{"id": &"merge_500", "name": "Birleşme Ustası", "description": "Toplam 500 birleşme yap.",
+	{"id": &"merge_500", "name": "Birleşme Ustası", "description": "Toplam 500 birleşme yap.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_MERGES, "target": 500},
-	{"id": &"merge_1000", "name": "Bin Bir Squish", "description": "Toplam 1000 birleşme yap.",
+	{"id": &"merge_1000", "name": "Bin Bir Squish", "description": "Toplam 1000 birleşme yap.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_MERGES, "target": 1000},
-	{"id": &"stars_5", "name": "İlk Parıltılar", "description": "Toplam 5 yıldız kazan.",
+	{"id": &"stars_5", "name": "İlk Parıltılar", "description": "Toplam 5 yıldız kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_STARS, "target": 5},
-	{"id": &"stars_15", "name": "Yıldız Avcısı", "description": "Toplam 15 yıldız kazan.",
+	{"id": &"stars_15", "name": "Yıldız Avcısı", "description": "Toplam 15 yıldız kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_STARS, "target": 15},
-	{"id": &"stars_30", "name": "Gökyüzü Tamam", "description": "30 yıldızın tamamını kazan.",
+	{"id": &"stars_30", "name": "Gökyüzü Tamam", "description": "30 yıldızın tamamını kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_STARS, "target": 30},
-	{"id": &"levels_3", "name": "Yolculuk Başlıyor", "description": "3 bölümü tamamla.",
+	{"id": &"levels_3", "name": "Yolculuk Başlıyor", "description": "3 bölümü tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_LEVELS, "target": 3},
-	{"id": &"levels_10", "name": "Harita Ustası", "description": "10 bölümün tamamını tamamla.",
+	{"id": &"levels_10", "name": "Harita Ustası", "description": "10 bölümün tamamını tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_LEVELS, "target": 10},
-	{"id": &"collection_5", "name": "İlk Raf", "description": "5 Squishy keşfet.",
+	{"id": &"collection_5", "name": "İlk Raf", "description": "5 Squishy keşfet.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_COLLECTION, "target": 5},
-	{"id": &"collection_10", "name": "Koleksiyoncu", "description": "10 Squishy keşfet.",
+	{"id": &"collection_10", "name": "Koleksiyoncu", "description": "10 Squishy keşfet.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_COLLECTION, "target": 10},
-	{"id": &"collection_20", "name": "Squishy Arşivcisi", "description": "20 Squishy'nin tamamını keşfet.",
+	{"id": &"collection_20", "name": "Squishy Arşivcisi", "description": "20 Squishy'nin tamamını keşfet.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_COLLECTION, "target": 20},
 ]
 
 const DEFAULT_TITLE: StringName = &"birlestirici"
 ## Sıra = unvan seçicinin sırası. `achievement`: unvanı açan TEK başarım (varsayılanda yok).
 const TITLES: Array[Dictionary] = [
-	{"id": DEFAULT_TITLE, "name": "Birleştirici", "achievement": &""},
-	{"id": &"hamur_ustasi", "name": "Hamur Ustası", "achievement": &"merge_100"},
-	{"id": &"birlesme_ustasi", "name": "Birleşme Ustası", "achievement": &"merge_500"},
-	{"id": &"efsane_birlestirici", "name": "Efsane Birleştirici", "achievement": &"merge_1000"},
-	{"id": &"yildiz_avcisi", "name": "Yıldız Avcısı", "achievement": &"stars_15"},
-	{"id": &"yildiz_ustasi", "name": "Yıldız Ustası", "achievement": &"stars_30"},
-	{"id": &"harita_ustasi", "name": "Harita Ustası", "achievement": &"levels_10"},
-	{"id": &"koleksiyoncu", "name": "Koleksiyoncu", "achievement": &"collection_10"},
-	{"id": &"squishy_arsivcisi", "name": "Squishy Arşivcisi", "achievement": &"collection_20"},
+	{"id": DEFAULT_TITLE, "name": "Birleştirici", "achievement": &""},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"hamur_ustasi", "name": "Hamur Ustası", "achievement": &"merge_100"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"birlesme_ustasi", "name": "Birleşme Ustası", "achievement": &"merge_500"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"efsane_birlestirici", "name": "Efsane Birleştirici", "achievement": &"merge_1000"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"yildiz_avcisi", "name": "Yıldız Avcısı", "achievement": &"stars_15"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"yildiz_ustasi", "name": "Yıldız Ustası", "achievement": &"stars_30"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"harita_ustasi", "name": "Harita Ustası", "achievement": &"levels_10"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"koleksiyoncu", "name": "Koleksiyoncu", "achievement": &"collection_10"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
+	{"id": &"squishy_arsivcisi", "name": "Squishy Arşivcisi", "achievement": &"collection_20"},  # i18n-ok kilitli TR kaynak; görünen: TITLE_*
 ]
 
 
@@ -173,10 +173,42 @@ static func is_title(id: StringName) -> bool:
 	return not find_title(id).is_empty()
 
 
-## Görünen ad; bilinmeyen id varsayılanın adı (asla boş değil).
+## Görünen ad (uygulanan dilde, `TITLE_<ID>` — meta.csv); bilinmeyen id varsayılanın adı (asla boş değil).
 static func title_name(id: StringName) -> String:
 	var entry: Dictionary = find_title(id)
-	return String(entry["name"]) if not entry.is_empty() else String(TITLES[0]["name"])
+	if entry.is_empty():
+		entry = TITLES[0]
+	return _display(TITLE_KEY_PREFIX + String(entry["id"]).to_upper(), String(entry["name"]))
+
+
+# --- Görünen metin (yerelleştirme) -------------------------------------------------
+# Katalogdaki "name" / "description" KİLİTLİ Türkçe kaynaktır (GAME_DESIGN §5.9, testler doğrular); oyuncuya
+# görünen metin çeviri anahtarından gelir (EN varsayılan + TR, meta.csv; TR metni kaynakla aynı). Anahtar yoksa
+# kaynak metin gösterilir.
+
+const ACH_KEY_PREFIX: String = "ACH_"  # i18n-ok anahtar öneki
+const TITLE_KEY_PREFIX: String = "TITLE_"  # i18n-ok anahtar öneki
+
+
+## Başarımın görünen adı (bilinmeyen id boş).
+static func achievement_name(id: StringName) -> String:
+	var entry: Dictionary = find(id)
+	if entry.is_empty():
+		return ""
+	return _display(ACH_KEY_PREFIX + String(id).to_upper() + "_NAME", String(entry["name"]))
+
+
+## Başarımın görünen açıklaması (bilinmeyen id boş).
+static func achievement_description(id: StringName) -> String:
+	var entry: Dictionary = find(id)
+	if entry.is_empty():
+		return ""
+	return _display(ACH_KEY_PREFIX + String(id).to_upper() + "_DESC", String(entry["description"]))
+
+
+static func _display(key: String, source: String) -> String:
+	var text: String = Localization.t(key)
+	return source if text == key else text
 
 
 ## Unvanı açan başarım (varsayılan / bilinmeyen: boş).

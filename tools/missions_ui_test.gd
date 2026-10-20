@@ -220,10 +220,10 @@ func _overlay_content() -> void:
 	var expect: Dictionary = {
 		&"daily_merges": ["15 birleşme yap", "7 / 15", "+10", 7.0 / 15.0],
 		&"daily_rounds": ["2 tur tamamla", "1 / 2", "+10", 0.5],
-		&"daily_clear": ["1 level tamamla", "0 / 1", "+10", 0.0],
+		&"daily_clear": ["1 bölüm tamamla", "0 / 1", "+10", 0.0],
 		&"weekly_merges": ["120 birleşme yap", "46 / 120", "+40", 46.0 / 120.0],
 		&"weekly_rounds": ["12 tur tamamla", "5 / 12", "+40", 5.0 / 12.0],
-		&"weekly_clears": ["5 level tamamla", "2 / 5", "+40", 0.4],
+		&"weekly_clears": ["5 bölüm tamamla", "2 / 5", "+40", 0.4],
 	}
 	var cards_ok: bool = true
 	for id: StringName in expect:

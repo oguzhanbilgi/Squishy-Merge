@@ -15,8 +15,9 @@ extends HBoxContainer
 
 signal level_crossed(level: int)
 
-const XP_FORMAT: String = "%d / %d XP"
-const NEXT_FORMAT: String = "SONRAKİ: LV. %d"
+const XP_FORMAT: String = "%d / %d XP"  # i18n-ok birim (her dilde XP)
+## Çeviri anahtarı (NEXT: LV. %d / SONRAKİ: LV. %d, meta.csv).
+const NEXT_FORMAT: String = "PROF_NEXT_LEVEL"
 const FILL: Color = UiTokens.CYAN
 const FILL_CELEBRATE: Color = UiTokens.GOLD
 ## Akış süresi: taban + geçilen seviye başına (üst sınırlı) — bloklamaz.
@@ -71,7 +72,7 @@ func _init(badge_size: float = 76.0, rail_height: float = 22.0, compact: bool = 
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
-	_xp_label = UiKit.label("0 / 60 XP", &"LabelStat")
+	_xp_label = UiKit.label("0 / 60 XP", &"LabelStat")  # i18n-ok yer tutucu (show_xp yazar)
 	_xp_label.name = "XpText"
 	_xp_label.add_theme_font_size_override("font_size", 18 if not compact else 17)
 	row.add_child(_xp_label)
@@ -86,6 +87,9 @@ func _init(badge_size: float = 76.0, rail_height: float = 22.0, compact: bool = 
 	_next_label.visible = not compact
 	row.add_child(_next_label)
 	show_xp(0)
+	# Dil değişti: "SONRAKİ" satırı uygulanan dilde (akış sürüyorsa bir sonraki karede zaten yazılır).
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		_next_label.text = Localization.t(NEXT_FORMAT, [_shown_level + 1]))
 
 
 ## Kümülatif XP'yi anında gösterir (seviye, ray, yazılar).
@@ -140,7 +144,7 @@ func _apply(xp: int) -> void:
 	_badge.set_level(level)
 	_rail.value = float(into) / float(maxi(required, 1))
 	_xp_label.text = XP_FORMAT % [into, required]
-	_next_label.text = NEXT_FORMAT % (level + 1)
+	_next_label.text = Localization.t(NEXT_FORMAT, [level + 1])
 
 
 func _kill_tween() -> void:
@@ -168,7 +172,7 @@ func next_text() -> String:
 
 
 func level_text() -> String:
-	return "LV. %s" % _badge.number_text()
+	return "LV. %s" % _badge.number_text()  # i18n-ok test erişimcisi
 
 
 func is_animating() -> bool:

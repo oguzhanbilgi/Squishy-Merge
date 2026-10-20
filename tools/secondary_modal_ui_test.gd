@@ -457,7 +457,7 @@ func _test_daily() -> void:
 		SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH and SaveManager.daily_streak() == 3
 		and SaveManager.last_login_date() == Time.get_date_string_from_system())
 	_c("pencere açık: '3. GÜN', '+15 HAMUR', ALINDI çipi", daily.visible and daily.login_day_text() == "3. GÜN"
-		and daily.login_reward_text() == "+%d HAMUR" % DailyReward.DAILY_DOUGH and daily.login_chip_text() == daily.LOGIN_CLAIMED)
+		and daily.login_reward_text() == "+%d HAMUR" % DailyReward.DAILY_DOUGH and daily.login_chip_text() == Localization.t(daily.LOGIN_CLAIMED))
 	var strip: StreakStrip = daily.strip()
 	_c("seri şeridi: 7 düğüm; 1-2 alınmış, 3 bugün (az önce alındı → kutlandı), 4-7 gelecek", strip.node_count() == 7
 		and strip.node_state(0) == StreakStrip.State.CLAIMED and strip.node_state(1) == StreakStrip.State.CLAIMED
@@ -497,7 +497,7 @@ func _test_daily() -> void:
 	_c("madalyondan yeniden açılış: ikinci +15 YOK, dosya aynı, ALINDI + bugün yıldızlı, seri 3", daily.visible
 		and SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH and SaveManager.daily_streak() == 3
 		and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_after_claim
-		and daily.login_chip_text() == daily.LOGIN_CLAIMED and strip.is_today_marked() and daily.login_day_text() == "3. GÜN")
+		and daily.login_chip_text() == Localization.t(daily.LOGIN_CLAIMED) and strip.is_today_marked() and daily.login_day_text() == "3. GÜN")
 	daily.close_popup()
 	await _settle(1)
 	_c("KAPAT → hemen kapandı", not daily.visible and closed_count.size() == 2)
@@ -633,8 +633,8 @@ func _test_chest() -> void:
 	var frame: Control = chest.frame()
 	var close: Button = frame.get_meta(&"close_button")
 	var ribbon: Control = frame.get_meta(&"ribbon")
-	_c("açık: 49/75, çubuk 49/75, 'Sandığa 26 merge kaldı'", chest.visible and chest.count_text() == "49/75"
-		and absf(chest._bar.value - 49.0 / 75.0) < 0.011 and chest._remaining.text == "Sandığa 26 merge kaldı")
+	_c("açık: 49/75, çubuk 49/75, 'Sandığa 26 birleşme kaldı'", chest.visible and chest.count_text() == "49/75"
+		and absf(chest._bar.value - 49.0 / 75.0) < 0.011 and chest._remaining.text == "Sandığa 26 birleşme kaldı")
 	_c("oturmuş X, kurdele kuyruğuyla kesişmiyor", close.has_meta(&"seat_ring")
 		and not close.get_global_rect().intersects(ribbon.get_global_rect()))
 	_c("TASK/065: kurdele 'BONUS SANDIK' (diğer kurdelelerle aynı büyük harf)",
@@ -651,7 +651,7 @@ func _test_chest() -> void:
 	_main._on_chest_requested()
 	await _settle(2)
 	_c("ilerleme kaynağı merges_since_bonus_chest: 74/75, 1 kaldı", chest.count_text() == "74/75"
-		and chest._remaining.text == "Sandığa 1 merge kaldı")
+		and chest._remaining.text == "Sandığa 1 birleşme kaldı")
 	chest.play_button().pressed.emit()
 	await _settle(2)
 	_c("OYNA → kapandı, Harita (sekme 1)", not chest.visible and _main._active_tab == 1)

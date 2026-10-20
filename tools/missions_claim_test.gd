@@ -1300,16 +1300,16 @@ func _feedback_ok(overlay: MissionsOverlay, expect: int, before: Dictionary) -> 
 	match expect:
 		SaveFile.Outcome.FAILED:
 			return (card.status() == Missions.STATUS_CLAIMABLE and card.cta_text() == "ÖDÜLÜ AL"
-				and overlay.note_text() == MissionsOverlay.SAVE_FAILED_TEXT and overlay.gain_feedback() == null and not popping
+				and overlay.note_text() == Localization.t(MissionsOverlay.SAVE_FAILED_TEXT) and overlay.gain_feedback() == null and not popping
 				and now["reward"] == before["reward"] and now["invalid"] == int(before["invalid"]) + 1
 				and now["haptics"] == before["haptics"])
 		SaveFile.Outcome.PENDING:
 			return (card.status() == Missions.STATUS_CLAIMED and card.cta_text() == "ALINDI"
-				and overlay.note_text() == MissionsOverlay.SAVE_PENDING_TEXT and overlay.gain_feedback() == null and not popping
+				and overlay.note_text() == Localization.t(MissionsOverlay.SAVE_PENDING_TEXT) and overlay.gain_feedback() == null and not popping
 				and now["reward"] == before["reward"] and now["invalid"] == before["invalid"]
 				and now["haptics"] == before["haptics"])
 	return (card.status() == Missions.STATUS_CLAIMED and card.cta_text() == "ALINDI"
-		and overlay.note_text() == MissionsOverlay.NOTE_TEXT and overlay.gain_feedback() != null
+		and overlay.note_text() == Localization.t(MissionsOverlay.NOTE_TEXT) and overlay.gain_feedback() != null
 		and _label_texts(overlay.gain_feedback()).has("+10") and popping
 		and now["reward"] == int(before["reward"]) + 1 and now["haptics"] == int(before["haptics"]) + 1)
 
@@ -1357,7 +1357,7 @@ func _main_save_safety() -> void:
 	_c("parmak + kaydedilemedi: yazma denendi; Hamur 500 (bellek + disk), kart ÖDÜLÜ AL, not 'KAYDEDİLEMEDİ', '+N' yok, ödül sesi / titreşim yok",
 		not fault_left and SaveManager.dough() == BASE_DOUGH and int(_disk().get("dough", -1)) == BASE_DOUGH
 		and overlay.card(&"daily_merges").status() == Missions.STATUS_CLAIMABLE
-		and overlay.note_text() == MissionsOverlay.SAVE_FAILED_TEXT and overlay.gain_feedback() == null
+		and overlay.note_text() == Localization.t(MissionsOverlay.SAVE_FAILED_TEXT) and overlay.gain_feedback() == null
 		and _feedback_counters()["reward"] == counters["reward"] and _feedback_counters()["haptics"] == counters["haptics"]
 		and int(_feedback_counters()["invalid"]) == int(counters["invalid"]) + 1)
 	_c("  … Ana Sayfa: hap 500 (pop YOK), GÖREVLER dikkat sayısı '1' kalır; pencere açık",
@@ -1370,7 +1370,7 @@ func _main_save_safety() -> void:
 	_c("  … aynı CTA'ya yeniden dokunuş (yazma düzeldi): +10 TAM BİR KEZ (510 bellek + disk), ALINDI, '+10' + ödül sesi + titreşim, not normal",
 		SaveManager.dough() == BASE_DOUGH + 10 and int(_disk().get("dough", -1)) == BASE_DOUGH + 10
 		and overlay.card(&"daily_merges").status() == Missions.STATUS_CLAIMED and overlay.gain_feedback() != null
-		and _label_texts(overlay.gain_feedback()).has("+10") and overlay.note_text() == MissionsOverlay.NOTE_TEXT
+		and _label_texts(overlay.gain_feedback()).has("+10") and overlay.note_text() == Localization.t(MissionsOverlay.NOTE_TEXT)
 		and int(_feedback_counters()["reward"]) == int(counters["reward"]) + 1
 		and int(_feedback_counters()["haptics"]) == int(counters["haptics"]) + 1)
 	_c("  … Ana Sayfa: hap 510 + pop, dikkat sayısı gizli", _pill_text(home) == str(BASE_DOUGH + 10)
@@ -1395,7 +1395,7 @@ func _main_save_safety() -> void:
 	_c("parmak + kayıt bekliyor: bellek 520 + ALINDI (kurtarılacak .tmp ile aynı), kanonik ad boş; not 'KAYIT BEKLİYOR', '+N' / ödül sesi / titreşim yok",
 		SaveManager.dough() == BASE_DOUGH + 20 and overlay.card(&"daily_rounds").status() == Missions.STATUS_CLAIMED
 		and not _exists(PATH) and _carries_dough(_bytes(TMP), BASE_DOUGH + 20)
-		and overlay.note_text() == MissionsOverlay.SAVE_PENDING_TEXT and overlay.gain_feedback() == null
+		and overlay.note_text() == Localization.t(MissionsOverlay.SAVE_PENDING_TEXT) and overlay.gain_feedback() == null
 		and _feedback_counters()["reward"] == counters["reward"] and _feedback_counters()["haptics"] == counters["haptics"])
 	_c("  … Ana Sayfa: hap 520 (pop YOK)", _pill_text(home) == str(BASE_DOUGH + 20) and not _popping(home.dough_pill()))
 	await _settle(3)
@@ -1415,7 +1415,7 @@ func _main_save_safety() -> void:
 	await _open()
 	_c("  … yeniden açılış: .tmp kurtarıldı (TEMP), Ana Sayfa 520, kart ALINDI, not normal — ödül TAM BİR KEZ",
 		recovered == SaveFile.Source.TEMP and SaveManager.dough() == BASE_DOUGH + 20 and _pill_text(home) == str(BASE_DOUGH + 20)
-		and overlay.card(&"daily_rounds").status() == Missions.STATUS_CLAIMED and overlay.note_text() == MissionsOverlay.NOTE_TEXT
+		and overlay.card(&"daily_rounds").status() == Missions.STATUS_CLAIMED and overlay.note_text() == Localization.t(MissionsOverlay.NOTE_TEXT)
 		and int(_disk().get("dough", -1)) == BASE_DOUGH + 20)
 	overlay.close_missions(false)
 	await _wait_settled()

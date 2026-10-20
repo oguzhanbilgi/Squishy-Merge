@@ -21,7 +21,8 @@ const PILL_HEIGHT: float = 26.0
 const PILL_PAD: float = 14.0
 const RING: float = 2.5
 const LIP: float = 2.0
-const NEW_TEXT: String = "YENİ"
+## Çeviri anahtarı (NEW / YENİ, meta.csv); dil değişince hap yeniden yazılır.
+const NEW_TEXT: String = "BADGE_NEW"
 const CLAIM_TEXT: String = "!"
 const COUNT_CAP: int = 99
 
@@ -41,6 +42,9 @@ func _init() -> void:
 	add_child(_label)
 	# Etiket temalanınca (ağaca girince) ölçüsü değişir: rozet boyu her çağrı sırasında doğru kalsın.
 	_label.minimum_size_changed.connect(_resize)
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		if _mode == Mode.NEW:
+			_apply())
 	_apply()
 
 
@@ -98,7 +102,7 @@ func _apply() -> void:
 		Mode.COUNT:
 			_label.text = str(_count) if _count <= COUNT_CAP else "%d+" % COUNT_CAP
 		Mode.NEW:
-			_label.text = NEW_TEXT
+			_label.text = Localization.t(NEW_TEXT)
 		Mode.CLAIM:
 			_label.text = CLAIM_TEXT
 		_:

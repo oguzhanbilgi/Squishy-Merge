@@ -21,9 +21,10 @@ extends RefCounted
 ## sayaca girmez); vitrin boşken profil avatarı bu.
 
 const DEFAULT_ID: StringName = &""
-const DEFAULT_NAME: String = "Varsayılan"
-## Varsayılanın rarity satırı ("Common" yerine).
-const DEFAULT_RARITY_LABEL: String = "Orijinal"
+## Yerelleştirme: ad / rarity satırı çeviri ANAHTARI (meta.csv); görünen metin `Localization.t` ile üretimde.
+const DEFAULT_NAME: String = "COLL_DEFAULT_NAME"
+## Varsayılanın rarity satırı ("Common" yerine) — çeviri anahtarı.
+const DEFAULT_RARITY_LABEL: String = "COLL_DEFAULT_RARITY"
 ## Kilitli kartın adı yerine gösterilen metin: koleksiyon isimleri
 ## GİZLEMİYOR (mağaza zaten gösteriyor) — bu sabit yalnızca ad boşsa.
 const UNKNOWN_NAME: String = "???"
@@ -33,7 +34,8 @@ const UNKNOWN_NAME: String = "???"
 const PREVIEW_BASE_TEXTURE: Texture2D = preload("res://assets/visual/dumpling_tier3.png")
 
 var id: StringName = DEFAULT_ID
-var display_name: String = DEFAULT_NAME
+## Görünen ad (üretim anındaki dilde; dil değişince ekranlar girişleri yeniden üretir).
+var display_name: String = Localization.t(DEFAULT_NAME)
 var rarity: SkinData.Rarity = SkinData.Rarity.COMMON
 ## Hamur fiyatı; varsayılan görünüm için 0.
 var price: int = 0
@@ -64,8 +66,8 @@ func can_afford() -> bool:
 
 func rarity_label() -> String:
 	if is_default():
-		return DEFAULT_RARITY_LABEL
-	return SkinData.rarity_name(rarity)
+		return Localization.t(DEFAULT_RARITY_LABEL)
+	return SkinData.rarity_display_name(rarity)
 
 
 ## Kart/hero vurgu rengi. Varsayılan için nötr beyaz.
@@ -99,7 +101,8 @@ static func for_skin(skin_data: SkinData) -> SkinEntry:
 	var entry := SkinEntry.new()
 	entry.skin = skin_data
 	entry.id = skin_data.id
-	entry.display_name = skin_data.display_name if not skin_data.display_name.is_empty() else UNKNOWN_NAME
+	var title: String = skin_data.title()
+	entry.display_name = title if not title.is_empty() else UNKNOWN_NAME
 	entry.rarity = skin_data.rarity
 	entry.price = Shop.price_of(skin_data)
 	entry.owned = SaveManager.owns_skin(skin_data.id)

@@ -28,21 +28,23 @@ signal opened
 signal closed
 signal start_requested(day_key: String)
 
-const TITLE: String = "BUGÜNÜN MEYDAN OKUMASI"
+## Yerelleştirme: oyuncu metinleri ÇEVİRİ ANAHTARI (localization/meta.csv; KAPAT ortak core.csv). Statik etiketler
+## bağlı; hedef / çipler / kurdele sığdırma dil değişince `_on_locale_changed` (açık merkezde de).
+const TITLE: String = "CHAL_HUB_TITLE"
 const WIDTH: float = 600.0
 ## Hedef satırı: "Büyük Dumpling Yap" / "Dev Dumpling Yap".
-const GOAL_FORMAT: String = "%s Yap"
+const GOAL_FORMAT: String = "CHAL_GOAL"
 ## Bırakış bütçesi: Ana Sayfa karosu ve oyun HUD'unun "HAMLE" kelimesi.
-const MOVES_FORMAT: String = "%d HAMLE"
-const REWARD_FORMAT: String = "+%d HAMUR"
+const MOVES_FORMAT: String = "CHAL_MOVES"
+const REWARD_FORMAT: String = "DAILY_DOUGH_AMOUNT"
 ## Bugün tamamlandı = ilk başarı ödülü verildi (GÖREVLER'in ALINDI dili).
-const CLAIMED_FORMAT: String = "+%d ALINDI"
-const HINT_TEXT: String = "Sınırsız deneme · parça sırası gün boyu aynı"
-const ISOLATION_TEXT: String = "Görev, XP ve sandık ilerlemesine sayılmaz."
-const START_TEXT: String = "BAŞLA"
-const DONE_TEXT: String = "TAMAMLANDI"
-const TOMORROW_TEXT: String = "Yarın yenilenir"
-const CLOSE_TEXT: String = "KAPAT"
+const CLAIMED_FORMAT: String = "CHAL_CLAIMED"
+const HINT_TEXT: String = "CHAL_HINT"
+const ISOLATION_TEXT: String = "CHAL_ISOLATION"
+const START_TEXT: String = "CHAL_START"
+const DONE_TEXT: String = "CHAL_DONE"
+const TOMORROW_TEXT: String = "CHAL_TOMORROW"
+const CLOSE_TEXT: String = "UI_CLOSE"
 ## Durum adları (test / inceleme).
 const STATE_AVAILABLE: StringName = &"available"
 const STATE_COMPLETED: StringName = &"completed"
@@ -108,10 +110,11 @@ var _safe_top_override: float = -1.0
 func _ready() -> void:
 	visible = false
 	set_process(false)
-	_frame = UiKit.modal_shell(TITLE, WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), WIDTH, &"ribbon", false, true)
 	_frame.name = "DailyChallengeShell"
 	_anchor.add_child(_frame)
 	_ribbon_label = (_frame.get_meta(&"ribbon") as Control).get_meta(&"title_label")
+	Localization.bind(_ribbon_label, TITLE)
 	_fit_ribbon()
 	_build_hero(_frame.get_meta(&"hero"))
 	_build_body(_frame.get_meta(&"body"))
@@ -121,8 +124,19 @@ func _ready() -> void:
 	$Center.resized.connect(func() -> void:
 		if visible:
 			UiKit.seat_modal_below_safe_top(_anchor, _frame, _safe_top_override))
+	Localization.locale_changed.connect(_on_locale_changed)
 	_apply_state()
 	UiKit.modal_relayout(_frame)
+
+
+## Dil değişti: kurdele yeniden sığdırılır, hedef / çip metinleri uygulanan dilde (açık merkezde de; durum, gün ve akış
+## korunur — kayda yazılmaz). Bağlı etiketler (kurdele, ipucu, not, düğmeler) zaten yenilendi.
+func _on_locale_changed(_locale: String) -> void:
+	_fit_ribbon()
+	_apply_state()
+	UiKit.modal_relayout(_frame)
+	if visible:
+		UiKit.seat_modal_below_safe_top(_anchor, _frame, _safe_top_override)
 
 
 ## Uzun kurdele başlığı kurdelenin iç genişliğine (pencere − iki oturak payı − kurdele iç payları) sığana kadar küçülür.
@@ -132,7 +146,8 @@ func _fit_ribbon() -> void:
 	var room: float = WIDTH - 2.0 * UiKit.MODAL_SEAT_RIBBON_MARGIN - box.content_margin_left - box.content_margin_right
 	var font: Font = _ribbon_label.get_theme_font("font")
 	var px: int = RIBBON_FONT_MAX
-	while px > RIBBON_FONT_MIN and font.get_string_size(TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room - 8.0:
+	var title: String = Localization.t(TITLE)
+	while px > RIBBON_FONT_MIN and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room - 8.0:
 		px -= 1
 	_ribbon_label.add_theme_font_size_override("font_size", px)
 
@@ -158,16 +173,16 @@ func _build_hero(hero: VBoxContainer) -> void:
 	_chips.add_theme_constant_override("separation", UiTokens.SPACE_MD)
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(_chips)
-	_moves_chip = _chip(UiTokens.SURFACE_HUB, UiTokens.TEXT_ON_DARK, 0, null, "MovesChip")
+	_moves_chip = _chip(UiTokens.SURFACE_HUB, UiTokens.TEXT_ON_DARK, 0, null, "MovesChip")  # i18n-ok düğüm adı
 	_moves = _moves_chip.get_meta(&"label")
 	_chips.add_child(_moves_chip)
-	_reward_chip = _chip(UiTokens.GOLD, UiTokens.TEXT_ON_ACCENT, 2, UiIcons.DOUGH, "RewardChip")
+	_reward_chip = _chip(UiTokens.GOLD, UiTokens.TEXT_ON_ACCENT, 2, UiIcons.DOUGH, "RewardChip")  # i18n-ok düğüm adı
 	_reward = _reward_chip.get_meta(&"label")
-	_reward.text = REWARD_FORMAT % DailyChallenge.REWARD_DOUGH
+	Localization.bind(_reward, REWARD_FORMAT, [DailyChallenge.REWARD_DOUGH])
 	_chips.add_child(_reward_chip)
-	_claimed_chip = _chip(UiTokens.MINT, UiTokens.TEXT_ON_ACCENT, 2, UiIcons.DOUGH, "ClaimedChip")
+	_claimed_chip = _chip(UiTokens.MINT, UiTokens.TEXT_ON_ACCENT, 2, UiIcons.DOUGH, "ClaimedChip")  # i18n-ok düğüm adı
 	_claimed = _claimed_chip.get_meta(&"label")
-	_claimed.text = CLAIMED_FORMAT % DailyChallenge.REWARD_DOUGH
+	Localization.bind(_claimed, CLAIMED_FORMAT, [DailyChallenge.REWARD_DOUGH])
 	_chips.add_child(_claimed_chip)
 
 
@@ -281,7 +296,8 @@ func _build_body(body: VBoxContainer) -> void:
 	var again := UiKit.icon("refresh", 22, UiTokens.TEXT_SECONDARY)
 	again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hint_row.add_child(again)
-	_hint = UiType.v3_label(HINT_TEXT, UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER, HINT_SIZE)
+	_hint = UiType.v3_label(Localization.t(HINT_TEXT), UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER, HINT_SIZE)
+	Localization.bind(_hint, HINT_TEXT)
 	_hint.name = "Hint"
 	_hint.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_hint_row.add_child(_hint)
@@ -309,16 +325,22 @@ func _build_body(body: VBoxContainer) -> void:
 	var check := UiKit.icon("check", 26, UiTokens.TEXT_ON_ACCENT)
 	check.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	chip_row.add_child(check)
-	var done_label := UiType.v3_label(DONE_TEXT, UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_CENTER, CHIP_TEXT)
+	var done_label := UiType.v3_label(Localization.t(DONE_TEXT), UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_CENTER,
+		CHIP_TEXT)
+	Localization.bind(done_label, DONE_TEXT)
 	done_label.name = "DoneLabel"
 	done_label.add_theme_color_override("font_color", UiTokens.TEXT_ON_ACCENT)
 	chip_row.add_child(done_label)
-	_tomorrow = UiType.v3_label(TOMORROW_TEXT, UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER, HINT_SIZE + 1)
+	_tomorrow = UiType.v3_label(Localization.t(TOMORROW_TEXT), UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER,
+		HINT_SIZE + 1)
+	Localization.bind(_tomorrow, TOMORROW_TEXT)
 	_tomorrow.name = "Tomorrow"
 	_tomorrow.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	body.add_child(_tomorrow)
 	# Yalıtım notu (owner kilidi — kaldırılmaz): her iki durumda da görünür; 320 dp'de de okunur gövde yazısı.
-	_isolation = UiType.v3_label(ISOLATION_TEXT, UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER, NOTE_SIZE)
+	_isolation = UiType.v3_label(Localization.t(ISOLATION_TEXT), UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER,
+		NOTE_SIZE)
+	Localization.bind(_isolation, ISOLATION_TEXT)
 	_isolation.name = "Isolation"
 	_isolation.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_isolation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -326,11 +348,13 @@ func _build_body(body: VBoxContainer) -> void:
 
 
 func _build_footer(footer: VBoxContainer) -> void:
-	_start = SquishyButton.new(START_TEXT, SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.HERO, "play")
+	_start = SquishyButton.new(Localization.t(START_TEXT), SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.HERO, "play")
+	Localization.bind(_start, START_TEXT)
 	_start.name = "Start"
 	GestureGuard.on_pressed(_start, _on_start_pressed)
 	footer.add_child(_start)
-	_close_cta = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	_close_cta = SquishyButton.new(Localization.t(CLOSE_TEXT), SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	Localization.bind(_close_cta, CLOSE_TEXT)
 	_close_cta.name = "Close"
 	GestureGuard.on_pressed(_close_cta, close_sheet)
 	footer.add_child(_close_cta)
@@ -368,8 +392,8 @@ func show_view(view: Dictionary) -> void:
 func _apply_state() -> void:
 	var picture: TextureRect = _well.get_meta(&"art")
 	picture.texture = DUMPLING_VISUAL.TEXTURES[_target_tier - 1]
-	_goal.text = GOAL_FORMAT % TierConfig.tier_name(_target_tier) if not _view.is_empty() else ""
-	_moves.text = MOVES_FORMAT % int(_view.get("drop_budget", 0))
+	_goal.text = Localization.t(GOAL_FORMAT, [TierConfig.tier_name(_target_tier)]) if not _view.is_empty() else ""
+	_moves.text = Localization.t(MOVES_FORMAT, [int(_view.get("drop_budget", 0))])
 	_moves_chip.visible = not _view.is_empty()
 	_reward_chip.visible = not _completed
 	_claimed_chip.visible = _completed

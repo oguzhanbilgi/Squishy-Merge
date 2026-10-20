@@ -50,6 +50,6 @@ func as_skin_chest_reward() -> ChestReward:
 
 
 func describe() -> String:
-	return "DailyChestReward(%s %s dough=%d skin=%s rarity=%d rolled=%s exhausted=%s)" % [
+	return "DailyChestReward(%s %s dough=%d skin=%s rarity=%d rolled=%s exhausted=%s)" % [  # i18n-ok teşhis
 		source, day_key, dough(), String(skin.id) if skin != null else "-", rarity,
 		str(skin_rolled), str(skin_exhausted)]

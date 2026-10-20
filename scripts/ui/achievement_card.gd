@@ -22,8 +22,9 @@ const BADGE_SIZE: float = 84.0
 const BADGE_SIZE_COMPACT: float = 64.0
 const MIN_HEIGHT: float = 132.0
 const MIN_HEIGHT_COMPACT: float = 76.0
-const OPEN_TEXT: String = "AÇILDI"
-const TITLE_FORMAT: String = "Unvan: %s"
+## Çeviri anahtarları (meta.csv): çip bağlı; unvan satırı `setup`ta (dil değişince pencere yeniden kurar).
+const OPEN_TEXT: String = "ACH_UNLOCKED"
+const TITLE_FORMAT: String = "ACH_TITLE_REWARD"
 const PROGRESS_FORMAT: String = "%d / %d"
 
 var _compact: bool = false
@@ -105,7 +106,8 @@ func _init(compact: bool = false) -> void:
 	var check := UiKit.icon("check", 16, UiTokens.TEXT_ON_ACCENT)
 	check.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	chip_row.add_child(check)
-	var chip_label := UiKit.label(OPEN_TEXT, &"LabelBadge")
+	var chip_label := UiKit.label("", &"LabelBadge")
+	Localization.bind(chip_label, OPEN_TEXT)
 	chip_label.add_theme_font_size_override("font_size", 14)
 	chip_row.add_child(chip_label)
 	head.add_child(_chip)
@@ -167,7 +169,7 @@ func setup(row: Dictionary) -> void:
 	_progress.add_theme_color_override("font_color", UiTokens.GOLD_DEEP if open else UiTokens.TEXT_PRIMARY)
 	var title_name: String = String(row.get("title_name", ""))
 	_title_row.visible = not title_name.is_empty()
-	_title_label.text = TITLE_FORMAT % title_name
+	_title_label.text = Localization.t(TITLE_FORMAT, [title_name])
 	_title_label.add_theme_color_override("font_color", UiTokens.GOLD_DEEP if open else UiTokens.TEXT_TERTIARY)
 	(_title_row.get_child(0) as CanvasItem).self_modulate = Color.WHITE if open else Color(1, 1, 1, 0.45)
 

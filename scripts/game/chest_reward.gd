@@ -21,17 +21,18 @@ func is_skin_reward() -> bool:
 ## Oyuncuya görünen başlık (M8.6-09: Türkçe, büyük harf — Koleksiyon /
 ## Mağaza rarity diliyle aynı `SkinData.rarity_display_upper`). İç ad
 ## `rarity_name` (Common…) değişmedi; id/enum/variation kimliği o.
+## Yerelleştirme (meta.csv): CHEST_CONSOLATION / CHEST_DOUGH / CHEST_ALL_OWNED; metin çağrı anındaki dilde.
 func title() -> String:
 	if is_consolation:
-		return "TESELLİ"
+		return Localization.t("CHEST_CONSOLATION")
 	return SkinData.rarity_display_upper(rarity)
 
 
 ## Ana satır: skin adı ya da "+N Hamur".
 func description() -> String:
 	if is_skin_reward():
-		return skin.display_name
-	return "+%d Hamur" % dough
+		return skin.title()
+	return Localization.t("CHEST_DOUGH", [dough])
 
 
 ## Kısa not (yalnız geri düşüşte): o kalitedeki bütün koleksiyon parçaları
@@ -39,7 +40,7 @@ func description() -> String:
 ## terim ("duplicate" / "fallback") ve eski "skin" dili oyuncuya gösterilmez.
 func note() -> String:
 	if is_duplicate and not is_skin_reward():
-		return "%s Squishy'lerin tamamı sende" % SkinData.rarity_display_name(rarity)
+		return Localization.t("CHEST_ALL_OWNED", [SkinData.rarity_display_name(rarity)])
 	return ""
 
 

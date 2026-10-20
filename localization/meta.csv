@@ -1,0 +1,174 @@
+keys,en,tr
+COLL_TITLE,COLLECTION,KOLEKSİYON
+COLL_RARITY_COMMON,Common,Yaygın
+COLL_RARITY_RARE,Rare,Nadir
+COLL_RARITY_EPIC,Epic,Epik
+COLL_RARITY_LEGENDARY,Legendary,Efsanevi
+COLL_DEFAULT_NAME,Default,Varsayılan
+COLL_DEFAULT_RARITY,Original,Orijinal
+COLL_PIECE_COMMON_01,Plain,Sade
+COLL_PIECE_COMMON_02,Sesame,Susamlı
+COLL_PIECE_COMMON_03,Bran,Kepekli
+COLL_PIECE_COMMON_04,Carrot,Havuçlu
+COLL_PIECE_COMMON_05,Scallion,Yeşil Soğan
+COLL_PIECE_COMMON_06,Corn,Mısır
+COLL_PIECE_COMMON_07,Cheese,Peynirli
+COLL_PIECE_COMMON_08,Garlic,Sarımsaklı
+COLL_PIECE_RARE_01,Black Pepper,Karabiber
+COLL_PIECE_RARE_02,Red Pepper,Kırmızı Biber
+COLL_PIECE_RARE_03,Mushroom,Mantar
+COLL_PIECE_RARE_04,Spinach,Ispanak
+COLL_PIECE_RARE_05,Sea Salt,Deniz Tuzu
+COLL_PIECE_RARE_06,Ginger,Zencefil
+COLL_PIECE_EPIC_01,Hot Sauce,Acı Sos
+COLL_PIECE_EPIC_02,Seaweed,Yosun
+COLL_PIECE_EPIC_03,Cocoa,Kakao
+COLL_PIECE_EPIC_04,Saffron,Safran
+COLL_PIECE_LEGENDARY_01,Golden Dough,Altın Hamur
+COLL_PIECE_LEGENDARY_02,Rainbow,Gökkuşağı
+COLL_SHOWCASE_CHIP,SHOWCASE %d/%d,VİTRİN %d/%d
+COLL_ADD_SHOWCASE,ADD TO SHOWCASE,VİTRİNE EKLE
+COLL_REMOVE_SHOWCASE,REMOVE FROM SHOWCASE,VİTRİNDEN ÇIKAR
+COLL_SET_AVATAR,SET AS AVATAR,AVATAR YAP
+COLL_GO_SHOP,GO TO SHOP,MAĞAZAYA GİT
+COLL_OWNED,OWNED,SAHİPSİN
+COLL_SHOWCASED,SHOWCASED,VİTRİNDE
+COLL_LOCKED,LOCKED,KİLİTLİ
+COLL_NOTE_OWNED,Show it off on your profile · up to %d Squishies.,Profil vitrininde sergile · en fazla %d Squishy.
+COLL_NOTE_OWNED_FULL,Showcase full (%d/%d) · swap one out.,Vitrinin dolu (%d/%d) · birinin yerine koy.
+COLL_NOTE_AVATAR,Your profile avatar · first showcase slot.,Profil avatarın · vitrinin ilk yuvası.
+COLL_NOTE_SLOT,On your profile showcase · slot %d.,Profil vitrininde · %d. yuva.
+COLL_NOTE_LOCKED,Found in chests · %d Dough in the Shop.,Sandıktan çıkar · Mağaza'da %d Hamur.
+COLL_REPLACE_KICKER,SHOWCASE FULL · %d/%d,VİTRİN DOLU · %d/%d
+COLL_REPLACE_NOTE,Replace which one? Only the slot you pick changes.,Hangisinin yerine? Yalnız seçtiğin yuva değişir.
+COLL_SLOT_AVATAR,AVATAR,AVATAR
+COLL_SLOT,SLOT %d,%d. YUVA
+PROF_TITLE,PROFILE,PROFİL
+PROF_SHOWCASE,SHOWCASE,VİTRİN
+PROF_STATS,STATS,İSTATİSTİKLER
+PROF_POWERS,POWER-UPS,GÜÇLER
+PROF_GO_COLLECTION,GO TO COLLECTION,KOLEKSİYONA GİT
+PROF_SINCE_UPDATE,since the update,güncellemeden beri
+PROF_ENDLESS_LOCKED,Endless mode locked,Sonsuz mod kilitli
+PROF_ENDLESS_OPEN,Endless mode unlocked,Sonsuz mod açık
+PROF_TIER,Tier %d,Tier %d
+PROF_TIER_MIN,Tier %d · at least,Tier %d · en az
+PROF_STAT_ENDLESS,ENDLESS BEST,SONSUZ REKOR
+PROF_STAT_MERGES,MERGES,BİRLEŞME
+PROF_STAT_STARS,STARS,YILDIZ
+PROF_STAT_LEVELS,LEVELS CLEARED,TAMAMLANAN BÖLÜM
+PROF_STAT_ROUNDS,ROUNDS PLAYED,OYNANAN TUR
+PROF_STAT_TIER,HIGHEST TIER,EN YÜKSEK TIER
+PROF_SLOT_EMPTY,EMPTY SLOT,BOŞ YUVA
+PROF_PLAYER_NAME,Player,Oyuncu
+PROF_NEXT_LEVEL,NEXT: LV. %d,SONRAKİ: LV. %d
+ACH_TITLE,ACHIEVEMENTS,BAŞARIMLAR
+ACH_UNIT,UNLOCKED,BAŞARIM
+ACH_ALL,ALL ACHIEVEMENTS,TÜM BAŞARIMLAR
+ACH_NEXT_GOALS,YOUR NEXT GOALS,SIRADAKİ HEDEFLERİN
+ACH_ALL_DONE_PROFILE,All achievements done — amazing!,Tüm başarımlar tamam — harikasın!
+ACH_ALL_DONE,All done!,Hepsi tamam!
+ACH_GROUP_MERGES,MERGES,BİRLEŞME
+ACH_GROUP_STARS,STARS,YILDIZ
+ACH_GROUP_LEVELS,LEVELS,BÖLÜM
+ACH_GROUP_COLLECTION,COLLECTION,KOLEKSİYON
+ACH_UNLOCKED,UNLOCKED,AÇILDI
+ACH_TITLE_REWARD,Title: %s,Unvan: %s
+ACH_FIRST_MERGE_NAME,First Squish,İlk Squish
+ACH_FIRST_MERGE_DESC,Make your first merge.,İlk birleşmeni yap.
+ACH_MERGE_100_NAME,Warming Up,Hamur Isınıyor
+ACH_MERGE_100_DESC,Make 100 merges in total.,Toplam 100 birleşme yap.
+ACH_MERGE_500_NAME,Merge Master,Birleşme Ustası
+ACH_MERGE_500_DESC,Make 500 merges in total.,Toplam 500 birleşme yap.
+ACH_MERGE_1000_NAME,A Thousand Squishes,Bin Bir Squish
+ACH_MERGE_1000_DESC,Make 1000 merges in total.,Toplam 1000 birleşme yap.
+ACH_STARS_5_NAME,First Sparkles,İlk Parıltılar
+ACH_STARS_5_DESC,Earn 5 stars in total.,Toplam 5 yıldız kazan.
+ACH_STARS_15_NAME,Star Hunter,Yıldız Avcısı
+ACH_STARS_15_DESC,Earn 15 stars in total.,Toplam 15 yıldız kazan.
+ACH_STARS_30_NAME,Full Sky,Gökyüzü Tamam
+ACH_STARS_30_DESC,Earn all 30 stars.,30 yıldızın tamamını kazan.
+ACH_LEVELS_3_NAME,The Journey Begins,Yolculuk Başlıyor
+ACH_LEVELS_3_DESC,Complete 3 levels.,3 bölümü tamamla.
+ACH_LEVELS_10_NAME,Map Master,Harita Ustası
+ACH_LEVELS_10_DESC,Complete all 10 levels.,10 bölümün tamamını tamamla.
+ACH_COLLECTION_5_NAME,First Shelf,İlk Raf
+ACH_COLLECTION_5_DESC,Discover 5 Squishies.,5 Squishy keşfet.
+ACH_COLLECTION_10_NAME,Collector,Koleksiyoncu
+ACH_COLLECTION_10_DESC,Discover 10 Squishies.,10 Squishy keşfet.
+ACH_COLLECTION_20_NAME,Squishy Archivist,Squishy Arşivcisi
+ACH_COLLECTION_20_DESC,Discover all 20 Squishies.,20 Squishy'nin tamamını keşfet.
+TITLE_HEADER,TITLES,UNVANLAR
+TITLE_NOTE,Your title shows under your name on your profile. Unlock new titles with achievements.,Unvanın profilinde adının altında görünür. Yeni unvanlar başarımlarla açılır.
+TITLE_SELECTED,SELECTED TITLE,SEÇİLİ UNVAN
+TITLE_ALWAYS_OPEN,Always unlocked,Her zaman açık
+TITLE_UNLOCKED_BY,Unlocked · %s,Açıldı · %s
+TITLE_LOCKED_BY,Locked · %s,Kilitli · %s
+TITLE_BIRLESTIRICI,Merger,Birleştirici
+TITLE_HAMUR_USTASI,Dough Master,Hamur Ustası
+TITLE_BIRLESME_USTASI,Merge Master,Birleşme Ustası
+TITLE_EFSANE_BIRLESTIRICI,Legendary Merger,Efsane Birleştirici
+TITLE_YILDIZ_AVCISI,Star Hunter,Yıldız Avcısı
+TITLE_YILDIZ_USTASI,Star Master,Yıldız Ustası
+TITLE_HARITA_USTASI,Map Master,Harita Ustası
+TITLE_KOLEKSIYONCU,Collector,Koleksiyoncu
+TITLE_SQUISHY_ARSIVCISI,Squishy Archivist,Squishy Arşivcisi
+MIS_TITLE,MISSIONS,GÖREVLER
+MIS_UNIT,MISSIONS,GÖREV
+MIS_NOTE,"Complete them, claim your reward!","Tamamla, ödülünü al!"
+MIS_ALL_DONE,All done!,Hepsi tamam!
+MIS_DAILY,DAILY,GÜNLÜK
+MIS_WEEKLY,WEEKLY,HAFTALIK
+MIS_DAILY_RESET,Resets tomorrow,Yarın yenilenir
+MIS_WEEKLY_RESET,Resets Monday,Pazartesi yenilenir
+MIS_SAVE_PENDING,SAVE PENDING,KAYIT BEKLİYOR
+MIS_SAVE_FAILED,COULDN'T SAVE,KAYDEDİLEMEDİ
+MIS_CLAIM,CLAIM,ÖDÜLÜ AL
+MIS_TITLE_MERGES,Make %d merges,%d birleşme yap
+MIS_TITLE_MERGES_ONE,Make %d merge,%d birleşme yap
+MIS_TITLE_ROUNDS,Finish %d rounds,%d tur tamamla
+MIS_TITLE_ROUNDS_ONE,Finish %d round,%d tur tamamla
+MIS_TITLE_CLEARS,Clear %d levels,%d bölüm tamamla
+MIS_TITLE_CLEARS_ONE,Clear %d level,%d bölüm tamamla
+DAILY_TITLE,DAILY REWARDS,GÜNLÜK ÖDÜLLER
+DAILY_LOGIN_DAY,DAY %d,%d. GÜN
+DAILY_DOUGH_AMOUNT,+%d DOUGH,+%d HAMUR
+DAILY_TODAY,TODAY,BUGÜN
+DAILY_STREAK_BROKEN,"Your streak broke, so the counter reset.","Serin kırılmıştı, sayaç sıfırlandı."
+DAILY_SKIN_FOUND,discovered!,keşfedildi!
+DAILY_FREE_CHEST,FREE CHEST,ÜCRETSİZ SANDIK
+DAILY_FREE_SUB,1 a day · no ads,Günde 1 · reklam yok
+DAILY_OPEN,OPEN,AÇ
+DAILY_AD_DOUGH_SUB,Watch an ad · 1 a day,Reklam izle · Günde 1
+DAILY_AD_CHEST,AD CHEST,REKLAMLI SANDIK
+DAILY_AD_CHEST_SUB,Watch an ad · 2 a day,Reklam izle · Günde 2
+DAILY_WATCH_AD,WATCH AD,REKLAM İZLE
+DAILY_CONTINUE,CONTINUE,DEVAM
+DAILY_READY,READY,HAZIR
+DAILY_PREPARING,AD LOADING,REKLAM HAZIRLANIYOR
+DAILY_DONE_TODAY,DONE FOR TODAY,BUGÜNLÜK BİTTİ
+DAILY_LEFT,%d left,%d hak kaldı
+DAILY_REQUESTING,Requesting ad…,Reklam isteniyor…
+DAILY_NO_PROVIDER,Rewarded ads aren't connected yet.,Ödüllü reklam henüz bağlı değil.
+DAILY_CLOCK_BEHIND,Your device clock looks set back; rewards refresh once the date catches up.,Cihaz saati geri alınmış görünüyor; ödüller tarih yetişince yenilenir.
+DAILY_BONUS_NOTE,You own every %s Squishy — bonus Dough instead,%s Squishy'lerin tamamı sende — yerine bonus Hamur
+CHEST_CONSOLATION,CONSOLATION,TESELLİ
+CHEST_DOUGH,+%d Dough,+%d Hamur
+CHEST_ALL_OWNED,You own every %s Squishy,%s Squishy'lerin tamamı sende
+CHEST_BONUS_TITLE,BONUS CHEST,BONUS SANDIK
+CHEST_BONUS_RULE,Earn a bonus chest every %d merges — on any level.,Her %d birleşmede bir bonus sandık kazanırsın — hangi bölümde olduğun fark etmez.
+CHEST_BONUS_PLAY,PLAY,OYNA
+CHEST_BONUS_LEFT,%d merges to the chest,Sandığa %d birleşme kaldı
+CHEST_BONUS_READY,Chest ready — play to grab it!,Sandık hazır — oyna ve al!
+CHAL_TITLE,CHALLENGE,MEYDAN OKUMA
+CHAL_GOAL_LINE,Make %s · %d moves,%s yap · %d hamlede
+CHAL_HUB_TITLE,TODAY'S CHALLENGE,BUGÜNÜN MEYDAN OKUMASI
+CHAL_GOAL,Make a %s,%s Yap
+CHAL_MOVES,%d MOVES,%d HAMLE
+CHAL_CLAIMED,+%d CLAIMED,+%d ALINDI
+CHAL_HINT,Unlimited tries · same pieces all day,Sınırsız deneme · parça sırası gün boyu aynı
+CHAL_ISOLATION,"Doesn't count toward missions, XP or chests.","Görev, XP ve sandık ilerlemesine sayılmaz."
+CHAL_START,START,BAŞLA
+CHAL_DONE,COMPLETED,TAMAMLANDI
+CHAL_TOMORROW,Resets tomorrow,Yarın yenilenir
+BADGE_NEW,NEW,YENİ

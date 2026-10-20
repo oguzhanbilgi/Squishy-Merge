@@ -348,7 +348,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_c("vitrin başı (rare_02, avatar): VİTRİNDE · avatar notu · tek eylem VİTRİNDEN ÇIKAR (lavanta ikincil)",
 		screen.detail_id() == &"rare_02" and screen.detail_state_text() == "VİTRİNDE"
-		and screen.detail_note_text() == screen.NOTE_AVATAR and screen.detail_primary_text() == "VİTRİNDEN ÇIKAR"
+		and screen.detail_note_text() == Localization.t(screen.NOTE_AVATAR) and screen.detail_primary_text() == "VİTRİNDEN ÇIKAR"
 		and screen.detail_primary().kind() == SquishyButton.Kind.SECONDARY and screen.detail_secondary_text() == "")
 	_c("detay açıkken başka karta geçiş de kayda yazmadı", FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before
 		and _showcase_signals == signals_before)
@@ -384,7 +384,7 @@ func _ready() -> void:
 	_c("AVATAR YAP → epic_01 ilk yuvada [epic_01, rare_02], diğerinin sırası korunur, BİR sinyal",
 		_showcase_is([&"epic_01", &"rare_02"]) and _showcase_signals == signals_before + 1
 		and _read_save_file().get("profile_showcase", []) == ["epic_01", "rare_02"])
-	_c("avatar olunca detay: avatar notu, tek eylem VİTRİNDEN ÇIKAR", screen.detail_note_text() == screen.NOTE_AVATAR
+	_c("avatar olunca detay: avatar notu, tek eylem VİTRİNDEN ÇIKAR", screen.detail_note_text() == Localization.t(screen.NOTE_AVATAR)
 		and screen.detail_primary_text() == "VİTRİNDEN ÇIKAR" and screen.detail_secondary_text() == "")
 	await _wait_action_lock()
 	signals_before = _showcase_signals
@@ -424,7 +424,7 @@ func _ready() -> void:
 		screen.is_replacing() and _showcase_is([&"rare_02", &"epic_01", &"common_01"])
 		and _showcase_signals == signals_before and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before)
 	_c("değiştirme adımı: 'VİTRİN DOLU · 3/3' + soru notu, 3 yuva kutusu yuva sırasıyla (AVATAR / 2. YUVA / 3. YUVA)",
-		screen.detail_kicker_text() == "VİTRİN DOLU · 3/3" and screen.detail_note_text() == screen.REPLACE_NOTE
+		screen.detail_kicker_text() == "VİTRİN DOLU · 3/3" and screen.detail_note_text() == Localization.t(screen.REPLACE_NOTE)
 		and tiles.size() == 3 and tiles[0].visible and tiles[1].visible and tiles[2].visible
 		and (tiles[0].get_meta(&"name_label") as Label).text == "Kırmızı Biber"
 		and (tiles[1].get_meta(&"name_label") as Label).text == "Acı Sos"

@@ -40,7 +40,8 @@ const RING_OPEN: Color = Color("dccbe8")
 const BODY_CLAIMABLE: Color = Color("fff1cf")
 ## Alınmış kartın gövdesi: krem → hafif nane (başarı, sakin).
 const BODY_CLAIMED: Color = Color("e3f5e6")
-const CLAIM_TEXT: String = "ÖDÜLÜ AL"
+## Çeviri anahtarı (CLAIM / ÖDÜLÜ AL, meta.csv); CTA başlığı bağlı.
+const CLAIM_TEXT: String = "MIS_CLAIM"
 const PROGRESS_FORMAT: String = "%d / %d"
 const REWARD_FORMAT: String = "+%d"
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
@@ -68,7 +69,8 @@ class ClaimButton extends SquishyButton:
 		_content.alignment = BoxContainer.ALIGNMENT_CENTER
 		_content.add_theme_constant_override("separation", -6)
 		row().add_child(_content)
-		_caption = UiType.v3_label(CLAIM_TEXT, UiType.V3_BUTTON, false, HORIZONTAL_ALIGNMENT_CENTER, 19)
+		_caption = UiType.v3_label(Localization.t(CLAIM_TEXT), UiType.V3_BUTTON, false, HORIZONTAL_ALIGNMENT_CENTER, 19)
+		Localization.bind(_caption, CLAIM_TEXT)
 		_caption.name = "Caption"
 		_caption.add_theme_color_override("font_color", UiTokens.TEXT_ON_ACCENT)
 		_content.add_child(_caption)
@@ -347,7 +349,7 @@ func is_done_shown() -> bool:
 func cta_text() -> String:
 	if not _claim.visible:
 		return ""
-	return SquishyButton.CLAIMED_TEXT if _claim.state() == SquishyButton.State.CLAIMED else _claim.caption_text()
+	return SquishyButton.claimed_text() if _claim.state() == SquishyButton.State.CLAIMED else _claim.caption_text()
 
 
 func claim_button() -> ClaimButton:

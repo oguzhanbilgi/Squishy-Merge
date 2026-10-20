@@ -17,10 +17,11 @@ const HEIGHT: float = 92.0
 const BODY_MARGIN: Vector4 = Vector4(14, 10, 16, 24)
 const BADGE_SIZE: float = 60.0
 const MARK_SIZE: float = 40.0
-const SELECTED_TEXT: String = "SEÇİLİ UNVAN"
-const DEFAULT_TEXT: String = "Her zaman açık"
-const OPEN_FORMAT: String = "Açıldı · %s"
-const LOCKED_FORMAT: String = "Kilitli · %s"
+## Çeviri anahtarları (meta.csv); durum satırı `setup`ta yazılır (seçici dil değişince yeniden kurar).
+const SELECTED_TEXT: String = "TITLE_SELECTED"
+const DEFAULT_TEXT: String = "TITLE_ALWAYS_OPEN"
+const OPEN_FORMAT: String = "TITLE_UNLOCKED_BY"
+const LOCKED_FORMAT: String = "TITLE_LOCKED_BY"
 
 var _title_id: StringName = &""
 var _row: Dictionary = {}
@@ -110,13 +111,13 @@ func setup(row: Dictionary) -> void:
 	_name.text = String(row.get("name", ""))
 	disabled = not unlocked
 	if selected:
-		_status.text = SELECTED_TEXT
+		_status.text = Localization.t(SELECTED_TEXT)
 	elif source == &"":
-		_status.text = DEFAULT_TEXT
+		_status.text = Localization.t(DEFAULT_TEXT)
 	elif unlocked:
-		_status.text = OPEN_FORMAT % String(row.get("source_name", ""))
+		_status.text = Localization.t(OPEN_FORMAT, [String(row.get("source_name", ""))])
 	else:
-		_status.text = LOCKED_FORMAT % String(row.get("source_description", ""))
+		_status.text = Localization.t(LOCKED_FORMAT, [String(row.get("source_description", ""))])
 	_status.add_theme_color_override("font_color", UiTokens.GOLD_DEEP if selected
 		else (UiTokens.TEXT_SECONDARY if unlocked else UiTokens.TEXT_TERTIARY))
 	_name.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY if unlocked else UiTokens.DISABLED_DEEP)

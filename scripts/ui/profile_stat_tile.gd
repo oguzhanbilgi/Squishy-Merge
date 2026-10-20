@@ -99,6 +99,11 @@ func caption_text() -> String:
 	return _caption.text
 
 
+## Etiket düğümü (yerelleştirme: çağıran çeviri anahtarına bağlar — `Localization.bind`).
+func caption_label() -> Label:
+	return _caption
+
+
 func note_text() -> String:
 	return _note.text if _note.visible else ""
 

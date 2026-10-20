@@ -73,10 +73,10 @@ func _init(with_stars: bool = true, animate: bool = true) -> void:
 	_shadow = _glow_patch(Color(0.22, 0.09, 0.36, 0.42))
 	_shadow.name = "PedestalShadow"
 	add_child(_shadow)
-	_rim = _circle(UiTokens.LAVENDER_LIGHT, "PedestalRim")
-	_lip = _circle(UiTokens.LAVENDER_DEEP, "PedestalLip")
-	_pedestal = _circle(UiTokens.TRAY_CREAM, "Pedestal")
-	_gloss = _circle(Color(1, 1, 1, 0.55), "PedestalGloss")
+	_rim = _circle(UiTokens.LAVENDER_LIGHT, "PedestalRim")  # i18n-ok düğüm adı
+	_lip = _circle(UiTokens.LAVENDER_DEEP, "PedestalLip")  # i18n-ok düğüm adı
+	_pedestal = _circle(UiTokens.TRAY_CREAM, "Pedestal")  # i18n-ok düğüm adı
+	_gloss = _circle(Color(1, 1, 1, 0.55), "PedestalGloss")  # i18n-ok düğüm adı
 	if with_stars:
 		for spec in STARS:
 			var star := UiKit.art(STAR_ART, 16.0)

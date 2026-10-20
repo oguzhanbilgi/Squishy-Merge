@@ -175,7 +175,7 @@ func _ready() -> void:
 	_c("claim DailyReward üzerinden: +%d Hamur, seri 3; pencere '3. GÜN', '+15 HAMUR', ALINDI" % DailyReward.DAILY_DOUGH,
 		SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH and SaveManager.daily_streak() == 3
 		and unified.login_day_text() == "3. GÜN" and unified.login_reward_text() == "+%d HAMUR" % DailyReward.DAILY_DOUGH
-		and unified.login_chip_text() == unified.LOGIN_CLAIMED)
+		and unified.login_chip_text() == Localization.t(unified.LOGIN_CLAIMED))
 	unified.close_popup()
 	await get_tree().process_frame
 	_c("kapanınca Ana Sayfa yenilendi: giriş bekliyor değil, seri alevi '3', Hamur pill'i güncel",
@@ -184,7 +184,7 @@ func _ready() -> void:
 	daily.pressed.emit()
 	await get_tree().process_frame
 	_c("alınmışken Günlük → aynı pencere ALINDI durumu, ödül tekrar VERİLMEDİ", unified.visible
-		and unified.login_chip_text() == unified.LOGIN_CLAIMED and unified.strip().is_today_marked()
+		and unified.login_chip_text() == Localization.t(unified.LOGIN_CLAIMED) and unified.strip().is_today_marked()
 		and SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH)
 	unified.close_popup()
 	await get_tree().process_frame

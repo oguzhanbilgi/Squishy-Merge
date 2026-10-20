@@ -12,16 +12,18 @@ extends Control
 signal opened
 signal closed
 
-const TITLE: String = "BAŞARIMLAR"
+## Yerelleştirme: oyuncu metinleri ÇEVİRİ ANAHTARI (meta.csv); statik etiketler bağlı, kartlar dil değişince
+## (`locale_changed`) yeniden kurulur — pencere açıkken de.
+const TITLE: String = "ACH_TITLE"
 const WIDTH: float = 600.0
-const COUNT_UNIT: String = "BAŞARIM"
-const COMPLETE_TEXT: String = "Hepsi tamam!"
+const COUNT_UNIT: String = "ACH_UNIT"
+const COMPLETE_TEXT: String = "ACH_ALL_DONE"
 const STAR_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 const GROUP_TITLES: Dictionary = {
-	AchievementCatalog.METRIC_MERGES: "BİRLEŞTİRME",
-	AchievementCatalog.METRIC_STARS: "YILDIZ",
-	AchievementCatalog.METRIC_LEVELS: "BÖLÜM",
-	AchievementCatalog.METRIC_COLLECTION: "KOLEKSİYON",
+	AchievementCatalog.METRIC_MERGES: "ACH_GROUP_MERGES",
+	AchievementCatalog.METRIC_STARS: "ACH_GROUP_STARS",
+	AchievementCatalog.METRIC_LEVELS: "ACH_GROUP_LEVELS",
+	AchievementCatalog.METRIC_COLLECTION: "ACH_GROUP_COLLECTION",
 }
 
 var _dim: ColorRect
@@ -51,7 +53,8 @@ func _init() -> void:
 	_anchor.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_anchor)
-	_frame = UiKit.modal_shell(TITLE, WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), WIDTH, &"ribbon", false, true)
+	MetaText.bind_modal_title(_frame, TITLE)
 	_frame.name = "AchievementsShell"
 	_anchor.add_child(_frame)
 	_build_hero(_frame.get_meta(&"hero"))
@@ -76,6 +79,10 @@ func _init() -> void:
 	resized.connect(func() -> void:
 		if visible:
 			UiKit.seat_modal_below_safe_top(_anchor, _frame, _safe_top_override))
+	# Dil değişti: açık pencerenin kartları (ad / açıklama / unvan satırı) uygulanan dilde yeniden yazılır.
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		if visible:
+			refresh())
 
 
 func _build_hero(hero: VBoxContainer) -> void:
@@ -93,7 +100,8 @@ func _build_hero(hero: VBoxContainer) -> void:
 	_count.name = "Count"
 	_count.add_theme_font_size_override("font_size", 34)
 	row.add_child(_count)
-	var unit := UiKit.label(COUNT_UNIT, &"LabelBadge")
+	var unit := UiKit.label("", &"LabelBadge")
+	Localization.bind(unit, COUNT_UNIT)
 	unit.add_theme_font_size_override("font_size", 16)
 	unit.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -105,7 +113,8 @@ func _build_hero(hero: VBoxContainer) -> void:
 	_bar = UiKit.progress_bar(0.0, &"ProgressBarMint", 16.0)
 	_bar.name = "CountRail"
 	hero.add_child(_bar)
-	_complete = UiKit.label(COMPLETE_TEXT, &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	_complete = UiKit.label("", &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_complete, COMPLETE_TEXT)
 	_complete.name = "Complete"
 	_complete.add_theme_font_size_override("font_size", 16)
 	_complete.add_theme_color_override("font_color", UiTokens.GOLD_DEEP)
@@ -113,13 +122,14 @@ func _build_hero(hero: VBoxContainer) -> void:
 	hero.add_child(_complete)
 
 
-## Kategori başlığı: küçük erik yazı + ince lavanta çizgi (krem pencere içinde sakin).
-func _group_header(title: String) -> Control:
+## Kategori başlığı: küçük erik yazı + ince lavanta çizgi (krem pencere içinde sakin). `key`: çeviri anahtarı.
+func _group_header(key: String) -> Control:
 	var row := HBoxContainer.new()
-	row.name = "Group_%s" % title
+	row.name = "Group_%s" % key.trim_prefix("ACH_GROUP_").to_lower()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 10)
-	var label := UiKit.label(title, &"LabelBadge")
+	var label := UiKit.label("", &"LabelBadge")
+	Localization.bind(label, key)
 	label.add_theme_font_size_override("font_size", 16)
 	label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	row.add_child(label)

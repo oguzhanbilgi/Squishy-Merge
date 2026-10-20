@@ -142,10 +142,10 @@ func _catalog() -> void:
 	var expected: Array = [
 		[&"daily_merges", DAILY, Missions.METRIC_MERGES, 15, 10, "15 birleşme yap"],
 		[&"daily_rounds", DAILY, Missions.METRIC_ROUNDS, 2, 10, "2 tur tamamla"],
-		[&"daily_clear", DAILY, Missions.METRIC_CLEARS, 1, 10, "1 level tamamla"],
+		[&"daily_clear", DAILY, Missions.METRIC_CLEARS, 1, 10, "1 bölüm tamamla"],
 		[&"weekly_merges", WEEKLY, Missions.METRIC_MERGES, 120, 40, "120 birleşme yap"],
 		[&"weekly_rounds", WEEKLY, Missions.METRIC_ROUNDS, 12, 40, "12 tur tamamla"],
-		[&"weekly_clears", WEEKLY, Missions.METRIC_CLEARS, 5, 40, "5 level tamamla"],
+		[&"weekly_clears", WEEKLY, Missions.METRIC_CLEARS, 5, 40, "5 bölüm tamamla"],
 	]
 	_c("tam altı görev (3 günlük + 3 haftalık)", Missions.CATALOG.size() == 6 and Missions.ids().size() == 6
 		and Missions.ids_for(DAILY).size() == 3 and Missions.ids_for(WEEKLY).size() == 3)

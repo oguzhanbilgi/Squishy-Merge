@@ -46,8 +46,9 @@ const CARD_LIP_TOP: float = 22.0
 const FORBIDDEN_CALLS: Array[String] = ["save_game(", "showcase_add(", "showcase_remove(", "showcase_replace(",
 	"showcase_make_first(", "data[", "spend_dough", "add_dough", "purchase", "grant_", "record_", "select_title("]
 ## TASK/044'te "sahte XP / seviye / başarım yok" kontrolüydü; TASK/045 bu sistemleri
-## GERÇEK olarak getirdi — artık ekranda bulunmaları beklenir.
-const PROGRESSION_COPY: Array[String] = ["BAŞARIMLAR", "TÜM BAŞARIMLAR"]
+## GERÇEK olarak getirdi — artık ekranda bulunmaları beklenir. Yerelleştirme (LOC-2): kaynakta çeviri anahtarları
+## (ACH_TITLE = BAŞARIMLAR, ACH_ALL = TÜM BAŞARIMLAR — meta.csv).
+const PROGRESSION_COPY: Array[String] = ["ACH_TITLE", "ACH_ALL"]
 ## Kamera / galeri / dosya seçici / izin API'si yok (kodda, kelime sınırıyla).
 const FORBIDDEN_API: Array[String] = ["Camera", "camera", "gallery", "Gallery", "FileDialog", "request_permission"]
 

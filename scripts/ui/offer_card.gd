@@ -71,11 +71,11 @@ func _init(title: String = "", price_text: String = "", premium: bool = true) ->
 	_price.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_column.add_child(_price)
 	set_price_text(price_text)
-	_timer = _chip(UiTokens.NAVY_PURPLE, "TimerChip")
+	_timer = _chip(UiTokens.NAVY_PURPLE, "TimerChip")  # i18n-ok düğüm adı
 	_timer_label = _timer.get_child(0) as Label
 	_timer.visible = false
 	add_child(_timer)
-	_value_tag = _chip(UiTokens.ATTENTION, "ValueTag")
+	_value_tag = _chip(UiTokens.ATTENTION, "ValueTag")  # i18n-ok düğüm adı
 	_value_label = _value_tag.get_child(0) as Label
 	_value_tag.visible = false
 	_value_tag.rotation_degrees = 6.0
@@ -104,7 +104,7 @@ func add_reward(art: Texture2D, amount: String) -> Control:
 	picture.position = (Vector2(TILE, TILE) - Vector2(TILE_ART, TILE_ART)) * 0.5 - Vector2(0.0, 2.0)
 	picture.size = Vector2(TILE_ART, TILE_ART)
 	tile.add_child(picture)
-	var chip := _chip(UiTokens.NAVY_PURPLE, "Amount")
+	var chip := _chip(UiTokens.NAVY_PURPLE, "Amount")  # i18n-ok düğüm adı
 	(chip.get_child(0) as Label).text = amount
 	tile.add_child(chip)
 	chip.position = Vector2(0.0, TILE - 16.0)
