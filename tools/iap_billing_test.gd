@@ -1,0 +1,652 @@
+extends Node
+## IAP wave 4 — 8-product billing (IapCatalog + BillingService + SaveManager.grant_iap_checked + no_ads ad gating).
+## Headless, desktop, deterministic FakeBillingBackend only — NO real Play, NO money: this is NOT a BILLING PASS.
+## Save path redirected to `user://qa_iap_billing/`; path / flags / clock / fault injection restored at the end; the owner's
+## save family is compared byte-for-byte.
+##
+##   godot --headless --audio-driver Dummy --path . res://tools/iap_billing_test.tscn
+##
+## The 15 owner scenarios run for a CONSUMABLE (power_super_v1) AND a NON-CONSUMABLE (remove_ads_lifetime_v1):
+##   S1 success · S2 cancel · S3 pending · S4 network loss · S5 app killed after payment · S6 duplicate callback ·
+##   S7 same token again · S8 save failure before grant · S9 ack / consume failure + retry · S10 restart mid-settlement ·
+##   S11 reinstall · S12 restore · S13 refund · S14 other device · S15 re-buying (one-time blocked / consumable repeatable)
+## Plus: flags OFF, price only from Play details, one flow app-wide, all 8 grant amounts, ledger pruning / cap, and the
+## MonetizationManager no_ads gate (banner + automatic interstitial off, rewarded stays).
+
+const DIR: String = "user://qa_iap_billing"
+const PATH: String = DIR + "/save.json"
+const T0: int = 1792000000
+const BASE: Array = [1, 1, 1, 1, 500]
+const C: String = IapCatalog.POWER_SUPER
+const N: String = IapCatalog.REMOVE_ADS
+
+var _checks: int = 0
+var _fails: int = 0
+var _finished: bool = false
+var _saved_data: Dictionary = {}
+var _owner_family: Dictionary = {}
+var _s: BillingService = null
+var _f: FakeBillingBackend = null
+var _updates: Array = []
+var _entitlement_signals: int = 0
+
+
+func _c(name: String, ok: bool) -> void:
+	_checks += 1
+	print(("  [OK]   " if ok else "  [FAIL] ") + name)
+	if not ok:
+		_fails += 1
+
+
+func _ready() -> void:
+	DailyRewards.auto_popup_enabled = false
+	await get_tree().process_frame
+	_saved_data = SaveManager.data.duplicate(true)
+	_owner_family = _owner_snapshot()
+	_c("pre: owner save path, no fault, paid store + starter flags OFF by default", SaveManager.save_path == SaveManager.SAVE_PATH
+		and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled and not IapCatalog.STORE_ENABLED_DEFAULT
+		and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
+	DirAccess.make_dir_recursive_absolute(DIR)
+	_clean()
+	SaveManager.save_path = PATH
+	StarterPack.clock_override_unix = T0 + 60
+	get_tree().create_timer(280.0).timeout.connect(func() -> void:
+		if not _finished:
+			print("  [FAIL] watchdog: not finished in 280 s")
+			_teardown()
+			get_tree().quit(2))
+
+	_flags_and_prices()
+	for product: String in [C, N]:
+		_scenarios(product)
+	_all_grants()
+	_ledger_bounds()
+	await _no_ads_gate()
+
+	_teardown()
+	_c("end: save path / flags / clock / fault restored, test folder removed, owner save family byte-identical",
+		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled
+		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
+		and _owner_snapshot() == _owner_family)
+	_finished = true
+	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _exit_tree() -> void:
+	if not _finished:
+		print("  [FAIL] left the tree before SONUC")
+		_teardown()
+
+
+func _teardown() -> void:
+	_drop()
+	SaveFile.fault = SaveFile.Fault.NONE
+	IapCatalog.store_enabled = IapCatalog.STORE_ENABLED_DEFAULT
+	StarterPack.billing_enabled = StarterPack.BILLING_ENABLED_DEFAULT
+	StarterPack.offer_enabled = StarterPack.OFFER_ENABLED_DEFAULT
+	StarterPack.restore_policy = StarterPack.RESTORE_POLICY_DEFAULT
+	StarterPack.clock_override_unix = -1
+	SaveManager.save_path = SaveManager.SAVE_PATH
+	SaveManager.data = _saved_data
+	_clean()
+	if DirAccess.dir_exists_absolute(DIR):
+		DirAccess.remove_absolute(DIR)
+
+
+# --- Flags / prices / one flow ------------------------------------------------------------------------------------------
+
+func _flags_and_prices() -> void:
+	print("-- flags, Play prices, one flow app-wide")
+	_reset({})
+	var fake := FakeBillingBackend.new()
+	_c("store flag OFF (+ starter flags OFF) → BillingService.create(fake) null, no connection request",
+		BillingService.create(fake) == null and fake.connect_calls == 0 and not BillingService.service_enabled())
+	IapCatalog.store_enabled = true
+	_f = FakeBillingBackend.new()
+	_f.auto_connect = true
+	_f.auto_query = true
+	_start()
+	_c("connected, details NOT yet loaded → no price, not available, can_purchase false for all 8",
+		_s.state() == BillingService.State.READY and not _s.is_store_available() and _s.price_text(C).is_empty()
+		and _none_purchasable())
+	_c("details requested once for all 8 catalog ids", _f.details_calls == 1)
+	_f.emit_details([BillingBackend.product_detail(C, "TEST 4,99"), BillingBackend.product_detail("unknown_sku", "TEST 1")])
+	_c("details for one product → store available, only that product offered (price = Play text verbatim)",
+		_s.is_store_available() and _s.price_text(C) == "TEST 4,99" and _s.can_purchase(C) and not _s.can_purchase(N)
+		and _s.price_text("unknown_sku").is_empty())
+	_f.emit_details(_all_details())
+	_c("all 8 priced; starter offered only inside its 72 h window (active), remove-ads + packs offered",
+		_s.can_purchase(IapCatalog.STARTER_PACK) and _s.can_purchase(N) and _s.can_purchase(IapCatalog.DOUGH_GIANT))
+	_c("one flow app-wide: purchase(C) then purchase(N) / purchase(C) → false, single launch (double tap = one)",
+		_s.purchase(C) and not _s.purchase(N) and not _s.purchase(C) and _f.launch_calls == [C]
+		and _s.status(C) == BillingService.PurchaseStatus.LAUNCHING and _s.flow_product() == C)
+	_f.fail_purchase(BillingBackend.Response.USER_CANCELED)
+	_f.emit_details_failed()
+	_c("details failure → prices cleared, nothing purchasable (no invented price)", not _s.is_store_available()
+		and _none_purchasable())
+	IapCatalog.store_enabled = false
+	StarterPack.billing_enabled = true
+	_f.emit_details(_all_details())
+	_c("store flag OFF but legacy starter billing flag ON: the 7 store products are NOT purchasable",
+		not _s.can_purchase(C) and not _s.can_purchase(N) and not _s.can_purchase(IapCatalog.DOUGH_SMALL))
+	StarterPack.billing_enabled = false
+	IapCatalog.store_enabled = true
+	_drop()
+
+
+# --- 15 scenarios ---------------------------------------------------------------------------------------------------------
+
+func _scenarios(product: String) -> void:
+	var consumable: bool = IapCatalog.is_consumable(product)
+	var tag: String = "%s (%s)" % [product, "consumable" if consumable else "non-consumable"]
+	var st: Dictionary = BillingService.PurchaseStatus
+	print("-- 15 scenarios: " + tag)
+
+	# S1 success
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s1")
+	var granted: bool = _granted_once(product)
+	var ack_first: bool = _f.ack_calls == ["s1"] and _f.consume_calls.is_empty()
+	_f.finish_acks()
+	var consume_after_ack: bool = _f.consume_calls == (["s1"] if consumable else [])
+	_f.finish_consumes()
+	_c("S1 %s success: GRANTED once, durable, acknowledge first; consume only after ack (consumable) / never" % tag
+		+ " (non-consumable); ledger consumed", granted and _s.status(product) == st.GRANTED and ack_first
+		and consume_after_ack and SaveManager.iap_grant_is_durable(StarterPack.hash_token("s1"))
+		and _entry("s1").get("consumed", false) == consumable and _s.owns(product) == (not consumable)
+		and _s.can_purchase(product) == consumable and _ads_removed_expected(product))
+
+	# S2 cancel
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.fail_purchase(BillingBackend.Response.USER_CANCELED)
+	_c("S2 %s cancel: CANCELLED, nothing granted / acknowledged, purchasable again" % tag,
+		_s.status(product) == st.CANCELLED and _state() == BASE and _ledger_size() == 0 and _f.ack_calls.is_empty()
+		and _s.can_purchase(product))
+
+	# S3 pending
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PENDING, "s3")
+	var pending_ok: bool = _s.status(product) == st.PAYMENT_PENDING and _state() == BASE and _f.ack_calls.is_empty() \
+		and not _s.can_purchase(product)
+	_f.settle_pending("s3")
+	_s.on_app_resumed()
+	_c("S3 %s pending: no grant / ack while PENDING, not re-purchasable; later PURCHASED → GRANTED once + ack" % tag,
+		pending_ok and _granted_once(product) and _f.ack_calls == ["s3"])
+
+	# S4 network loss
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.drop_connection()
+	var lost: bool = _s.state() == BillingService.State.DISCONNECTED and _s.status(product) == st.UNAVAILABLE \
+		and not _s.purchase(product) and not _s.is_purchase_in_flight()
+	_f.owned = [BillingBackend.purchase(product, "s4", BillingBackend.PurchaseState.PURCHASED, false)]
+	_s.on_app_resumed()
+	_c("S4 %s network loss mid-flow: UNAVAILABLE, no buy while offline; payment done meanwhile → reconnect query grants once" % tag,
+		lost and _s.state() == BillingService.State.READY and _granted_once(product) and _f.ack_calls == ["s4"])
+
+	# S5 app killed after payment (callback never delivered)
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.owned = [BillingBackend.purchase(product, "s5", BillingBackend.PurchaseState.PURCHASED, false)]
+	_reboot_with_load()
+	_c("S5 %s app killed after payment: next launch query → GRANTED (restored) once + ack" % tag,
+		_granted_once(product) and _last_update(product) == st.GRANTED and _f.ack_calls == ["s5"])
+
+	# S6 duplicate callback
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s6")
+	_f.replay_update("s6")
+	_f.replay_update("s6")
+	_c("S6 %s duplicate callback ×2: one grant, one acknowledge request" % tag, _granted_once(product)
+		and _f.ack_calls == ["s6"] and _count_updates(product, st.GRANTED) == 1)
+
+	# S7 same token again (after full settlement, incl. after a restart)
+	_f.finish_acks()
+	_f.finish_consumes()
+	var bytes: PackedByteArray = _bytes()
+	_f.purchases_updated.emit([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
+	_reboot_with_load()
+	_f.purchases_updated.emit([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
+	_c("S7 %s same token again (session + after restart): DUPLICATE — no grant, no write, no extra ack / consume" % tag,
+		_granted_once(product) and _bytes() == bytes and _f.ack_calls.is_empty() and _f.consume_calls.is_empty())
+
+	# S8 save failure before grant
+	_boot_fresh({})
+	var before: PackedByteArray = _bytes()
+	_s.purchase(product)
+	SaveFile.fault = SaveFile.Fault.TEMP_OPEN
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s8")
+	var failed: bool = _s.status(product) == st.SAVE_FAILED and _state() == BASE and _ledger_size() == 0 \
+		and _bytes() == before and _f.ack_calls.is_empty() and not SaveManager.iap_owns(product)
+	_s.on_app_resumed()
+	_c("S8 %s save failure: SAVE_FAILED rolled back (no ack / consume); retry on resume → GRANTED exactly once" % tag,
+		failed and _granted_once(product) and _f.ack_calls == ["s8"])
+
+	# S9 ack failure, then consume failure
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s9")
+	_f.ack_results = [BillingBackend.Response.ERROR]
+	_f.finish_acks()
+	var no_consume_on_ack_fail: bool = _f.consume_calls.is_empty()
+	_s.on_app_resumed()
+	var ack_retry: bool = _f.ack_calls == ["s9"]
+	_f.finish_acks()
+	var consume_ok: bool = true
+	if consumable:
+		_f.consume_results = [BillingBackend.Response.ERROR]
+		_f.finish_consumes()
+		var still: bool = not bool(_entry("s9").get("consumed", false)) and _on_play("s9")
+		_s.on_app_resumed()
+		var retried: bool = _f.consume_calls == ["s9"]
+		_f.finish_consumes()
+		consume_ok = still and retried and bool(_entry("s9").get("consumed", false)) and not _on_play("s9")
+	_c("S9 %s ack failure → no consume, ack retried on resume; consume failure → retried on resume; granted once" % tag,
+		no_consume_on_ack_fail and ack_retry and consume_ok and _granted_once(product))
+
+	# S10 restart mid-settlement (ack in flight)
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s10")
+	_reboot_with_load()
+	_c("S10 %s restart before ack result: no second grant, acknowledge re-requested once" % tag,
+		_granted_once(product) and _f.ack_calls == ["s10"])
+
+	# S11 reinstall (empty save) — fully settled purchase, and consumable with consume still pending
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s11")
+	_f.finish_acks()
+	_f.finish_consumes()
+	_reinstall()
+	var fresh: Array = _state()
+	var reinstall_ok: bool
+	if consumable:
+		reinstall_ok = fresh == [1, 1, 1, 1, 0] and _ledger_size() == 0
+	else:
+		reinstall_ok = fresh == [1, 1, 1, 1, 0] and SaveManager.iap_owns(N) and SaveManager.iap_ads_removed()
+	var pending_consume_ok: bool = true
+	if consumable:
+		_f.owned = [BillingBackend.purchase(product, "s11b", BillingBackend.PurchaseState.PURCHASED, true)]
+		_reinstall()
+		pending_consume_ok = _state() == [1, 1, 1, 1, 0] and _f.consume_calls == ["s11b"]
+	_c("S11 %s reinstall: %s" % [tag, "consumed pack does not come back; acknowledged-but-unconsumed pack is NOT granted"
+		+ " again, only consumed" if consumable else "remove-ads entitlement re-derived (no items)"],
+		reinstall_ok and pending_consume_ok)
+
+	# S12 restore()
+	_boot_fresh({})
+	_f.owned = [BillingBackend.purchase(product, "s12", BillingBackend.PurchaseState.PURCHASED, not consumable)]
+	_s.restore()
+	var restored: bool = _granted_once(product) if consumable else (SaveManager.iap_ads_removed() and _state() == BASE)
+	_f.drop_connection()
+	var calls: int = _f.connect_calls
+	_s.restore()
+	_c("S12 %s restore(): query → %s; restore while disconnected reconnects" % [tag,
+		"unacknowledged pack granted once" if consumable else "entitlement restored, no items"],
+		restored and _f.connect_calls == calls + 1)
+
+	# S13 refund
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s13")
+	_f.finish_acks()
+	_f.finish_consumes()
+	var signals: int = _entitlement_signals
+	_f.refund("s13")
+	_s.reconcile()
+	var after_one: bool = SaveManager.iap_owns(product) == (not consumable)
+	_s.reconcile()
+	var refund_ok: bool
+	if consumable:
+		refund_ok = after_one and _granted_once(product)
+	else:
+		refund_ok = after_one and not SaveManager.iap_ads_removed() and _entitlement_signals == signals + 1 \
+			and _s.can_purchase(N) and bool(_entry("s13").get("revoked", false))
+	_c("S13 %s refund: %s" % [tag, "consumed items cannot be clawed back (state unchanged)" if consumable
+		else "1 missing query keeps no_ads, 2nd consecutive → revoked (+signal), purchasable again"], refund_ok)
+
+	# S14 other device (existing progress save)
+	_boot_fresh({})
+	var device_ok: bool
+	if consumable:
+		_f.owned = [BillingBackend.purchase(product, "s14a", BillingBackend.PurchaseState.PURCHASED, true),
+			BillingBackend.purchase(product, "s14b", BillingBackend.PurchaseState.PURCHASED, false)]
+		_s.reconcile()
+		device_ok = _granted_once(product) and _f.consume_calls == ["s14a"] and _f.ack_calls == ["s14b"]
+	else:
+		_f.owned = [BillingBackend.purchase(product, "s14", BillingBackend.PurchaseState.PURCHASED, true)]
+		_s.reconcile()
+		device_ok = SaveManager.iap_ads_removed() and _state() == BASE and _f.ack_calls.is_empty()
+	_c("S14 %s other device: %s" % [tag, "pack granted on the other device (acknowledged) NOT granted here, only consumed;"
+		+ " paid-but-never-granted pack granted once" if consumable else "entitlement re-derived from Play, no items"],
+		device_ok)
+
+	# S15 re-buying
+	_boot_fresh({})
+	_s.purchase(product)
+	_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s15")
+	_f.finish_acks()
+	_f.finish_consumes()
+	var launches: int = _f.launch_calls.size()
+	var rebuy_ok: bool
+	if consumable:
+		var second: bool = _s.purchase(product)
+		_f.complete_purchase(product, BillingBackend.PurchaseState.PURCHASED, "s15b")
+		rebuy_ok = second and _state() == _after(product, 2) and _ledger_size() == 2
+	else:
+		rebuy_ok = not _s.can_purchase(product) and not _s.purchase(product) and _f.launch_calls.size() == launches
+		# This save does not know the purchase yet (its start-up query has not answered), Play does.
+		_f.auto_query = false
+		_reinstall()
+		var ok_launch: bool = _s.purchase(product)
+		_f.fail_purchase(BillingBackend.Response.ITEM_ALREADY_OWNED)
+		var already: bool = _last_update(product) == st.ALREADY_OWNED and _f.query_calls >= 1
+		_f.emit_query()
+		_f.auto_query = true
+		rebuy_ok = rebuy_ok and ok_launch and already and SaveManager.iap_ads_removed() and _state() == [1, 1, 1, 1, 0]
+	_c("S15 %s re-buy: %s" % [tag, "consumable repeatable (2nd token granted again)" if consumable
+		else "owned → no buy button / no launch; Play ITEM_ALREADY_OWNED → query restores entitlement"], rebuy_ok)
+	_drop()
+
+
+# --- All 8 grants ---------------------------------------------------------------------------------------------------------
+
+func _all_grants() -> void:
+	print("-- all 8 products grant exactly IapCatalog.grant_of")
+	var wrong: Array[String] = []
+	for id: String in IapCatalog.ids():
+		_boot_fresh({})
+		if not _s.purchase(id):
+			wrong.append(id + ":no-launch")
+			continue
+		_f.complete_purchase(id, BillingBackend.PurchaseState.PURCHASED, "g-" + id)
+		if _state() != _after(id, 1):
+			wrong.append(id)
+	_c("8/8 products: stocks + Dough exactly as the catalog (%s)" % str(wrong), wrong.is_empty())
+	_boot_fresh({})
+	_s.purchase(IapCatalog.STARTER_PACK)
+	_f.complete_purchase(IapCatalog.STARTER_PACK, BillingBackend.PurchaseState.PURCHASED, "st1")
+	_c("starter pack once ever: owned, offer 'purchased', not purchasable again", SaveManager.starter_pack_owned()
+		and not _s.can_purchase(IapCatalog.STARTER_PACK) and not _s.purchase(IapCatalog.STARTER_PACK))
+	_reset({"starter_offer": {"version": 1, "status": "active", "start_unix": T0 - StarterPack.WINDOW_SEC - 10,
+		"seen_max_unix": T0 - StarterPack.WINDOW_SEC - 10}})
+	_reboot()
+	_c("starter pack outside its 72 h window: not purchasable (other 7 still are)",
+		not _s.can_purchase(IapCatalog.STARTER_PACK) and _s.can_purchase(C) and _s.can_purchase(N))
+	_drop()
+
+
+# --- Ledger bounds --------------------------------------------------------------------------------------------------------
+
+func _ledger_bounds() -> void:
+	print("-- ledger: pruning keeps unconsumed tokens, cap fail-closed")
+	_reset({})
+	var g: Dictionary = SaveManager.StarterGrantResult
+	var keep: Array[String] = []
+	for i in 3:
+		var h: String = StarterPack.hash_token("keep-%d" % i)
+		keep.append(h)
+		SaveManager.grant_iap_checked(IapCatalog.DOUGH_SMALL, h, BillingBackend.PurchaseState.PURCHASED, false, T0)
+	SaveManager.grant_iap_checked(N, StarterPack.hash_token("ads"), BillingBackend.PurchaseState.PURCHASED, false, T0)
+	var total: int = StarterPack.LEDGER_KEEP_CONSUMED + 12
+	for i in total:
+		var h: String = StarterPack.hash_token("c-%d" % i)
+		SaveManager.grant_iap_checked(IapCatalog.DOUGH_SMALL, h, BillingBackend.PurchaseState.PURCHASED, false, T0)
+		SaveManager.mark_iap_consumed(h)
+	var ledger: Dictionary = SaveManager.iap_ledger()
+	var kept_all: bool = true
+	for h in keep:
+		kept_all = kept_all and StarterPack.ledger_has_token(ledger, h)
+	_c("after %d consumed packs: ledger ≤ 3 unconsumed + 1 non-consumable + %d newest consumed; unconsumed + remove-ads kept;"
+		% [total, StarterPack.LEDGER_KEEP_CONSUMED] + " oldest consumed dropped, newest kept",
+		(ledger["granted"] as Array).size() == 4 + StarterPack.LEDGER_KEEP_CONSUMED and kept_all
+		and SaveManager.iap_ads_removed() and not StarterPack.ledger_has_token(ledger, StarterPack.hash_token("c-0"))
+		and StarterPack.ledger_has_token(ledger, StarterPack.hash_token("c-%d" % (total - 1))))
+	var full: Array = []
+	for i in StarterPack.LEDGER_CAP:
+		full.append({"product": IapCatalog.DOUGH_SMALL, "token_sha256": StarterPack.hash_token("f-%d" % i), "unix": T0})
+	SaveManager.data["iap"] = {"version": 1, "granted": full}
+	var before: Array = _state()
+	_c("ledger at cap (%d unconsumed): new grant → LEDGER_FULL, nothing granted (fail-closed; Play refunds the unacked)"
+		% StarterPack.LEDGER_CAP, SaveManager.grant_iap_checked(IapCatalog.DOUGH_SMALL, StarterPack.hash_token("over"),
+		BillingBackend.PurchaseState.PURCHASED, false, T0) == g.LEDGER_FULL and _state() == before)
+	SaveManager.data["iap"] = {"version": 1, "granted": [{"product": N, "token_sha256": StarterPack.hash_token("x"),
+		"unix": T0, "consumed": "yes"}]}
+	_c("malformed optional field (consumed not bool) → ledger corrupt → no entitlement, grant refused",
+		not SaveManager.starter_ledger_ok() and not SaveManager.iap_ads_removed()
+		and SaveManager.grant_iap_checked(C, StarterPack.hash_token("y"), BillingBackend.PurchaseState.PURCHASED, false,
+			T0) == g.LEDGER_CORRUPT)
+
+
+# --- no_ads ad gate (MonetizationManager) ---------------------------------------------------------------------------------
+
+func _no_ads_gate() -> void:
+	print("-- no_ads: banner + automatic interstitial off, rewarded stays, consent untouched")
+	MonetizationManager.time_scale = 0.01
+	var fake := FakeAdBackend.new()
+	fake.status = AdBackend.ConsentStatus.NOT_REQUIRED
+	var m: MonetizationManager = MonetizationManager.create(fake, AdConfig.test_defaults())
+	m.set_age_band(AgeGate.Band.ADULT)
+	add_child(m)
+	m.set_process(false)
+	fake.complete_consent_update(true)
+	fake.complete_init()
+	m.set_surface(MonetizationManager.Surface.HOME)
+	await get_tree().process_frame
+	var banner_id: String = fake.complete_banner_load(true)
+	var inter_id: String = fake.complete_interstitial_load(true)
+	fake.complete_rewarded_load(true)
+	var slot_before: float = m.banner_slot_px()
+	_c("baseline (ads allowed): banner shown, interstitial READY, rewarded ready, slot > 0",
+		m.banner_state() == MonetizationManager.BannerState.SHOWN and fake.banner_shows.has(banner_id)
+		and m.interstitial_state() == MonetizationManager.InterstitialState.READY and m.is_rewarded_ready() and slot_before > 0.0)
+	var consent_calls: int = fake.consent_update_calls
+	var inter_loads: int = fake.interstitial_loads
+	var banner_loads: int = fake.banner_loads
+	m.set_ads_removed(true)
+	m.note_normal_round_finalized()
+	m.note_normal_round_finalized()
+	m._tick_active(AdPolicy.FORCED_INTERSTITIAL_MIN_INTERVAL_SEC)
+	var shown: bool = m.try_show_interstitial("round_finish", func() -> void: pass)
+	m.set_surface(MonetizationManager.Surface.MAP)
+	m.set_surface(MonetizationManager.Surface.HOME)
+	_c("no_ads ON: banner removed (slot 0, no reload on surface change), ready interstitial discarded, automatic interstitial"
+		+ " NOT shown (reason no_ads), no new interstitial load", fake.banner_removed.has(banner_id)
+		and m.banner_state() == MonetizationManager.BannerState.IDLE and m.banner_slot_px() == 0.0
+		and fake.banner_loads == banner_loads and fake.interstitial_removed.has(inter_id) and not shown
+		and fake.interstitial_shows.is_empty() and fake.interstitial_loads == inter_loads and m.ads_removed())
+	_c("no_ads ON: rewarded (player-started) still ready; consent / UMP calls unchanged", m.is_rewarded_ready()
+		and fake.consent_update_calls == consent_calls and m.ads_allowed())
+	m.set_ads_removed(false)
+	await get_tree().process_frame
+	_c("no_ads OFF again (refund revoke): banner + interstitial loading resume, slot back", fake.banner_loads == banner_loads + 1
+		and fake.interstitial_loads == inter_loads + 1 and m.banner_slot_px() == slot_before)
+	m.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	MonetizationManager.time_scale = 1.0
+	var mm_src: String = FileAccess.get_file_as_string("res://scripts/ads/monetization_manager.gd")
+	_c("MonetizationManager does not read / write the save (entitlement only via set_ads_removed)",
+		not mm_src.contains("SaveManager") and mm_src.contains("func set_ads_removed(value: bool) -> void:"))
+
+
+# --- Helpers --------------------------------------------------------------------------------------------------------------
+
+func _all_details() -> Array:
+	var out: Array = []
+	var n: int = 0
+	for id: String in IapCatalog.ids():
+		n += 1
+		out.append(BillingBackend.product_detail(id, "TEST %d,99" % n, "TEST"))
+	return out
+
+
+func _none_purchasable() -> bool:
+	for id: String in IapCatalog.ids():
+		if _s.can_purchase(id):
+			return false
+	return true
+
+
+func _after(product: String, times: int) -> Array:
+	var grant: Dictionary = IapCatalog.grant_of(product)
+	var out: Array = BASE.duplicate()
+	var powers: Dictionary = grant.get("powers", {})
+	var keys: Array = ["bomb", "upgrade", "shake", "clear_small"]
+	for i in 4:
+		out[i] = int(out[i]) + int(powers.get(keys[i], 0)) * times
+	out[4] = int(out[4]) + int(grant.get("dough", 0)) * times
+	return out
+
+
+func _granted_once(product: String) -> bool:
+	var count: int = 0
+	for entry: Dictionary in SaveManager.iap_ledger().get("granted", []):
+		if String(entry["product"]) == product:
+			count += 1
+	return _state() == _after(product, 1) and count == 1
+
+
+func _ads_removed_expected(product: String) -> bool:
+	return SaveManager.iap_ads_removed() == (product == N)
+
+
+func _state() -> Array:
+	return [SaveManager.powerup_count(PowerUp.Type.BOMB), SaveManager.powerup_count(PowerUp.Type.UPGRADE),
+		SaveManager.powerup_count(PowerUp.Type.SHAKE), SaveManager.powerup_count(PowerUp.Type.CLEAR_SMALL),
+		SaveManager.dough()]
+
+
+func _ledger_size() -> int:
+	return (SaveManager.iap_ledger().get("granted", []) as Array).size()
+
+
+func _entry(token: String) -> Dictionary:
+	return StarterPack.ledger_entry(SaveManager.iap_ledger(), StarterPack.hash_token(token))
+
+
+func _on_play(token: String) -> bool:
+	for p: Dictionary in _f.owned:
+		if String(p["token"]) == token:
+			return true
+	return false
+
+
+func _on_update(product: String, value: int) -> void:
+	_updates.append([product, value])
+
+
+func _last_update(product: String) -> int:
+	for i in range(_updates.size() - 1, -1, -1):
+		if String(_updates[i][0]) == product:
+			return int(_updates[i][1])
+	return -1
+
+
+func _count_updates(product: String, value: int) -> int:
+	var n: int = 0
+	for item: Array in _updates:
+		if String(item[0]) == product and int(item[1]) == value:
+			n += 1
+	return n
+
+
+## Fresh fixture save + fresh Play (fake) + connected service with all 8 prices.
+func _boot_fresh(extra: Dictionary) -> void:
+	SaveFile.fault = SaveFile.Fault.NONE
+	_reset(extra)
+	_drop()
+	_updates.clear()
+	_f = FakeBillingBackend.new()
+	_f.auto_connect = true
+	_f.auto_details = true
+	_f.auto_query = true
+	_f.details = _all_details()
+	_start()
+
+
+## Same Play state, new service (process restart without reload).
+func _reboot() -> void:
+	_drop()
+	if _f == null:
+		_f = FakeBillingBackend.new()
+		_f.auto_connect = true
+		_f.auto_details = true
+		_f.auto_query = true
+		_f.details = _all_details()
+	_f.ack_calls.clear()
+	_f.consume_calls.clear()
+	_start()
+
+
+func _reboot_with_load() -> void:
+	_drop()
+	SaveManager.load_game()
+	_f.ack_calls.clear()
+	_f.consume_calls.clear()
+	_start()
+
+
+## Uninstall + reinstall: the save is gone (new player), Play state stays.
+func _reinstall() -> void:
+	_drop()
+	_clean()
+	SaveManager.load_game()
+	_f.ack_calls.clear()
+	_f.consume_calls.clear()
+	_start()
+
+
+func _start() -> void:
+	_s = BillingService.create(_f)
+	_s.auto_reconnect = false
+	_s.purchase_updated.connect(_on_update)
+	_s.entitlements_changed.connect(func() -> void: _entitlement_signals += 1)
+	add_child(_s)
+
+
+func _drop() -> void:
+	if _s != null and is_instance_valid(_s):
+		remove_child(_s)
+		_s.free()
+	_s = null
+
+
+func _reset(extra: Dictionary) -> void:
+	SaveFile.fault = SaveFile.Fault.NONE
+	_clean()
+	var content: Dictionary = {"highest_level_unlocked": 5, "dough": 500, "total_merges": 40,
+		"powerups": {"bomb": 1, "upgrade": 1, "shake": 1, "clear_small": 1}, "powerup_starter_granted": true,
+		"onboarding_completed": true, "onboarding_completed_day": "2026-10-01", "age_ad_band": "ADULT",
+		"next_age_transition_date": "", "player_meta_version": 1, "player_xp": 0, "total_rounds_played": 0,
+		"starter_offer": {"version": 1, "status": "active", "start_unix": T0, "seen_max_unix": T0}}
+	for key in extra:
+		content[key] = extra[key]
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify(content, "\t"))
+	file.close()
+	SaveManager.load_game()
+
+
+func _bytes() -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(PATH) if FileAccess.file_exists(PATH) else PackedByteArray()
+
+
+func _owner_snapshot() -> Dictionary:
+	var out: Dictionary = {}
+	for p: String in [SaveManager.SAVE_PATH, SaveManager.SAVE_PATH + SaveFile.TEMP_SUFFIX,
+			SaveManager.SAVE_PATH + SaveFile.BACKUP_SUFFIX]:
+		out[p] = FileAccess.get_file_as_bytes(p) if FileAccess.file_exists(p) else null
+	return out
+
+
+func _clean() -> void:
+	for path in [PATH, PATH + SaveFile.TEMP_SUFFIX, PATH + SaveFile.BACKUP_SUFFIX]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

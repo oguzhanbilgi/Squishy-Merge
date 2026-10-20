@@ -15,6 +15,10 @@ enum Category { SPECIAL_OFFER, POWER_UPS, DOUGH, REMOVE_ADS }
 
 ## Feature flag for the paid store. OFF: no paid card, no buy button, no billing connection (see contract §3).
 const STORE_ENABLED_DEFAULT: bool = false
+## Runtime flag (BILLING, wave 4): in production ALWAYS STORE_ENABLED_DEFAULT; only tests / TEST previews turn it on.
+## On: BillingService is created (`create`) and the 8 products can be offered. Off: only the legacy Starter Pack flags
+## (StarterPack.billing_enabled / offer_enabled) can start the service — both default OFF as well.
+static var store_enabled: bool = STORE_ENABLED_DEFAULT
 
 const STARTER_PACK: String = "starter_pack_v1"
 const POWER_MINI: String = "power_mini_v1"

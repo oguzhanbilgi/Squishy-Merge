@@ -134,6 +134,9 @@ const AD_RATING_MIN_APP_RATING: Dictionary = {"G": "3+", "PG": "7+", "T": "12+",
 const BILLING_PLUGIN_DIR: String = "res://addons/GodotGooglePlayBilling"
 const BILLING_PLUGIN_VERSION: String = "3.3.0"
 const BILLING_LIBRARY_DEPENDENCY: String = "com.android.billingclient:billing-ktx:9.1.0"
+## IAP wave 4: owner record that real Play billing was verified on the A36 (test purchases). Paid store flag ON in code
+## without a complete record → release / upload build BLOCKED (OWNER). Debug / QA builds unaffected.
+const BILLING_RELEASE_CFG: String = "res://scripts/game/billing/billing_release.cfg"
 const BILLING_PLUGIN_FILES: Dictionary = {
 	"BillingClient.gd": "4f9c0c7c223e5c3b04493dca4abeecd5ccb3e439711c812438bc604eb95ab149",
 	"export_plugin.gd": "adeb55dc9b0894975f138f26303a5f9447caa92d74aee0afafb479c06e2648ee",
@@ -278,6 +281,10 @@ static func evaluate(inputs: Dictionary) -> Dictionary:
 		known_plugin_defects(String(inputs.get("plugin_release_aar_sha256", ""))))
 	for defect in defects:
 		_add(blockers, CATEGORY_CODE, String(defect))
+	# 6c) IAP wave 4: paid store flag ON in code requires the owner's billing verification record (A36 test purchases).
+	if bool(inputs.get("paid_billing_enabled", false)) and not bool(inputs.get("billing_release_verified", false)):
+		_add(blockers, CATEGORY_OWNER, "paid store / billing flag is ON but the owner billing verification record is missing "
+			+ "(scripts/game/billing/billing_release.cfg verified=true + evidence — A36 Play test-purchase proof)")
 	# 6b) Google Play Billing eklentisi (TASK/062 Phase 1B): kuruluysa sabitlenmiş upstream 3.3.0 dosyaları.
 	for problem in inputs.get("billing_plugin_problems", []):
 		_add(blockers, CATEGORY_CODE, String(problem))
@@ -350,6 +357,8 @@ static func project_inputs(preset: Dictionary, build: String) -> Dictionary:
 		"plugin_release_aar_sha256": aar_sha,
 		"plugin_known_defects": known_plugin_defects(aar_sha),
 		"billing_plugin_problems": billing_plugin_problems(BILLING_PLUGIN_DIR),
+		"paid_billing_enabled": paid_billing_enabled_in_code(),
+		"billing_release_verified": billing_release_verified(BILLING_RELEASE_CFG),
 		"plugin_facade_patched": facade.contains("func has_privacy_options_api()") and facade.contains("func show_privacy_options_form()"),
 		"plugin_facade_tfat": facade.contains("@export var age_restricted_treatment: AdmobConfig.AgeRestrictedTreatment")
 			and facade.contains(".set_age_restricted_treatment(age_restricted_treatment)")
@@ -433,6 +442,23 @@ static func ad_content_rating_problem(app_rating: String, routed: Variant) -> St
 	if order.find(app_rating) < order.find(required):
 		return "UYUM (Play Uygunsuz Reklamlar): uygulamanın Play içerik derecesi %s, yaş bandı yönlendirmesi %s reklam gönderiyor (AdMob etiketi %s ↔ en az %s) — owner kararı: yönlendirme derecelerini uygulamanın derecesine indir (3+ → G, 7+ → PG, 12+ → T) — AGE_BAND_ROUTING.md §6" % [app_rating, highest, highest, required]
 	return ""
+
+
+## Paid store / billing flag as COMPILED (the defaults a release build ships with; runtime test switches are not seen).
+static func paid_billing_enabled_in_code() -> bool:
+	return IapCatalog.STORE_ENABLED_DEFAULT or StarterPack.BILLING_ENABLED_DEFAULT
+
+
+## Owner billing verification record complete? [billing] verified=true AND a non-empty evidence reference. Missing /
+## unreadable file or any other value → false (fail-closed).
+static func billing_release_verified(path: String) -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return false
+	var evidence: Variant = cfg.get_value("billing", "evidence", "")
+	var verified: Variant = cfg.get_value("billing", "verified", false)
+	return (typeof(verified) == TYPE_BOOL and verified == true and typeof(evidence) == TYPE_STRING
+		and not String(evidence).strip_edges().is_empty())
 
 
 ## Google Play Billing eklenti klasörü (`dir`) sabitlenmiş upstream 3.3.0 mı? Klasör yoksa [] (billing kurulu değil).

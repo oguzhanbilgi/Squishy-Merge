@@ -315,6 +315,11 @@ var _lease_recoveries: int = 0
 
 var _banner_state: BannerState = BannerState.IDLE
 var _banner_ad_id: String = ""
+## IAP wave 4 — `no_ads` entitlement (remove_ads_lifetime_v1). Fed by Main from the save (`iap_ads_removed()`) and its
+## `iap_entitlements_changed` signal (this manager never reads or writes the save). true: banner + automatic
+## interstitial are OFF (no load, no show, slot 0); rewarded ads the player starts on purpose stay; consent (UMP) and
+## age routing are untouched.
+var _ads_removed: bool = false
 var _banner_attempts: int = 0
 var _banner_retry_timer: SceneTreeTimer = null
 var _banner_slot_px: float = 0.0
@@ -658,6 +663,36 @@ func _block_age_session() -> void:
 		_form_purpose = FormPurpose.NONE
 	_sync_banner()
 	rewarded_availability_changed.emit()
+
+
+## IAP wave 4: Main sets the `no_ads` entitlement (at creation BEFORE add_child, and on every
+## save signal `iap_entitlements_changed` — granted, restored or revoked after a refund). true → the shown / loaded banner
+## is removed, a ready interstitial is discarded, no new banner / interstitial loads, banner slot 0; false → normal
+## loading resumes. Rewarded ads, consent and age routing do not change. Same value again → no-op.
+func set_ads_removed(value: bool) -> void:
+	if value == _ads_removed:
+		return
+	_ads_removed = value
+	if _backend == null or not is_node_ready():
+		return
+	if value:
+		_cancel_timer(_banner_retry_timer)
+		_banner_retry_timer = null
+		if not _banner_ad_id.is_empty() and (_banner_state == BannerState.SHOWN or _banner_state == BannerState.LOADED):
+			_backend.remove_banner(_banner_ad_id)
+			_banner_ad_id = ""
+		_set_banner_state(BannerState.IDLE)
+		_banner_attempts = 0
+		if _interstitial_state != InterstitialState.SHOWING:
+			_discard_ready_interstitial()
+	_compute_banner_slot()
+	_sync_banner()
+	if not value:
+		_preload_interstitial()
+
+
+func ads_removed() -> bool:
+	return _ads_removed
 
 
 ## Onboarding tamamlanmış mı (Main kayıttan verir; M8.10 tutorial bitince
@@ -1519,6 +1554,8 @@ func try_show_interstitial(break_name: String, continue_callback: Callable) -> b
 func _interstitial_block_reason() -> String:
 	if _backend == null or not _onboarding_completed:
 		return "disabled"
+	if _ads_removed:
+		return "no_ads"
 	if not _age_ads_allowed():
 		return "age_gate"
 	if not _interstitial_eligible:
@@ -1562,7 +1599,7 @@ func _finish_break() -> void:
 
 
 func _preload_interstitial() -> void:
-	if not _ads_enabled():
+	if not _ads_enabled() or _ads_removed:
 		return
 	match _interstitial_state:
 		InterstitialState.LOADING, InterstitialState.READY, InterstitialState.SHOWING:
@@ -1958,7 +1995,8 @@ func banner_slot_px() -> float:
 func _compute_banner_slot() -> void:
 	# TASK/043: yuva yalnız eklenti kurulu ve bant reklamlıyken; oturum sonradan kapatılırsa
 	# (NEXT_LAUNCH) yuva SABİT kalır — düzen zıplamaz, boş yuvada zemin görünür.
-	var slot_open: bool = _onboarding_completed and _backend_attached and bool(AgeGate.ad_route(_age_band)["ads"])
+	var slot_open: bool = _onboarding_completed and _backend_attached and bool(AgeGate.ad_route(_age_band)["ads"]) \
+		and not _ads_removed
 	var height_dp: int = _backend.adaptive_banner_height_dp() if slot_open else 0
 	var previous: float = _banner_slot_px
 	if height_dp <= 0:
@@ -1974,7 +2012,7 @@ func _compute_banner_slot() -> void:
 
 
 func _banner_wanted() -> bool:
-	return _ads_enabled() and BANNER_SURFACES.has(_surface) and not _app_paused
+	return _ads_enabled() and BANNER_SURFACES.has(_surface) and not _app_paused and not _ads_removed
 
 
 func _sync_banner() -> void:
@@ -1997,6 +2035,8 @@ func _sync_banner() -> void:
 
 
 func _load_banner() -> void:
+	if _ads_removed:
+		return
 	if not _request_permitted():
 		return
 	_cancel_timer(_banner_retry_timer)
@@ -2009,6 +2049,11 @@ func _on_banner_loaded(ad_id: String, width_dp: int, height_dp: int, refreshed: 
 	AdEvents.emit(&"banner_loaded", {"ad_id": ad_id, "width_dp": width_dp, "height_dp": height_dp,
 		"refreshed": refreshed, "surface": _surface})
 	if refreshed:
+		return
+	if _ads_removed:
+		# Entitlement arrived while this banner was loading: drop it, never show it.
+		_backend.remove_banner(ad_id)
+		_set_banner_state(BannerState.IDLE)
 		return
 	_banner_ad_id = ad_id
 	_banner_attempts = 0

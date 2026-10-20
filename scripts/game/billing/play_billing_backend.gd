@@ -11,9 +11,11 @@ extends BillingBackend
 ## Testler aynı yüzeyli sahte bir istemciyi `use_client` ile verir (tools/fake_billing_client.gd). Kullanılan API
 ## (BillingClient.gd 3.3.0 — kaynakla birebir doğrulandı):
 ##   yöntemler  start_connection() · end_connection() · is_ready() · query_product_details(ids, ProductType.INAPP) ·
-##              query_purchases(ProductType.INAPP) · purchase(product_id) -> Dictionary · acknowledge_purchase(token)
+##              query_purchases(ProductType.INAPP) · purchase(product_id) -> Dictionary · acknowledge_purchase(token) ·
+##              consume_purchase(token) (yalnız tüketilebilir paketler, IAP dalgası 4)
 ##   sinyaller  connected · disconnected · connect_error(code, msg) · query_product_details_response(r) ·
-##              query_purchases_response(r) · on_purchase_updated(r) · acknowledge_purchase_response(r)
+##              query_purchases_response(r) · on_purchase_updated(r) · acknowledge_purchase_response(r) ·
+##              consume_purchase_response(r)
 ##   yanıt      r = {response_code, debug_message, product_details | purchases | token}
 ##   satın alma {purchase_token, purchase_state (0 belirsiz / 1 PURCHASED / 2 PENDING), is_acknowledged, product_ids, ...}
 ##   ürün       {product_id, title, one_time_purchase_offer_details_list: [{formatted_price, price_amount_micros,
@@ -91,6 +93,7 @@ func attach(host: Node) -> void:
 	_wire("query_purchases_response", _on_purchases_response)
 	_wire("on_purchase_updated", _on_purchase_updated)
 	_wire("acknowledge_purchase_response", _on_acknowledge_response)
+	_wire("consume_purchase_response", _on_consume_response)
 
 
 func start_connection() -> void:
@@ -127,6 +130,10 @@ func query_purchases() -> void:
 
 func acknowledge(token: String) -> void:
 	_invoke("acknowledge_purchase", [token])
+
+
+func consume(token: String) -> void:
+	_invoke("consume_purchase", [token])
 
 
 # --- Eklenti → normal biçim ----------------------------------------------------------------------------------------------
@@ -176,6 +183,11 @@ func _on_purchase_updated(response: Dictionary) -> void:
 func _on_acknowledge_response(response: Dictionary) -> void:
 	var code: int = int(response.get("response_code", Response.ERROR))
 	acknowledge_finished.emit(String(response.get("token", "")), code == Response.OK, code)
+
+
+func _on_consume_response(response: Dictionary) -> void:
+	var code: int = int(response.get("response_code", Response.ERROR))
+	consume_finished.emit(String(response.get("token", "")), code == Response.OK, code)
 
 
 ## Eklentinin ürün ayrıntısı → normal biçim. Tek seferlik ürünün fiyatı `one_time_purchase_offer_details_list`'ten: önce

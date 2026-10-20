@@ -45,7 +45,7 @@ static var offer_enabled: bool = OFFER_ENABLED_DEFAULT
 # --- Ürün ----------------------------------------------------------------------------------------------------------------
 
 ## Play Console tek seferlik ürün kimliği — OWNER KARARI (öneri; içerik değişirse yeni kimlik, ör. _v2).
-const PRODUCT_ID: String = "starter_pack_v1"
+const PRODUCT_ID: String = IapCatalog.STARTER_PACK
 ## Paketteki her güçten adet ve Hamur (KİLİTLİ, Issue #1 §6).
 const POWER_COUNT: int = 3
 const DOUGH: int = 500
@@ -59,8 +59,12 @@ const MIN_VALID_UNIX: int = 1767225600   # 2026-01-01T00:00:00Z
 const MAX_VALID_UNIX: int = 4102444800   # 2100-01-01T00:00:00Z
 const BLOCK_VERSION: int = 1
 const LEDGER_VERSION: int = 1
-## Defterin okunan en fazla kaydı (tek seferlik ürün: pratikte 1). Fazlası bozuk sayılır (fail-closed).
-const LEDGER_CAP: int = 16
+## Defterin okunan en fazla kaydı (IAP dalgası 4: 8 ürün, tüketilebilirler tekrar alınır). Fazlası bozuk sayılır
+## (fail-closed). Büyüme sınırlı: tüketimi kesinleşmiş (consumed) tüketilebilir kayıtlarından yalnız en yeni
+## LEDGER_KEEP_CONSUMED tanesi tutulur (`prune_ledger`); TÜKETİLMEMİŞ jetonlar ve tüketilmeyen ürünler ASLA atılmaz —
+## Play o jetonu yeniden döndürebilir, kayıt atılırsa ikinci kez verilirdi.
+const LEDGER_CAP: int = 512
+const LEDGER_KEEP_CONSUMED: int = 128
 
 const KEY_BLOCK: String = "starter_offer"
 const KEY_LEDGER: String = "iap"
@@ -259,11 +263,16 @@ static func after_purchase(block: Dictionary) -> Dictionary:
 ## ACTIVE (kalan > 0, defter sağlam, saat geçerli). Herhangi biri değilse false — sahte buton / fiyat yok.
 static func is_offer_visible(block: Dictionary, now: int, details_loaded: bool, owned_on_play: bool,
 		ledger_ok: bool = true) -> bool:
-	if not (billing_enabled and offer_enabled):
+	if not flags_on():
 		return false
 	if not details_loaded or owned_on_play:
 		return false
 	return state(block, now, ledger_ok) == State.ACTIVE
+
+
+## Teklif bayrakları: eski Başlangıç Paketi çifti (billing + teklif) YA DA ücretli mağaza bayrağı (IapCatalog.store_enabled).
+static func flags_on() -> bool:
+	return (billing_enabled and offer_enabled) or IapCatalog.store_enabled
 
 
 ## Kalan süre metni (TEXT-LIGHT, owner onayı bekliyor): > 24 saat "2G 5S" (gün · saat); ≤ 24 saat "05:12:09".
@@ -298,7 +307,9 @@ static func is_token_hash(value: Variant) -> bool:
 
 
 ## Doğrulanmış defter kopyası ya da {} (BOZUK — çağıran hak VERMEZ). Kurallar: sözlük, bilinen sürüm, `granted` dizi,
-## en fazla LEDGER_CAP kayıt, her kayıt {product: boş olmayan metin, token_sha256: 64 hex, unix: ≥ 0}, tekrar eden özet yok.
+## en fazla LEDGER_CAP kayıt, her kayıt {product: boş olmayan metin, token_sha256: 64 hex, unix: ≥ 0} + İSTEĞE BAĞLI
+## (IAP dalgası 4) {consumed: bool, revoked: bool, missing: 0..9}, tekrar eden özet yok. İsteğe bağlı alan yoksa varsayılan
+## (false / false / 0) — eski defterler aynen geçerli.
 static func sanitize_ledger(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
@@ -321,8 +332,20 @@ static func sanitize_ledger(raw: Variant) -> Dictionary:
 			return {}
 		if seen.has(String(token_hash)):
 			return {}
+		var consumed: Variant = entry.get("consumed", false)
+		var revoked: Variant = entry.get("revoked", false)
+		var missing: int = _as_unix(entry.get("missing", 0), -1)
+		if typeof(consumed) != TYPE_BOOL or typeof(revoked) != TYPE_BOOL or missing < 0 or missing > 9:
+			return {}
 		seen[String(token_hash)] = true
-		clean.append({"product": String(product), "token_sha256": String(token_hash), "unix": unix})
+		var clean_entry: Dictionary = {"product": String(product), "token_sha256": String(token_hash), "unix": unix}
+		if consumed:
+			clean_entry["consumed"] = true
+		if revoked:
+			clean_entry["revoked"] = true
+		if missing > 0:
+			clean_entry["missing"] = missing
+		clean.append(clean_entry)
 	return {"version": LEDGER_VERSION, "granted": clean}
 
 
@@ -345,6 +368,60 @@ static func ledger_after_grant(ledger: Dictionary, product_id: String, token_has
 	var granted: Array = out.get("granted", [])
 	granted.append({"product": product_id, "token_sha256": token_hash, "unix": maxi(now, 0)})
 	out["granted"] = granted
+	return prune_ledger(out)
+
+
+## Defter kaydı (kopya) ya da {}.
+static func ledger_entry(ledger: Dictionary, token_hash: String) -> Dictionary:
+	for entry: Dictionary in ledger.get("granted", []):
+		if String(entry.get("token_sha256", "")) == token_hash:
+			return entry.duplicate()
+	return {}
+
+
+## `token_hash` kaydının alanlarını `fields` ile günceller (kopya). Kayıt yoksa defter aynen.
+static func ledger_with(ledger: Dictionary, token_hash: String, fields: Dictionary) -> Dictionary:
+	var out: Dictionary = ledger.duplicate(true)
+	for entry: Dictionary in out.get("granted", []):
+		if String(entry.get("token_sha256", "")) == token_hash:
+			for key: String in fields:
+				var value: Variant = fields[key]
+				if (value is bool and value == false) or (value is int and value == 0):
+					entry.erase(key)
+				else:
+					entry[key] = value
+	return out
+
+
+## Ürünün etkin (iade / geri alma ile düşmemiş) bir kaydı var mı.
+static func ledger_has_active_product(ledger: Dictionary, product_id: String) -> bool:
+	for entry: Dictionary in ledger.get("granted", []):
+		if String(entry.get("product", "")) == product_id and not bool(entry.get("revoked", false)):
+			return true
+	return false
+
+
+## Büyüme sınırı: tüketimi kesinleşmiş TÜKETİLEBİLİR kayıtlardan yalnız en yeni LEDGER_KEEP_CONSUMED tanesi kalır (eskiler
+## atılır — Play tüketilmiş jetonu bir daha döndürmez). Tüketilmemiş jetonlar ve tüketilmeyen ürünler hiç atılmaz.
+static func prune_ledger(ledger: Dictionary) -> Dictionary:
+	var granted: Array = ledger.get("granted", [])
+	var consumed_idx: Array[int] = []
+	for i in granted.size():
+		var entry: Dictionary = granted[i]
+		if bool(entry.get("consumed", false)) and IapCatalog.is_consumable(String(entry.get("product", ""))):
+			consumed_idx.append(i)
+	var drop: int = consumed_idx.size() - LEDGER_KEEP_CONSUMED
+	if drop <= 0:
+		return ledger
+	var out: Dictionary = ledger.duplicate(true)
+	var kept: Array = []
+	var dropped: Dictionary = {}
+	for k in drop:
+		dropped[consumed_idx[k]] = true
+	for i in granted.size():
+		if not dropped.has(i):
+			kept.append((granted[i] as Dictionary).duplicate())
+	out["granted"] = kept
 	return out
 
 

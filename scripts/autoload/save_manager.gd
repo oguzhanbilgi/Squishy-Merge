@@ -63,9 +63,15 @@ enum PurchaseResult { PURCHASED, PENDING, SAVE_FAILED, INSUFFICIENT, INVALID, OW
 ##   INVALID          jeton özeti biçimsiz.
 ##   LEDGER_CORRUPT   defter okunamıyor: fail-closed, hak YOK (onaysız ödeme Play'de 3 günde iade olur).
 enum StarterGrantResult { GRANTED, SAVE_PENDING, SAVE_FAILED, DUPLICATE, ALREADY_OWNED, RESTORE_SKIPPED, NOT_PURCHASED,
-	INVALID, LEDGER_CORRUPT }
+	INVALID, LEDGER_CORRUPT, LEDGER_FULL }
 ## Başlangıç Paketi bu kayda verildi (GRANTED / SAVE_PENDING) — Hamur / güç / teklif yüzeyleri tazelenir.
 signal starter_pack_granted(result: int)
+## Gerçek para ürünü bu kayda verildi (IAP dalgası 4 — 8 ürün; GRANTED / SAVE_PENDING): Hamur / güç / mağaza tazelenir.
+signal iap_granted(product_id: String, result: int)
+## Gerçek para hakkı (`no_ads`) değişti: verildi, geri yüklendi ya da iade sonrası geri alındı.
+signal iap_entitlements_changed
+## İade tespiti: etkin reklamsız kaydı art arda bu kadar BAŞARILI queryPurchases sonucunda yoksa hak geri alınır.
+const IAP_REVOKE_AFTER_MISSES: int = 2
 ## Okunan tamsayı kayıt değerinin mutlak sınırı (int64 ~9.22e18'in altında): üstü bozuk
 ## sayılır — `int()` dönüşümü platforma bağlı olmasın, `x ± 1` sarmasın (TASK/045).
 const SAFE_INT_LIMIT: float = 9.0e18
@@ -1322,14 +1328,22 @@ func observe_starter_offer(now: int) -> bool:
 	return true
 
 
-## Başlangıç Paketi hakkı — TEK yetkili işlem (yalnız BillingService çağırır; UI asla). `token_hash` = satın alma jetonunun
-## SHA-256'sı (StarterPack.hash_token), `purchase_state` = BillingBackend.PurchaseState, `acknowledged` = Play'in onay
-## bayrağı (onaylı + defterde yok = başka kayıtta verilmiş → StarterPack.restore_policy). Pencere / süre KONTROL EDİLMEZ:
-## parası ödenmiş satın alma süre bitse de verilir. Mutasyon: her güçten +StarterPack.POWER_COUNT, +StarterPack.DOUGH Hamur,
-## defter += {ürün, jeton özeti, unix}, teklif "purchased" — TEK `save_game_checked` (`_settle_purchase`: SAVE_FAILED'de
-## yalnız bu dört alan işlem öncesine döner). Doğrulama reddi diske YAZMAZ. Sonuç StarterGrantResult.
+## Başlangıç Paketi hakkı — eski API (TASK/062 Phase 1B): `grant_iap_checked(StarterPack.PRODUCT_ID, ...)` ile AYNI.
 func grant_starter_pack_checked(token_hash: String, purchase_state: int, acknowledged: bool, now: int) -> int:
-	if not StarterPack.is_token_hash(token_hash):
+	return grant_iap_checked(StarterPack.PRODUCT_ID, token_hash, purchase_state, acknowledged, now)
+
+
+## Gerçek para satın alma hakkı (IAP dalgası 4 — 8 ürün, IapCatalog) — TEK yetkili işlem (yalnız BillingService çağırır; UI
+## asla). `token_hash` = jeton SHA-256'sı, `purchase_state` = BillingBackend.PurchaseState, `acknowledged` = Play'in onay
+## bayrağı. Onay YALNIZ hak kalıcı olunca verildiği için "onaylı + bu defterde yok" = BAŞKA bir kayıtta verilmiş demektir:
+##   tüketilmeyen  Başlangıç Paketi → StarterPack.restore_policy; reklamsız → hak (no_ads) yeniden türetilir (içerik yok)
+##   tüketilebilir RESTORE_SKIPPED: başka kayıtta verildi, burada VERİLMEZ (çağıran yalnız tüketir)
+## Pencere / süre KONTROL EDİLMEZ (parası ödenmiş verilir). Mutasyon: IapCatalog.grant_of (güç + Hamur), defter += kayıt,
+## Başlangıç Paketi ise teklif "purchased" — TEK `save_game_checked` (`_settle_purchase`: SAVE_FAILED'de yalnız bu alanlar
+## işlem öncesine döner). Doğrulama reddi diske YAZMAZ. Sonuç StarterGrantResult.
+func grant_iap_checked(product_id: String, token_hash: String, purchase_state: int, acknowledged: bool, now: int) -> int:
+	var product: Dictionary = IapCatalog.find(product_id)
+	if product.is_empty() or not StarterPack.is_token_hash(token_hash):
 		return StarterGrantResult.INVALID
 	if purchase_state != BillingBackend.PurchaseState.PURCHASED:
 		return StarterGrantResult.NOT_PURCHASED
@@ -1338,32 +1352,50 @@ func grant_starter_pack_checked(token_hash: String, purchase_state: int, acknowl
 		return StarterGrantResult.LEDGER_CORRUPT
 	if StarterPack.ledger_has_token(ledger, token_hash):
 		return StarterGrantResult.DUPLICATE
-	if starter_pack_owned():
+	var consumable: bool = IapCatalog.is_consumable(product_id)
+	var starter: bool = product_id == StarterPack.PRODUCT_ID
+	if starter and starter_pack_owned():
 		return StarterGrantResult.ALREADY_OWNED
-	if acknowledged and StarterPack.restore_policy == StarterPack.RestorePolicy.MARK_OWNED_ONLY:
+	if not consumable and not starter and StarterPack.ledger_has_active_product(ledger, product_id):
+		return StarterGrantResult.ALREADY_OWNED
+	if acknowledged and (consumable or (starter and StarterPack.restore_policy == StarterPack.RestorePolicy.MARK_OWNED_ONLY)):
 		return StarterGrantResult.RESTORE_SKIPPED
-	var before: Dictionary = _purchase_snapshot(["powerups", "dough", StarterPack.KEY_LEDGER, StarterPack.KEY_BLOCK])
-	var stock: Dictionary = _powerup_stock().duplicate()
-	for type in PowerUp.all():
-		var key: String = PowerUp.save_key(type)
-		stock[key] = int(stock.get(key, 0)) + StarterPack.POWER_COUNT
-	data["powerups"] = stock
-	data["dough"] = dough() + StarterPack.DOUGH
-	data[StarterPack.KEY_LEDGER] = StarterPack.ledger_after_grant(ledger, StarterPack.PRODUCT_ID, token_hash, now)
-	data[StarterPack.KEY_BLOCK] = StarterPack.after_purchase(starter_offer_block())
+	var next_ledger: Dictionary = StarterPack.ledger_after_grant(ledger, product_id, token_hash, now)
+	if (next_ledger["granted"] as Array).size() > StarterPack.LEDGER_CAP:
+		return StarterGrantResult.LEDGER_FULL
+	var keys: Array = ["powerups", "dough", StarterPack.KEY_LEDGER]
+	if starter:
+		keys.append(StarterPack.KEY_BLOCK)
+	var before: Dictionary = _purchase_snapshot(keys)
+	var grant: Dictionary = IapCatalog.grant_of(product_id)
+	var powers: Dictionary = grant.get("powers", {})
+	if not powers.is_empty():
+		var stock: Dictionary = _powerup_stock().duplicate()
+		for key: String in powers:
+			stock[key] = int(stock.get(key, 0)) + int(powers[key])
+		data["powerups"] = stock
+	if int(grant.get("dough", 0)) > 0:
+		data["dough"] = dough() + int(grant["dough"])
+	data[StarterPack.KEY_LEDGER] = next_ledger
+	if starter:
+		data[StarterPack.KEY_BLOCK] = StarterPack.after_purchase(starter_offer_block())
 	var settled: int = _settle_purchase(before)
 	if settled == PurchaseResult.SAVE_FAILED:
 		return StarterGrantResult.SAVE_FAILED
 	var result: int = StarterGrantResult.GRANTED if settled == PurchaseResult.PURCHASED \
 		else StarterGrantResult.SAVE_PENDING
-	starter_pack_granted.emit(result)
+	iap_granted.emit(product_id, result)
+	if starter:
+		starter_pack_granted.emit(result)
+	if not String(grant.get("entitlement", "")).is_empty():
+		iap_entitlements_changed.emit()
 	return result
 
 
-## Onay ön koşulu: KANONİK kayıt dosyasının (diskte — bellek değil) defteri bu jeton özetini taşıyor mu. Yan etkisiz okuma:
-## dosya taşımaz / silmez (SaveFile.recovery_source ile aynı seçim; kanonik geçerli değilse false). Hak yalnız bellekte ya da
-## yalnız kurtarma kopyasındayken (SAVE_PENDING) false → onay ertelenir.
-func starter_grant_is_durable(token_hash: String) -> bool:
+## Onay / tüketim ön koşulu: KANONİK kayıt dosyasının (diskte — bellek değil) defteri bu jeton özetini taşıyor mu. Yan etkisiz
+## okuma (SaveFile.recovery_source ile aynı seçim; kanonik geçerli değilse false). Hak yalnız bellekte ya da yalnız kurtarma
+## kopyasındayken (SAVE_PENDING) false → onay / tüketim ertelenir.
+func iap_grant_is_durable(token_hash: String) -> bool:
 	if SaveFile.recovery_source(save_path) != save_path:
 		return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
@@ -1371,6 +1403,74 @@ func starter_grant_is_durable(token_hash: String) -> bool:
 		return false
 	var ledger: Dictionary = StarterPack.sanitize_ledger((parsed as Dictionary).get(StarterPack.KEY_LEDGER))
 	return StarterPack.ledger_has_token(ledger, token_hash)
+
+
+## Eski ad (TASK/062 Phase 1B).
+func starter_grant_is_durable(token_hash: String) -> bool:
+	return iap_grant_is_durable(token_hash)
+
+
+## Bu kayıt ürüne sahip mi: Başlangıç Paketi (bir kez; iade sonrası da — politika R1), reklamsız (etkin, geri alınmamış
+## kayıt). Tüketilebilirler hiçbir zaman "sahip olunan" değildir.
+func iap_owns(product_id: String) -> bool:
+	if product_id == StarterPack.PRODUCT_ID:
+		return starter_pack_owned()
+	if IapCatalog.is_consumable(product_id) or not IapCatalog.is_known(product_id):
+		return false
+	return StarterPack.ledger_has_active_product(iap_ledger(), product_id)
+
+
+## `no_ads` hakkı: etkin reklamsız kaydı. Bozuk defter → false (fail-closed; reklamlar normal).
+func iap_ads_removed() -> bool:
+	return iap_owns(IapCatalog.REMOVE_ADS)
+
+
+## Tüketim (consume) Play'de başarılı: kayıt "consumed" olur ve büyüme sınırı uygulanır (StarterPack.prune_ledger). Normal
+## kayıt — kaybolursa yalnız kayıt daha uzun tutulur (zararsız). Kayıt yok / zaten işaretli → yazma yok.
+func mark_iap_consumed(token_hash: String) -> bool:
+	var ledger: Dictionary = iap_ledger()
+	var entry: Dictionary = StarterPack.ledger_entry(ledger, token_hash)
+	if entry.is_empty() or bool(entry.get("consumed", false)):
+		return false
+	data[StarterPack.KEY_LEDGER] = StarterPack.prune_ledger(StarterPack.ledger_with(ledger, token_hash, {"consumed": true}))
+	save_game()
+	return true
+
+
+## İade / geri alma tespiti (istemci tarafı tek sinyal): BAŞARILI bir queryPurchases sonucu `present` (Play'in döndürdüğü
+## PURCHASED jeton özetleri). Etkin reklamsız kaydı listede YOKSA eksik sayacı +1; art arda IAP_REVOKE_AFTER_MISSES başarılı
+## sorguda yoksa hak GERİ ALINIR (revoked) — tek bir boş / geçici yanıt hakkı düşürmez. Listede görünen kayıt: sayaç 0 ve
+## (geri alınmışsa) yeniden etkin. Başlangıç Paketi ve tüketilebilirler geri alınmaz (içerik geri alınamaz — politika R1).
+## Değişiklik varsa TEK normal kayıt; hak durumu değiştiyse `iap_entitlements_changed`. Döner: hak durumu değişti mi.
+func note_iap_query(present: Array) -> bool:
+	var ledger: Dictionary = iap_ledger()
+	if ledger.is_empty():
+		return false
+	var before_owned: bool = iap_ads_removed()
+	var changed: bool = false
+	for entry: Dictionary in ledger.get("granted", []):
+		if String(entry.get("product", "")) != IapCatalog.REMOVE_ADS:
+			continue
+		var token_hash: String = String(entry["token_sha256"])
+		var missing: int = int(entry.get("missing", 0))
+		var revoked: bool = bool(entry.get("revoked", false))
+		if present.has(token_hash):
+			if missing != 0 or revoked:
+				ledger = StarterPack.ledger_with(ledger, token_hash, {"missing": 0, "revoked": false})
+				changed = true
+		elif not revoked:
+			missing += 1
+			ledger = StarterPack.ledger_with(ledger, token_hash, {"missing": missing,
+				"revoked": missing >= IAP_REVOKE_AFTER_MISSES})
+			changed = true
+	if not changed:
+		return false
+	data[StarterPack.KEY_LEDGER] = ledger
+	save_game()
+	var entitlement_changed: bool = before_owned != iap_ads_removed()
+	if entitlement_changed:
+		iap_entitlements_changed.emit()
+	return entitlement_changed
 
 
 # --- Günlük giriş (M5) ---

@@ -43,6 +43,8 @@ var _s: BillingService = null
 var _f: FakeBillingBackend = null
 var _outcomes: Array = []
 var _granted_signals: int = 0
+## Bu dosyadaki tüm sahte arka uçların consume çağrı toplamı (Başlangıç Paketi asla tüketilmez).
+var _consume_total: int = 0
 
 
 func _c(name: String, ok: bool) -> void:
@@ -767,15 +769,15 @@ func _sources() -> void:
 		+ "original_json almaz", not service.contains("print(") and not play.contains("print(")
 		and not model_code.contains("print(") and not play.contains("\"order_id\"") and not play.contains("\"signature\"")
 		and not play.contains("\"original_json\""))
-	_c("O servis / Play arka ucu sahte arka ucu bilmez; hak yalnız SaveManager.grant_starter_pack_checked'ten",
+	_c("O servis / Play arka ucu sahte arka ucu bilmez; hak yalnız SaveManager.grant_iap_checked'ten (IAP dalgası 4: 8 ürün)",
 		not service.contains("FakeBillingBackend") and not play.contains("FakeBillingBackend")
-		and service.count("grant_starter_pack_checked(") == 1 and not service.contains("save_game"))
+		and service.count("grant_iap_checked(") == 1 and not service.contains("save_game"))
 	var sm: String = FileAccess.get_file_as_string("res://scripts/autoload/save_manager.gd")
-	var grant_fn: String = sm.get_slice("func grant_starter_pack_checked(", 1).get_slice("\nfunc ", 0)
+	var grant_fn: String = sm.get_slice("func grant_iap_checked(", 1).get_slice("\nfunc ", 0)
 	_c("O hak işlemi TEK kontrollü yazma (_settle_purchase), save_game yok", grant_fn.count("_settle_purchase(") == 1
 		and not grant_fn.contains("save_game"))
-	_c("O paket TÜKETİLMEZ (non-consumable): consume çağrısı yok", not service.contains("consume")
-		and not play.contains("consume_purchase"))
+	_c("O Başlangıç Paketi TÜKETİLMEZ (non-consumable): bu dosyanın hiçbir akışında consume çağrısı yok; servis yalnız "
+		+ "IapCatalog.is_consumable ürünleri tüketir", _consume_total == 0 and service.contains("IapCatalog.is_consumable(product)"))
 
 
 # --- Yardımcılar ------------------------------------------------------------------------------------------------------
@@ -848,6 +850,8 @@ func _start_service() -> void:
 
 
 func _drop() -> void:
+	if _f != null:
+		_consume_total += _f.consume_calls.size()
 	if _s != null and is_instance_valid(_s):
 		if _s.get_parent() == self:
 			remove_child(_s)

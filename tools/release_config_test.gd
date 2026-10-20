@@ -91,6 +91,7 @@ func _ready() -> void:
 	_test_debug_geography()
 	_test_audience()
 	_test_release_gate_rules()
+	_test_paid_billing_gate()
 	_test_current_project_state()
 	_test_secret_hygiene()
 	_test_wrapper_interface()
@@ -369,6 +370,42 @@ func _gate(overrides: Dictionary) -> Dictionary:
 	for key: String in overrides:
 		inputs[key] = overrides[key]
 	return ReleaseReadiness.evaluate(inputs)
+
+
+## IAP wave 4: paid store flag vs the owner billing verification record (release only; debug / QA unaffected).
+func _test_paid_billing_gate() -> void:
+	print("-- IAP wave 4: paid store flag requires the owner billing verification record")
+	var off: Dictionary = _gate({"paid_billing_enabled": false, "billing_release_verified": false})
+	_c("paid flag OFF + no record -> no billing blocker (UPLOAD_CANDIDATE)", off["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
+	_c("paid flag ON + no record -> OWNER blocker", _blocked_by(_gate({"paid_billing_enabled": true,
+		"billing_release_verified": false}), "OWNER", "billing verification record"))
+	var on: Dictionary = _gate({"paid_billing_enabled": true, "billing_release_verified": true})
+	_c("paid flag ON + record -> no billing blocker (UPLOAD_CANDIDATE)", on["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
+	var debug_inputs: Dictionary = _good_inputs()
+	debug_inputs["build"] = "debug"
+	debug_inputs["paid_billing_enabled"] = true
+	_c("debug / QA build with paid flag ON and no record -> not blocked (DEBUG)",
+		ReleaseReadiness.evaluate(debug_inputs)["status"] == ReleaseReadiness.STATUS_DEBUG)
+	var path: String = "user://qa_billing_release.cfg"
+	var cfg := ConfigFile.new()
+	cfg.set_value("billing", "verified", true)
+	cfg.set_value("billing", "evidence", "")
+	cfg.save(path)
+	var no_evidence: bool = ReleaseReadiness.billing_release_verified(path)
+	cfg.set_value("billing", "evidence", "build/release_sprint/a36/billing_proof.md")
+	cfg.save(path)
+	var complete: bool = ReleaseReadiness.billing_release_verified(path)
+	cfg.set_value("billing", "verified", "true")
+	cfg.save(path)
+	var string_true: bool = ReleaseReadiness.billing_release_verified(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_c("record parser fail-closed: verified=true without evidence -> false; with evidence -> true; \"true\" string -> false; "
+		+ "missing file -> false", not no_evidence and complete and not string_true
+		and not ReleaseReadiness.billing_release_verified("user://no_such_billing_release.cfg"))
+	_c("this project today: paid flag OFF in code, record not verified, project_inputs carry both",
+		not ReleaseReadiness.paid_billing_enabled_in_code()
+		and not ReleaseReadiness.billing_release_verified(ReleaseReadiness.BILLING_RELEASE_CFG)
+		and FileAccess.file_exists(ReleaseReadiness.BILLING_RELEASE_CFG))
 
 
 static func _blocked_by(result: Dictionary, category: String, needle: String) -> bool:

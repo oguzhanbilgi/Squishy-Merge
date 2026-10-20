@@ -29,6 +29,9 @@ var details_calls: int = 0
 var launch_calls: Array[String] = []
 var query_calls: int = 0
 var ack_calls: Array[String] = []
+var consume_calls: Array[String] = []
+## Bir sonraki consume çağrısının sonucu (sıra; boşsa OK).
+var consume_results: Array = []
 var _token_seq: int = 0
 
 
@@ -76,6 +79,10 @@ func query_purchases() -> void:
 
 func acknowledge(token: String) -> void:
 	ack_calls.append(token)
+
+
+func consume(token: String) -> void:
+	consume_calls.append(token)
 
 
 # --- Test kontrolü -------------------------------------------------------------------------------------------------------
@@ -150,6 +157,18 @@ func emit_query_failed(code: int = Response.SERVICE_UNAVAILABLE) -> void:
 
 
 ## Bekleyen onay isteklerini sırayla sonuçlandırır (ack_results ya da OK). Başarılı onay Play listesinde işaretlenir.
+## Bekleyen tüketim isteklerini sonuçlandırır (consume_results ya da OK). Başarılı tüketim satın almayı Play listesinden
+## kaldırır (Play: tüketilen satın alma queryPurchases'ta artık dönmez).
+func finish_consumes() -> void:
+	var calls: Array[String] = consume_calls.duplicate()
+	consume_calls.clear()
+	for token in calls:
+		var code: int = int(consume_results.pop_front()) if not consume_results.is_empty() else Response.OK
+		if code == Response.OK:
+			refund(token)
+		consume_finished.emit(token, code == Response.OK, code)
+
+
 func finish_acks() -> void:
 	var calls: Array[String] = ack_calls.duplicate()
 	ack_calls.clear()

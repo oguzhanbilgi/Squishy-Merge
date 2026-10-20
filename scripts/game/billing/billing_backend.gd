@@ -48,6 +48,8 @@ signal purchases_queried(purchases: Array)
 signal purchases_query_failed(code: int, message: String)
 ## acknowledgePurchase sonucu. `token` ham jeton (yalnız eşleştirme için; loglanmaz).
 signal acknowledge_finished(token: String, ok: bool, code: int)
+## consumePurchase sonucu (IAP dalgası 4 — yalnız TÜKETİLEBİLİR paketler). `token` ham jeton (eşleştirme; loglanmaz).
+signal consume_finished(token: String, ok: bool, code: int)
 
 
 func backend_name() -> String:
@@ -87,8 +89,14 @@ func query_purchases() -> void:
 	pass
 
 
-## Tüketilmeyen ürünü onaylar (3 gün kuralı) → acknowledge_finished. Paket TÜKETİLMEZ (non-consumable, Phase 0 D-B3).
+## Satın almayı onaylar (3 gün kuralı) → acknowledge_finished. Tüketilmeyen ürünler (Başlangıç Paketi, reklamsız) YALNIZ
+## onaylanır; tüketilebilirler de ÖNCE onaylanır (onaylı = "bir kayıtta kalıcı verildi" işareti), sonra tüketilir.
 func acknowledge(_token: String) -> void:
+	pass
+
+
+## TÜKETİLEBİLİR paketi tüketir (yeniden satın alınabilir olur) → consume_finished. Yalnız hak kalıcı + onaylı olunca.
+func consume(_token: String) -> void:
 	pass
 
 

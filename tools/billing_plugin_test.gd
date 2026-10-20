@@ -81,6 +81,7 @@ func _exit_tree() -> void:
 
 func _teardown() -> void:
 	_drop()
+	IapCatalog.store_enabled = IapCatalog.STORE_ENABLED_DEFAULT
 	StarterPack.billing_enabled = StarterPack.BILLING_ENABLED_DEFAULT
 	StarterPack.offer_enabled = StarterPack.OFFER_ENABLED_DEFAULT
 	StarterPack.clock_override_unix = -1
@@ -233,9 +234,9 @@ func _mapping() -> void:
 	_fc.emit_signal("connected")
 	var details_call: Array = _fc.call("last", "query_product_details")
 	var query_call: Array = _fc.call("last", "query_purchases")
-	_c("D connected → READY; query_product_details([ürün], INAPP=0) + query_purchases(INAPP=0)",
+	_c("D connected → READY; query_product_details(8 katalog ürünü, INAPP=0) + query_purchases(INAPP=0)",
 		_s.state() == BillingService.State.READY and details_call.size() == 3
-		and details_call[1] == PackedStringArray([StarterPack.PRODUCT_ID]) and int(details_call[2]) == 0
+		and details_call[1] == PackedStringArray(IapCatalog.ids()) and int(details_call[2]) == 0
 		and query_call.size() == 3 and int(query_call[1]) == 0)
 	_fc.emit_signal("query_product_details_response", {"response_code": 0, "debug_message": "", "product_details": [
 		{"product_id": StarterPack.PRODUCT_ID, "title": "TEST", "one_time_purchase_offer_details_list": [
@@ -319,6 +320,28 @@ func _mapping() -> void:
 		and (normalized[0] as Dictionary).keys().size() == 4 and String((normalized[0] as Dictionary)["token"]) == "plug-9"
 		and int((normalized[0] as Dictionary)["state"]) == 1)
 	_c("D paket hiçbir yolda TÜKETİLMEDİ (consume_purchase 0)", _fc.call("count", "consume_purchase") == 0)
+	# IAP dalgası 4: tüketilebilir paket — acknowledge_purchase → consume_purchase(_response) eşlemesi.
+	IapCatalog.store_enabled = true
+	_reset({})
+	_boot()
+	_fc.set("ready_flag", true)
+	_fc.emit_signal("connected")
+	_fc.emit_signal("query_product_details_response", {"response_code": 0, "debug_message": "", "product_details": [
+		{"product_id": IapCatalog.POWER_MINI, "title": "TEST", "one_time_purchase_offer_details_list": [
+			{"formatted_price": PRICE, "offer_id": "", "price_amount_micros": 9990000, "price_currency_code": "TST"}]}]})
+	var bought: bool = _s.purchase(IapCatalog.POWER_MINI)
+	var mini: Dictionary = _plugin_purchase("plug-c", 1, false)
+	mini["product_ids"] = [IapCatalog.POWER_MINI]
+	_fc.emit_signal("on_purchase_updated", {"response_code": 0, "debug_message": "", "purchases": [mini]})
+	var acked_first: bool = _fc.call("count", "acknowledge_purchase") == 1 and _fc.call("count", "consume_purchase") == 0
+	_fc.emit_signal("acknowledge_purchase_response", {"response_code": 0, "debug_message": "", "token": "plug-c"})
+	var consumed_call: Array = _fc.call("last", "consume_purchase")
+	_fc.emit_signal("consume_purchase_response", {"response_code": 0, "debug_message": "", "token": "plug-c"})
+	_c("D tüketilebilir (power_mini_v1): GRANTED → acknowledge_purchase → yanıt OK → consume_purchase(jeton) → "
+		+ "consume_purchase_response OK → defter 'consumed'", bought and _stocks() == [4, 4, 4, 4] and acked_first
+		and consumed_call == ["consume_purchase", "plug-c"] and bool(StarterPack.ledger_entry(SaveManager.iap_ledger(),
+			StarterPack.hash_token("plug-c")).get("consumed", false)))
+	IapCatalog.store_enabled = false
 	_drop()
 	_flags(false)
 
