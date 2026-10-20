@@ -30,6 +30,8 @@ var _report: Array[String] = []
 
 
 func _ready() -> void:
+	# Yerelleştirme: `lang=en|tr` argümanı (kaydetmez) — EN / TR çekimleri.
+	preload("res://tools/shot_lang.gd").apply_from_args()
 	DailyRewards.auto_popup_enabled = false
 	# Kutlama adımı otomatik geçiyor: çekim için gerçek süreyi koru.
 	TutorialController.time_scale = 1.0

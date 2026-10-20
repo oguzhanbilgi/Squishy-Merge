@@ -40,6 +40,8 @@ var _main_script: GDScript = load("res://scripts/main.gd")
 
 
 func _ready() -> void:
+	# Yerelleştirme: `lang=en|tr` argümanı (kaydetmez) — EN / TR çekimleri.
+	preload("res://tools/shot_lang.gd").apply_from_args()
 	if DisplayServer.get_name() == "headless":
 		print("HATA: --headless ile çalışmaz (ekran görüntüsü). Kayda dokunulmadı.")
 		_finished = true

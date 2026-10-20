@@ -76,6 +76,8 @@ func _wants(group: String) -> bool:
 
 
 func _ready() -> void:
+	# Yerelleştirme: `lang=en|tr` argümanı (kaydetmez) — EN / TR çekimleri.
+	preload("res://tools/shot_lang.gd").apply_from_args()
 	# Otomatik GÜNLÜK ÖDÜLLER penceresi (M8.9-02) bu harness'in konusu değil.
 	DailyRewards.auto_popup_enabled = false
 	var args: PackedStringArray = OS.get_cmdline_user_args()

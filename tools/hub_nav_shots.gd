@@ -45,6 +45,8 @@ var _shots: int = 0
 
 
 func _ready() -> void:
+	# Yerelleştirme: `lang=en|tr` argümanı (kaydetmez) — EN / TR çekimleri.
+	preload("res://tools/shot_lang.gd").apply_from_args()
 	DailyRewards.auto_popup_enabled = false
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_out_dir = args[0] if args.size() >= 1 else ProjectSettings.globalize_path("user://hub_nav_shots")
