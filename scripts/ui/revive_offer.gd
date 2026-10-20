@@ -50,16 +50,17 @@ const COUNTER_HALO: Color = Color(UiTokens.PINK, 0.16)
 ## Kullanılmış hak: aynı kalp, soluk lavanta-gri (renk değil "boş yuva" okunur).
 const HEART_USED_TINT: Color = Color(0.62, 0.58, 0.72, 0.42)
 const HEART_POP: float = 1.14
-## Kopyalar (oyuncu dili Türkçe; kanonik metinler korunur).
-const TITLE: String = "DEVAM ETMEK İSTER MİSİN?"
-const DETAIL: String = "Taşan parçaları temizle, kaldığın yerden devam et."
-const COUNTER_CAPTION: String = "DEVAM HAKKI"
-const PRIMARY: String = "DEVAM ET"
-const PRIMARY_SUB: String = "Reklam izle"
-const SECONDARY: String = "BİTİR"
-const NOTE_REQUESTING: String = "Reklam isteniyor…"
-const NOTE_NO_PROVIDER: String = "Ödüllü reklam henüz bağlı değil."
-const NOTE_EXHAUSTED: String = "Bu turdaki devam hakkın bitti."
+## Kopyalar — çeviri anahtarları (core.csv REV_ / UI_; Türkçe kanonik metinler korunur). Kalıcı pencere: statik
+## metinler bağlı (dil roundlar arasında değişebilir), notlar her gösterimde o anki dilde.
+const TITLE: String = "REV_TITLE"
+const DETAIL: String = "REV_DETAIL"
+const COUNTER_CAPTION: String = "REV_COUNTER"
+const PRIMARY: String = "UI_CONTINUE"
+const PRIMARY_SUB: String = "REV_WATCH_AD"
+const SECONDARY: String = "REV_FINISH"
+const NOTE_REQUESTING: String = "UI_AD_REQUESTING"
+const NOTE_NO_PROVIDER: String = "UI_AD_NOT_CONNECTED"
+const NOTE_EXHAUSTED: String = "REV_EXHAUSTED"
 
 var _frame: Control
 var _heading: Label
@@ -88,7 +89,8 @@ func _ready() -> void:
 	visible = false
 	# Karartma: dokunuş arkadaki board'a sızmaz, ama KAPATMAZ (karar penceresi).
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_frame = UiKit.modal_shell(TITLE, MODAL_WIDTH, &"heading", true, false)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), MODAL_WIDTH, &"heading", true, false)
+	Localization.bind(UiKit.modal_title(_frame), TITLE)
 	_frame.name = "ReviveShell"
 	_anchor.add_child(_frame)
 	_heading = _frame.get_meta(&"heading")
@@ -97,7 +99,8 @@ func _ready() -> void:
 
 	var hero: VBoxContainer = _frame.get_meta(&"hero")
 	hero.add_theme_constant_override("separation", UiTokens.SPACE_MD)
-	_detail = UiKit.label(DETAIL, &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	_detail = UiKit.label(Localization.t(DETAIL), &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_detail, DETAIL)
 	_detail.name = "Detail"
 	_detail.add_theme_font_size_override("font_size", 19)
 	_detail.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -116,7 +119,9 @@ func _ready() -> void:
 
 	var footer: VBoxContainer = _frame.get_meta(&"footer")
 	footer.add_theme_constant_override("separation", UiTokens.SPACE_SM)
-	_continue = UiKit.cta(PRIMARY, PRIMARY_SUB, &"ButtonCTA", "movie")
+	_continue = UiKit.cta(Localization.t(PRIMARY), Localization.t(PRIMARY_SUB), &"ButtonCTA", "movie")
+	Localization.bind(_continue.get_meta(&"title_label"), PRIMARY)
+	Localization.bind(_continue.get_meta(&"subtitle_label"), PRIMARY_SUB)
 	_continue.name = "Continue"
 	GestureGuard.on_pressed(_continue, _on_continue_pressed)
 	footer.add_child(_continue)
@@ -125,7 +130,8 @@ func _ready() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.visible = false
 	footer.add_child(_note)
-	_decline = UiKit.button(SECONDARY, &"ButtonSecondary")
+	_decline = UiKit.button(Localization.t(SECONDARY), &"ButtonSecondary")
+	Localization.bind(_decline, SECONDARY)
 	_decline.name = "Decline"
 	GestureGuard.on_pressed(_decline, func() -> void: decline_pressed.emit())
 	footer.add_child(_decline)
@@ -153,7 +159,8 @@ func _build_counter() -> PanelContainer:
 	column.add_theme_constant_override("separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(column)
-	var caption := UiKit.label(COUNTER_CAPTION, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	var caption := UiKit.label(Localization.t(COUNTER_CAPTION), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(caption, COUNTER_CAPTION)
 	caption.name = "Caption"
 	caption.add_theme_font_size_override("font_size", 13)
 	caption.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
@@ -266,15 +273,15 @@ func _refresh() -> void:
 	var text: String = ""
 	var warning: bool = false
 	if _request_pending:
-		text = NOTE_REQUESTING
+		text = Localization.t(NOTE_REQUESTING)
 	elif _remaining_count <= 0:
-		text = NOTE_EXHAUSTED
+		text = Localization.t(NOTE_EXHAUSTED)
 		warning = true
 	elif _message != "":
 		text = _message
 		warning = true
 	elif not _provider_ready:
-		text = _provider_note if _provider_note != "" else NOTE_NO_PROVIDER
+		text = _provider_note if _provider_note != "" else Localization.t(NOTE_NO_PROVIDER)
 		warning = true
 	_note.text = text
 	_note.visible = text != ""

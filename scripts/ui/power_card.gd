@@ -19,7 +19,8 @@ const ART: float = 92.0
 ## TASK/057 Tur 2: stok rakamı güçlü okunsun (owner) — daha büyük kabarcık + 34 px rakam.
 const STOCK_SIZE: float = 56.0
 const PAD: float = 14.0
-const AD_TEXT: String = "REKLAM İZLE"
+## Çeviri anahtarı (WATCH AD / REKLAM İZLE).
+const AD_TEXT: String = "UI_WATCH_AD"
 
 var _type: PowerUp.Type = PowerUp.Type.BOMB
 var _stock: int = 0
@@ -66,8 +67,12 @@ func _init(type: int = PowerUp.Type.BOMB, stock: int = 0, with_ad: bool = true) 
 		HORIZONTAL_ALIGNMENT_CENTER)
 	_name.name = "Name"
 	_column.add_child(_name)
+	# Yerelleştirme: güç adı dil değişince yeniden yazılır.
+	Localization.locale_changed.connect(func(_locale: String) -> void:
+		_name.text = UiType.upper_tr(PowerUp.display_name(_type)))
 	if with_ad:
-		_ad = SquishyButton.new(AD_TEXT, SquishyButton.Kind.REWARDED_AD, SquishyButton.SizeClass.COMPACT)
+		_ad = SquishyButton.new(Localization.t(AD_TEXT), SquishyButton.Kind.REWARDED_AD, SquishyButton.SizeClass.COMPACT)
+		Localization.bind(_ad, AD_TEXT)
 		_ad.name = "AdCta"
 		_ad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		# Kota / sayaç ÇAĞIRANDAN (reklam düğmesinin ilerleme API'si): bileşen hiçbir günlük kota

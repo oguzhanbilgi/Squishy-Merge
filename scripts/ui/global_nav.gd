@@ -39,11 +39,12 @@ const LAYER: int = 6
 ## Görünen sıra: [ekran indeksi, etiket, picto rolü, merkez mi, avatar mı].
 ## [ekran, etiket, picto, merkez, avatar, vurgu, vurgu dudağı] — tek madalyon ailesi (NavItem); kimlik = picto + vurgu.
 const DESTINATIONS: Array = [
-	[0, "ANA SAYFA", "home", false, false, UiTokens.NAV_ACCENT_HOME, UiTokens.NAV_ACCENT_HOME_DEEP],
-	[3, "MAĞAZA", "shop", false, false, UiTokens.NAV_ACCENT_SHOP, UiTokens.NAV_ACCENT_SHOP_DEEP],
-	[1, "HARİTA", "map", true, false, UiTokens.NAV_ACCENT_MAP, UiTokens.NAV_ACCENT_MAP_DEEP],
-	[2, "KOLEKSİYON", "collection", false, false, UiTokens.NAV_ACCENT_COLLECTION, UiTokens.NAV_ACCENT_COLLECTION_DEEP],
-	[4, "PROFİL", "", false, true, UiTokens.NAV_ACCENT_PROFILE, UiTokens.NAV_ACCENT_PROFILE_DEEP],
+## Etiketler çeviri anahtarı (NAV_*; HOME / ANA SAYFA …) — NavItem bağlar, dil değişince yeniden yazılır.
+	[0, "NAV_HOME", "home", false, false, UiTokens.NAV_ACCENT_HOME, UiTokens.NAV_ACCENT_HOME_DEEP],
+	[3, "NAV_SHOP", "shop", false, false, UiTokens.NAV_ACCENT_SHOP, UiTokens.NAV_ACCENT_SHOP_DEEP],
+	[1, "NAV_MAP", "map", true, false, UiTokens.NAV_ACCENT_MAP, UiTokens.NAV_ACCENT_MAP_DEEP],
+	[2, "NAV_COLLECTION", "collection", false, false, UiTokens.NAV_ACCENT_COLLECTION, UiTokens.NAV_ACCENT_COLLECTION_DEEP],
+	[4, "NAV_PROFILE", "", false, true, UiTokens.NAV_ACCENT_PROFILE, UiTokens.NAV_ACCENT_PROFILE_DEEP],
 ]
 const TRAY_HEIGHT: float = 92.0
 const SIDE_MARGIN: float = 12.0

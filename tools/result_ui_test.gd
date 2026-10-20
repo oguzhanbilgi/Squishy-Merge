@@ -198,7 +198,7 @@ func _test_win() -> void:
 	await _open(LEVEL_04, true, 1230, [_dough(SkinData.Rarity.RARE)], false, false, 6, true)
 	_c("görünür", result.visible)
 	_c("mod WIN", result.mode() == result.Mode.WIN)
-	_c("başlık 'LEVEL 4 TAMAM!'", result.title_text() == "LEVEL 4 TAMAM!")
+	_c("başlık 'BÖLÜM 4 TAMAM!' (terim: LEVEL → BÖLÜM)", result.title_text() == "BÖLÜM 4 TAMAM!")
 	_c("tepelik görünür (kutlama)", result.topper().visible)
 	_c("altın kontur görünür", result.celebration_rim().visible)
 	_c("altın kurdele gövdede, lavanta kurdele gizli", result._hero_ribbon_host.visible and not result._ribbon.visible)
@@ -237,7 +237,7 @@ func _test_win() -> void:
 
 	# Yeni kilit: yalnız Main'in "önce/sonra" bayrağıyla.
 	await _open(LEVEL_04, true, 1230, [_dough(SkinData.Rarity.RARE)], false, true, 6, true)
-	_c("yeni kilit rozeti 'LEVEL 5 AÇILDI'", result.unlock_text() == "LEVEL 5 AÇILDI")
+	_c("yeni kilit rozeti 'BÖLÜM 5 AÇILDI'", result.unlock_text() == "BÖLÜM 5 AÇILDI")
 	_c("rozet hero bölgesinde (kaydırılmaz)", result.unlock_badge() != null
 		and (result.frame().get_meta(&"hero") as Control).is_ancestor_of(result.unlock_badge()))
 	await _leave()
@@ -743,7 +743,7 @@ func _test_level10_endless() -> void:
 	print("-- Level 10 / Sonsuz")
 	var result: CanvasLayer = _main._result
 	await _open(LEVEL_10, true, 5210, [_dough(SkinData.Rarity.RARE)], false, true, 8, true)
-	_c("L10 kazanma başlığı 'LEVEL 10 TAMAM!'", result.title_text() == "LEVEL 10 TAMAM!")
+	_c("L10 kazanma başlığı 'BÖLÜM 10 TAMAM!'", result.title_text() == "BÖLÜM 10 TAMAM!")
 	_c("L10 yeni kilit → 'SONSUZ MOD AÇILDI' (Level 11 yok)", result.unlock_text() == "SONSUZ MOD AÇILDI")
 	_c("L10 kahraman HARİTA (sonraki level rotası icat edilmedi)", result.primary_text() == "HARİTA")
 	_c("L10 3 yıldız (tamamlamak her zaman 3★)", result.star_strip().earned() == 3)

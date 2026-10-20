@@ -179,7 +179,7 @@ func _build_card() -> void:
 func _build_skip() -> void:
 	_skip = Button.new()
 	_skip.name = "Skip"
-	_skip.text = "ATLA"
+	Localization.bind(_skip, "TUT_SKIP")
 	_skip.flat = true
 	_skip.focus_mode = Control.FOCUS_NONE
 	_skip.custom_minimum_size = Vector2(100.0, UiTokens.TOUCH_MIN)

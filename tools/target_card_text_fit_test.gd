@@ -18,10 +18,9 @@ extends Node
 ## Bölümler:
 ##   A  kanonik Türkçe T5   L03 + günlük meydan okuma (BUGÜN rozeti): "Büyük Dumpling" tam görünür
 ##   B  T1–T8 + L1–L10      sekiz tier adı ve on gerçek level; L8 / L10 skor hedefi başlık satırının sağında
-##   C  İngilizce           ürün tek dilli (çeviri kaynağı yok) → Godot'nun GERÇEK çeviri hattından TEST
-##                          kataloğu (en: Dev Dumpling → Gigantic Dumpling, Büyük Dumpling → Big Dumpling):
-##                          etiket çevrilmiş adı çizer, dil değişince ad yeniden sığdırılır; katalog sonda
-##                          kaldırılır, dil geri döner
+##   C  İngilizce           GERÇEK EN katalog (yerelleştirme 2026-10-20): board açıkken Localization.apply("en")
+##                          → "Giant Dumpling" / "GOAL", yeniden sığdırılır; L3 "Big Dumpling" taban puntoda;
+##                          dil geri döner ("Dev Dumpling", taban punto)
 ##   D  RTL yerleşim vekili ürün RTL yerelleştirmesi yok → kart `layout_direction = RTL` (yalnız TEST; Arapça
 ##                          şekillendirme / yedek yazı tipi KANITLANMAZ); üretim yönü zorlamıyor
 ##   E  dar genişlik        öncül: proje tuvali 720x1280 canvas_items + expand, dikey → tuval genişliği hiçbir
@@ -146,8 +145,8 @@ func _remove_translation() -> void:
 	if _translation != null:
 		TranslationServer.remove_translation(_translation)
 		_translation = null
-	if _locale_before != "" and TranslationServer.get_locale() != _locale_before:
-		TranslationServer.set_locale(_locale_before)
+	if _locale_before != "" and Localization.current() != _locale_before:
+		Localization.apply(_locale_before)
 
 
 # --- A) Kanonik Türkçe T5 ------------------------------------------------------------------------
@@ -209,38 +208,35 @@ func _b_all_tiers_and_levels() -> void:
 	_sections_done += 1
 
 
-# --- C) İngilizce: ürün tek dilli → gerçek çeviri hattından TEST kataloğu ----------------------------
+# --- C) İngilizce: gerçek EN katalog + çalışma anı dil değişimi (yerelleştirme 2026-10-20) ---------------
 
 func _c_english_translation_proxy() -> void:
-	print("-- C: İngilizce (ürün tek dilli; Godot çeviri hattından TEST kataloğu vekili)")
+	print("-- C: İngilizce (gerçek EN katalog, board açıkken dil değişimi)")
 	var translations: Variant = ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray())
 	_c("C: ürün çeviri kataloğu Localization yükleyicisinden (project.godot listesi boş; yüklü diller en + tr)",
 		(translations as PackedStringArray).is_empty() and TranslationServer.get_loaded_locales().has("en")
 		and TranslationServer.get_loaded_locales().has("tr"))
 	await _make_level(4)
 	_c("C: TR T6 'Dev Dumpling' taban puntoda (çeviri öncesi)", _font_size() == BASE_SIZE)
-	_locale_before = TranslationServer.get_locale()
-	_translation = Translation.new()
-	_translation.locale = "en"
-	_translation.add_message("Dev Dumpling", "Gigantic Dumpling")
-	_translation.add_message("Büyük Dumpling", "Big Dumpling")
-	TranslationServer.add_translation(_translation)
-	TranslationServer.set_locale("en")
+	# Yerelleştirme (2026-10-20): ürün artık EN + TR — TEST kataloğu yerine GERÇEK katalog ve gerçek çalışma anı dil değişimi
+	# (Localization.apply → locale_changed → HUD yeniden yazar + yeniden sığdırır), board açıkken.
+	_locale_before = Localization.current()
+	Localization.apply("en")
 	await _frames(2)
-	_c("C: TEST kataloğu etkin: etiket 'Gigantic Dumpling' çiziyor, kayıtlı metin aynı ('Dev Dumpling')",
-		_hud.goal_label.atr(_hud.goal_label.text) == "Gigantic Dumpling" and _hud.goal_label.text == "Dev Dumpling")
-	_check_fit("C: EN (çeviri) 'Gigantic Dumpling', dil board açıkken değişti", false)
-	_c("C: dil değişince boyut değişmeden yeniden sığdırıldı (punto tabanın altında)", _font_size() < BASE_SIZE)
+	_c("C: EN katalog etkin, board açıkken dil değişti: T6 'Giant Dumpling' (TR 'Dev Dumpling')",
+		_hud.goal_label.text == "Giant Dumpling" and TierConfig.tier_name(6) == "Giant Dumpling")
+	_check_fit("C: EN 'Giant Dumpling', dil board açıkken değişti", false)
+	_c("C: EN başlık 'GOAL' (HEDEF yerine)", _hud.goal_caption.text == "GOAL")
 	await _make_level(3)
-	_c("C: EN (çeviri) T5 'Big Dumpling' çiziliyor", _hud.goal_label.atr(_hud.goal_label.text) == "Big Dumpling")
-	_check_fit("C: EN (çeviri) 'Big Dumpling'", false)
+	_c("C: EN T5 'Big Dumpling' çiziliyor", _hud.goal_label.text == "Big Dumpling")
+	_check_fit("C: EN 'Big Dumpling'", false)
 	_c("C: kısa EN metni taban puntoda (gereksiz küçültme yok)", _font_size() == BASE_SIZE)
 	await _make_level(4)
-	_remove_translation()
+	Localization.apply(_locale_before)
 	await _frames(2)
-	_c("C: katalog kaldırıldı, dil geri: etiket yine 'Dev Dumpling' çiziyor ve taban puntoya döndü",
-		_hud.goal_label.atr(_hud.goal_label.text) == "Dev Dumpling" and _font_size() == BASE_SIZE
-		and TranslationServer.get_locale() == _locale_before and _translation == null)
+	_c("C: dil geri: etiket yine 'Dev Dumpling' çiziyor ve taban puntoya döndü",
+		_hud.goal_label.text == "Dev Dumpling" and _font_size() == BASE_SIZE
+		and Localization.current() == _locale_before and _translation == null)
 	_check_fit("C: TR geri 'Dev Dumpling'", true)
 	_set_name("Gigantic Dumpling")
 	await _frames(2)

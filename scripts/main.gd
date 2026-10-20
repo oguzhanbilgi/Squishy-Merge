@@ -61,10 +61,10 @@ var _challenge_sheet: DailyChallengeOverlay
 ## kapanınca oyuncu açtığı ekranda kalır. (Meydan okuma ROUND'undan çıkış değişmedi: sonuç / mola → Ana Sayfa.)
 var _challenge_origin_tab: int = 0
 ## TASK/062 Phase 1A: refill penceresinde Hamur satın almasının kaydı yazılamadı (işlem geri alındı) — TASK/061 dili.
-const REFILL_SAVE_FAILED_NOTE: String = "KAYDEDİLEMEDİ"
+const REFILL_SAVE_FAILED_NOTE: String = "ERR_SAVE_FAILED"
 ## TASK/062 Phase 1A.1: refill Hamur satın alması PENDING (güç bellekte + kurtarma kopyasında, kanonik kayıt yazılmadı) —
 ## oyun içi kısa durum bildirimi (HUD durum plakası; modal / yeni akış yok).
-const REFILL_PENDING_NOTE: String = "KAYIT BEKLİYOR"
+const REFILL_PENDING_NOTE: String = "ERR_SAVE_PENDING"
 ## Android geri tusu debounce (bkz. _notification).
 const BACK_DEBOUNCE_MSEC: int = 250
 var _last_back_msec: int = -1000
@@ -1336,7 +1336,7 @@ func _request_daily_rewarded(kind: String) -> void:
 	var quota_ok: bool = DailyRewards.ad_dough_available() if kind == "daily_dough" \
 		else DailyRewards.ad_chests_remaining() > 0
 	if not quota_ok:
-		_daily_rewards.show_unavailable(kind, "Bugünkü hakkın doldu, yarın yenilenir.",
+		_daily_rewards.show_unavailable(kind, Localization.t("DAILY_LIMIT_REACHED"),
 			_daily_provider_ready(), _provider_note())
 		return
 	# Yeni talep = yeni token. Önceki talebin callback'i artık geçersiz.
@@ -1366,7 +1366,7 @@ func grant_daily_chest(day_key: String, token: int) -> bool:
 	var reward: DailyChestReward = DailyRewards.grant_ad_chest(day_key)
 	if reward == null:
 		# Kota dolu / gün değişti (yarış): ödül yok, pencere açık kalır.
-		_daily_rewards.show_unavailable("daily_chest", "Bugünkü hakkın doldu, yarın yenilenir.",
+		_daily_rewards.show_unavailable("daily_chest", Localization.t("DAILY_LIMIT_REACHED"),
 			_daily_provider_ready(), _provider_note())
 		return false
 	_daily_rewards.show_reveal(reward)
@@ -1382,12 +1382,12 @@ func grant_daily_dough(day_key: String, token: int) -> bool:
 		return false
 	_clear_daily_request()
 	if not DailyRewards.grant_ad_dough(day_key):
-		_daily_rewards.show_unavailable("daily_dough", "Bugünkü hakkın doldu, yarın yenilenir.",
+		_daily_rewards.show_unavailable("daily_dough", Localization.t("DAILY_LIMIT_REACHED"),
 			_daily_provider_ready(), _provider_note())
 		return false
 	AudioManager.play(&"daily_reward")
 	Haptics.medium()
-	_daily_rewards.show_unavailable("daily_dough", "+%d Hamur eklendi!" % DailyRewards.AD_DOUGH_AMOUNT,
+	_daily_rewards.show_unavailable("daily_dough", Localization.t("DAILY_DOUGH_ADDED", [DailyRewards.AD_DOUGH_AMOUNT]),
 		_daily_provider_ready(), _provider_note())
 	_refresh_shell_dough()
 	return true
@@ -1657,7 +1657,7 @@ func _provider_note() -> String:
 ## yoksa pencerenin "henüz bağlı değil" metni.
 func _unavailable_note() -> String:
 	var note: String = _provider_note()
-	return note if note != "" else "Ödüllü reklam henüz bağlı değil."
+	return note if note != "" else Localization.t("UI_AD_NOT_CONNECTED")
 
 
 ## Pencere açıldı: sağlayıcı hazırlanmaya başlasın (önyükleme / yeniden dene).
@@ -1845,7 +1845,7 @@ func grant_rewarded_power(type: int, token: int) -> bool:
 		notify_power_rewarded_unavailable("")
 		return false
 
-	_finish_refill(type as PowerUp.Type, "+1 %s kazandın!")
+	_finish_refill(type as PowerUp.Type, "GAME_POWER_EARNED")
 	return true
 
 
@@ -1860,7 +1860,7 @@ func _on_dough_refill_requested(type: int) -> void:
 		# TASK/062 Phase 1A: kayıt yazılamadı — işlem geri alındı (Hamur / stok aynı), pencere açık kalır, sahte başarı
 		# yok; sebep "Hamur yetersiz" DEĞİL. Yeniden basmak aynı tek satın almayı yeniden dener.
 		AudioManager.play(&"ui_invalid")
-		_refill.show_unavailable(REFILL_SAVE_FAILED_NOTE, _power_provider_ready(), _provider_note())
+		_refill.show_unavailable(Localization.t(REFILL_SAVE_FAILED_NOTE), _power_provider_ready(), _provider_note())
 		return
 	if bought != SaveManager.PurchaseResult.PURCHASED and bought != SaveManager.PurchaseResult.PENDING:
 		# Yetersiz Hamur: HİÇBİR state değişmez, pencere açık kalır. TASK/060: sebep tek yerde (Hamur karosu "Hamur
@@ -1874,7 +1874,7 @@ func _on_dough_refill_requested(type: int) -> void:
 	_cancel_rewarded_request()
 	# TASK/062 Phase 1A: PENDING = güç bellekte + doğrulanmış kurtarma kopyasında (oyun sürer) ama kanonik kayıt henüz
 	# yazılmadı → satın alma sesi / titreşimiyle KUTLANMAZ (nötr seçim sesi).
-	_finish_refill(type as PowerUp.Type, "+1 %s alındı!", bought == SaveManager.PurchaseResult.PURCHASED)
+	_finish_refill(type as PowerUp.Type, "GAME_POWER_BOUGHT", bought == SaveManager.PurchaseResult.PURCHASED)
 
 
 ## Refill başarılı: pencereyi kapat, oyunu sürdür ve oyuncunun ilk
@@ -1895,8 +1895,8 @@ func _finish_refill(type: PowerUp.Type, message: String, celebrate: bool = true)
 		_board.exit_refill_pending(true)
 		if not celebrate:
 			# PENDING: oyuncu işlemin kalıcı kayda henüz ulaşmadığını bilsin (Mağaza'daki "KAYIT BEKLİYOR" ile aynı söz).
-			_board.flash_status(REFILL_PENDING_NOTE)
-	print_verbose(message % PowerUp.display_name(type))
+			_board.flash_status(Localization.t(REFILL_PENDING_NOTE))
+	print_verbose(Localization.t(message, [PowerUp.display_name(type)]))
 
 
 ## Reklam yüklenemedi / gösterilemedi / ödül kazanılmadı. Pencere AÇIK

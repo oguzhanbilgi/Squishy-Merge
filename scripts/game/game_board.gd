@@ -631,7 +631,8 @@ func set_tutorial_pending_tier(tier: int) -> void:
 # DROP_COOLDOWN AYNI; kip kapaliyken (varsayilan) hicbir yol degismez.
 
 ## Sonuc sebebi plakasi: son izinli birakistan sonra yatisma boyunca.
-const CHALLENGE_SETTLE_STATUS: String = "Hamle bitti"
+## Çeviri anahtarı (Out of moves / Hamle bitti).
+const CHALLENGE_SETTLE_STATUS: String = "GAME_OUT_OF_MOVES"
 
 ## Meydan okuma kipi (add_child'dan ONCE, `setup` ile birlikte — `_ready` ilk iki parcayi bu
 ## kaynaktan ceker). `sequence_source`: production DropBag'in arayuzu (`next_tier()`), global
@@ -700,7 +701,7 @@ func _begin_challenge_settle(final_piece: Dumpling) -> void:
 	_settle_quiet = 0.0
 	_settle_piece = final_piece
 	_settle_landed = false
-	_hud.set_status(CHALLENGE_SETTLE_STATUS)
+	_hud.set_status(Localization.t(CHALLENGE_SETTLE_STATUS))
 
 
 ## Fizik adiminda (duraklatilmisken calismaz — mola / ayarlar suresi sayilmaz). Sessiz pencere son
@@ -1705,7 +1706,7 @@ func _use_shake() -> void:
 	var bodies: Array[Dumpling] = PowerUpController.shakeable(_dumpling_layer.get_children())
 	if bodies.is_empty():
 		# Board boşken sarsıntının etkisi olmaz — stok harcanmasın.
-		_flash_status("Sarsılacak parça yok")
+		_flash_status(Localization.t("GAME_NOTHING_TO_SHAKE"))
 		return
 	if not _powerups.consume(PowerUp.Type.SHAKE):
 		return
@@ -1725,7 +1726,7 @@ func _use_shake() -> void:
 	AudioManager.play(&"shake")
 	# TEK darbe: sarsıntı boyunca tekrar titreşim yok.
 	Haptics.medium()
-	_flash_status("Sarsıntı!")
+	_flash_status(Localization.t("GAME_SHAKE"))
 
 	# --- Sunum (M8.5-07). IMPULSE DEĞERLERİ DEĞİŞMEDİ. ---
 	#
@@ -1744,7 +1745,7 @@ func _use_clear_small() -> void:
 	var targets: Array[Dumpling] = PowerUpController.clearable(_dumpling_layer.get_children())
 	if targets.is_empty():
 		# Küçük parça yoksa güç TÜKETİLMEZ (GAME_DESIGN.md §10).
-		_flash_status("Küçük parça yok")
+		_flash_status(Localization.t("GAME_NO_SMALL_PIECES"))
 		return
 	if not _powerups.consume(PowerUp.Type.CLEAR_SMALL):
 		return
@@ -1773,7 +1774,7 @@ func _use_clear_small() -> void:
 		var delay: float = float(index) * CLEAR_STAGGER
 		var timer := get_tree().create_timer(delay)
 		timer.timeout.connect(func() -> void: _pop_and_free(dumpling))
-	_flash_status("%d parça temizlendi" % targets.size())
+	_flash_status(Localization.t("GAME_PIECES_CLEARED", [targets.size()]))
 
 
 ## Tek bir parçayı patlatıp kaldırır. Hem Temizleyici hem devam (revive)
@@ -1972,7 +1973,7 @@ func _resolve_annihilation(a: Dumpling, b: Dumpling, point: Vector2) -> void:
 	AudioManager.play(&"annihilation")
 	Haptics.strong()
 	_register_combo()
-	_flash_status("%s x2  +%d!" % [TierConfig.tier_name(tier), TierConfig.ANNIHILATION_BONUS])
+	_flash_status(Localization.t("GAME_DOUBLE_KING", [TierConfig.tier_name(tier), TierConfig.ANNIHILATION_BONUS]))
 
 
 ## Art arda gelen merge'leri zincirler. Tek merge combo sayılmaz.
@@ -2569,7 +2570,7 @@ func _enter_fail_pending() -> void:
 	# Yumuşak inen ton + tek kontrollü darbe; sert buzzer yok.
 	AudioManager.play(&"fail")
 	Haptics.medium()
-	_hud.set_status("Taştı!")
+	_hud.set_status(Localization.t("GAME_OVERFLOW"))
 	revive_offered.emit(revives_remaining())
 
 
@@ -2608,7 +2609,7 @@ func grant_revive() -> bool:
 
 	AudioManager.play(&"revive")
 	Haptics.medium()
-	_flash_status("Devam! %d parça kurtarıldı" % rescued)
+	_flash_status(Localization.t("GAME_REVIVED", [rescued]))
 	revive_granted.emit(_revives_used, revives_remaining())
 	return true
 
@@ -2684,7 +2685,7 @@ func _finish(won: bool) -> void:
 	_clear_target_highlights()
 	_power_bar.set_enabled(false)
 	_set_combo_text("")
-	_hud.set_status("Hedef tamam!" if won else "Bitti")
+	_hud.set_status(Localization.t("GAME_GOAL_DONE") if won else Localization.t("GAME_OVER"))
 	AudioManager.play(&"round_win" if won else &"round_lose")
 	if won:
 		_play_goal_celebration()

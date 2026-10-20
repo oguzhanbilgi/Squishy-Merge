@@ -1348,7 +1348,7 @@ func _test_main_integration() -> void:
 	board._enter_fail_pending()
 	await _settle(2)
 	_c("3. teklif: hak yok -> CTA pasif, 'hakkın bitti' (reklam hazır olsa da)", offer.visible
-		and offer.continue_button().disabled and offer.note_text() == offer.NOTE_EXHAUSTED and m.is_rewarded_ready())
+		and offer.continue_button().disabled and offer.note_text() == Localization.t(offer.NOTE_EXHAUSTED) and m.is_rewarded_ready())
 	_c("hak yokken grant_revive() false (round başına 2 KİLİTLİ)", not _main.grant_revive())
 	_main.decline_revive()
 	await _settle(2)
@@ -1399,7 +1399,7 @@ func _test_main_integration() -> void:
 	board._on_power_refill_requested(int(PowerUp.Type.BOMB))
 	await _settle(3)
 	_c("Bomba 2/2 -> Bomba'da İZLE pasif + 'Bugünlük bitti' notu, reklam hazır olsa da",
-		refill.visible and refill._ad.disabled and refill.ad_note_text() == refill.NOTE_QUOTA_USED and m.is_rewarded_ready())
+		refill.visible and refill._ad.disabled and refill.ad_note_text() == Localization.t(refill.NOTE_QUOTA_USED) and m.is_rewarded_ready())
 	refill._on_ad_pressed()
 	await _settle(1)
 	_c("Bomba 2/2 iken talep SDK'ya gitmez", fake.rewarded_shows.size() == 4)
@@ -1449,9 +1449,13 @@ func _test_main_integration() -> void:
 	_main.open_settings()
 	await _settle(2)
 	_c("form sunulmayan bölgede 'Gizlilik seçenekleri' satırı GİZLİ", not settings.privacy_options_row().visible)
-	_c("gizlilik metni reklamı doğru anlatıyor (AdMob, geçiş reklamı dahil, satın alma yok)", settings.PRIVACY_TEXT.contains("AdMob")
-		and settings.PRIVACY_TEXT.contains("geçiş") and settings.PRIVACY_TEXT.contains("satın alma yok")
-		and not settings.PRIVACY_TEXT.contains("reklam ve uygulama içi satın alma da yok"))
+	# Yerelleştirme (2026-10-20): metin anahtarda; 8 ürünlük owner kararıyla "satın alma yok" cümlesi yerine isteğe bağlı
+	# Google Play satın alması (kart verisi oyunda yok) anlatılır.
+	var privacy_tr: String = Localization.t(settings.PRIVACY_TEXT)
+	_c("gizlilik metni reklamı doğru anlatıyor (AdMob, geçiş reklamı dahil; satın alma Google Play, kart verisi yok)",
+		privacy_tr.contains("AdMob") and privacy_tr.contains("geçiş") and privacy_tr.contains("Google Play")
+		and privacy_tr.contains("kart bilgini görmez") and not privacy_tr.contains("satın alma yok")
+		and not privacy_tr.contains("reklam ve uygulama içi satın alma da yok"))
 	_main.close_settings()
 	fake.form_available = true
 	fake.privacy_status = AdBackend.PrivacyOptionsStatus.REQUIRED
@@ -1460,7 +1464,7 @@ func _test_main_integration() -> void:
 	_main.open_settings()
 	await _settle(2)
 	_c("UMP privacy status REQUIRED -> satır GÖRÜNÜR ('Gizlilik seçenekleri' + Aç)", settings.privacy_options_row().visible
-		and settings.privacy_options_button().text == settings.PRIVACY_OPTIONS_BUTTON)
+		and settings.privacy_options_button().text == Localization.t(settings.PRIVACY_OPTIONS_BUTTON))
 	_c("gizlilik politikası URL'i yok -> 'Gizlilik politikası' satırı GİZLİ (M9-01, sahte bağlantı yok)",
 		not settings.privacy_policy_row().visible)
 	settings.privacy_options_button().pressed.emit()

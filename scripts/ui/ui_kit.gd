@@ -303,7 +303,7 @@ static func icon_well(tex: Texture2D, tint: Color, size: float,
 
 ## Rarity cerceveli onizleme (skin karti): item cercevesi rarity renginde.
 static func rarity_frame(tex: Texture2D, rarity: int, art_size: float) -> PanelContainer:
-	var frame := panel(_rarity_variation("RarityFrame", rarity))
+	var frame := panel(_rarity_variation("RarityFrame", rarity))  # i18n-ok: variation adi
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.add_child(art(tex, art_size))
 	return frame
@@ -407,7 +407,7 @@ static func badge(text: String, variation: StringName = &"Badge",
 ## Rarity etiketi ("EFSANEVİ"): trapez govde rarity renginde. Yazi oyuncu
 ## dili (M8.6-06 `SkinData.rarity_display_upper`); variation adi ic ad.
 static func rarity_tag(rarity: int) -> PanelContainer:
-	var tag := panel(_rarity_variation("Rarity", rarity))
+	var tag := panel(_rarity_variation("Rarity", rarity))  # i18n-ok: variation adi
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var text := label(SkinData.rarity_display_upper(rarity), &"LabelBadgeOnDark")
 	tag.add_child(text)
@@ -447,7 +447,7 @@ static func price_row(icon_tex: Texture2D, price: int,
 	row.add_theme_constant_override("separation", UiTokens.SPACE_XS + 2)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(art(icon_tex, UiTokens.ICON_SMALL + 2))
-	row.add_child(label("%d Hamur" % price, variation))
+	row.add_child(label(Localization.t("UI_DOUGH_AMOUNT", [price]), variation))
 	return row
 
 
@@ -622,7 +622,7 @@ static func hud_card(back: Control, front: Control, with_stars: bool = false,
 
 ## HUD plakasi icin kucuk buyuk-harf baslik + deger sutunu (SKOR / 1 240).
 static func hud_caption(text: String) -> Label:
-	return label(text.to_upper(), &"LabelHudCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	return label(Localization.upper(text), &"LabelHudCaption", HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # --- Home hub (M8.6-03B) -----------------------------------------------------
@@ -1407,6 +1407,20 @@ static func modal_shell(title: String, width: float = 560.0,
 	return frame
 
 
+## `modal_shell` basligini tasiyan etiket (kurdele ya da govde ici baslik) — yerellestirme bagi icin
+## (`Localization.bind(UiKit.modal_title(frame), "KEY")`). Yoksa null.
+static func modal_title(frame: Control) -> Label:
+	if frame == null:
+		return null
+	var heading: Variant = frame.get_meta(&"heading", null) if frame.has_meta(&"heading") else null
+	if heading is Label:
+		return heading
+	var ribbon: Variant = frame.get_meta(&"ribbon") if frame.has_meta(&"ribbon") else null
+	if ribbon is Control and (ribbon as Control).has_meta(&"title_label"):
+		return (ribbon as Control).get_meta(&"title_label")
+	return null
+
+
 ## Govde/altlik gorunurlugu + kaydirilan govdenin yuksekligi. Acilista
 ## (icerik dolduktan sonra) ve icerik degisince cagrilir. Kural: govde dogal
 ## yuksekligine kadar buyur; guvenli tavani asarsa `MODAL_BODY_MIN`'in
@@ -1709,6 +1723,10 @@ static func section_header_v3(title: String, accessory: Control = null,
 	return row
 
 
+## `confirm_shell` varsayilan ikincil dugmesi (yerellestirme: UI_CANCEL ile degistirilir).
+const CONFIRM_CANCEL_DEFAULT: String = "\u0001cancel"  # i18n-ok: ic isaret
+
+
 ## V3 onay penceresi: `modal_shell` v2 (oturmus X, kaydirilan govde, sabit
 ## altlik) + govde mesaji + altlikta yan yana ikincil / birincil SquishyButton.
 ## Iskeleti CAGIRAN monte eder (karartma + CenterContainer — `attach_dim_close`
@@ -1716,7 +1734,11 @@ static func section_header_v3(title: String, accessory: Control = null,
 ## `GestureGuard.on_pressed` ile baglar. Meta: "primary_button",
 ## "secondary_button", "message_label" (+ modal_shell metalari).
 static func confirm_shell(title: String, message: String, primary_text: String,
-		secondary_text: String = "VAZGEÇ", primary_kind: int = 0, width: float = 560.0) -> Control:
+		secondary_text: String = CONFIRM_CANCEL_DEFAULT, primary_kind: int = 0, width: float = 560.0) -> Control:
+	# Yerelleştirme: varsayılan ikincil düğme = UI_CANCEL (Cancel / Vazgeç), dil değişince yeniden yazılır.
+	var cancel_bound: bool = secondary_text == CONFIRM_CANCEL_DEFAULT
+	if cancel_bound:
+		secondary_text = Localization.t("UI_CANCEL")
 	var frame: Control = modal_shell(title, width, &"ribbon", false, true)
 	var body: VBoxContainer = frame.get_meta(&"body")
 	var message_label: Label = UiType.v3_label(message, UiType.V3_BODY, false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -1732,6 +1754,8 @@ static func confirm_shell(title: String, message: String, primary_text: String,
 	var secondary: SquishyButton = null
 	if not secondary_text.is_empty():
 		secondary = SquishyButton.new(secondary_text, SquishyButton.Kind.SECONDARY)
+		if cancel_bound:
+			Localization.bind(secondary, "UI_CANCEL")
 		secondary.name = "Secondary"
 		secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(secondary)

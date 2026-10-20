@@ -247,7 +247,7 @@ func _test_revive_structure() -> void:
 	_c("karartma tam ekran, STOP, α .62", dim.mouse_filter == Control.MOUSE_FILTER_STOP
 		and dim.anchor_right == 1.0 and dim.anchor_bottom == 1.0 and is_equal_approx(dim.color.a, 0.62))
 	_c("karartmaya dokunuş kapatmaz (gui_input bağlı değil)", not dim.gui_input.get_connections().size() > 0)
-	_c("başlık kanonik", (frame.get_meta(&"heading") as Label).text == offer.TITLE)
+	_c("başlık kanonik", (frame.get_meta(&"heading") as Label).text == Localization.t(offer.TITLE))
 	_c("DEVAM ET kahraman CTA (ButtonCTA) + 'Reklam izle' + film pictosu",
 		offer.continue_button().theme_type_variation == &"ButtonCTA"
 		and (offer.continue_button().get_meta(&"title_label") as Label).text == "DEVAM ET"
@@ -285,7 +285,7 @@ func _test_revive_states() -> void:
 	await _settle(2)
 	_c("B: talep sağlayıcıya tam bir kez gitti", stub.revive_requests == 1 and requested[0] == 1)
 	_c("B: CTA kilitli + 'Reklam isteniyor…' (bekleme)", offer.continue_button().disabled and offer.is_request_pending()
-		and offer.note_text() == offer.NOTE_REQUESTING)
+		and offer.note_text() == Localization.t(offer.NOTE_REQUESTING))
 	offer.continue_button().pressed.emit()
 	offer._on_continue_pressed()
 	await _settle(2)
@@ -322,7 +322,7 @@ func _test_revive_states() -> void:
 	_main.set_rewarded_provider(null)
 	await _open_offer(0)
 	_c("E: sağlayıcı yok → DEVAM ET PASİF + 'henüz bağlı değil', BİTİR aktif",
-		offer.continue_button().disabled and offer.note_text() == offer.NOTE_NO_PROVIDER
+		offer.continue_button().disabled and offer.note_text() == Localization.t(offer.NOTE_NO_PROVIDER)
 		and not offer.decline_button().disabled and offer.hearts_available() == 2)
 	var before_req: int = requested[0]
 	offer._on_continue_pressed()
@@ -345,7 +345,7 @@ func _test_revive_states() -> void:
 	await _settle(1)
 	_c("F: 0/2 savunma: iki soluk kalp, CTA pasif, 'hakkın bitti'", offer.hearts_available() == 0
 		and offer.remaining_text() == "0 / 2" and offer.continue_button().disabled
-		and offer.note_text() == offer.NOTE_EXHAUSTED)
+		and offer.note_text() == Localization.t(offer.NOTE_EXHAUSTED))
 	offer._on_continue_pressed()
 	_c("F: hak yokken talep yok", requested[0] == before_req)
 	offer.hide_offer()
@@ -506,7 +506,7 @@ func _test_refill_powers() -> void:
 			(refill._dough as SquishyButton).state() == SquishyButton.State.NORMAL
 			and refill.balance_text() == "500" and refill.dough_note_text() == "")
 		_c("%s: sağlayıcı yok → REKLAM İZLE pasif + sebep" % PowerUp.display_name(type), refill._ad.disabled
-			and refill.ad_note_text() == refill.NOTE_NO_PROVIDER)
+			and refill.ad_note_text() == Localization.t(refill.NOTE_NO_PROVIDER))
 		_c("%s: hiçbir güç aktive olmadı, board donuk, güç çubuğu kapalı" % PowerUp.display_name(type),
 			not board._powerups.is_armed() and board.is_refill_pending() and board._is_paused() and not board._power_bar._enabled)
 		# Yetersiz Hamur: fiyatın 1 altı.
@@ -551,7 +551,7 @@ func _test_refill_rewarded() -> void:
 	_c("talep sağlayıcıya tam bir kez (tip Bomba, token > 0)", stub.power_requests == 1 and stub.last_type == int(PowerUp.Type.BOMB)
 		and stub.last_token > 0 and requested[0] == 1)
 	_c("talep: buton kilitli + 'Reklam isteniyor…'", refill._ad.disabled and refill.is_request_pending()
-		and refill.ad_note_text() == refill.NOTE_REQUESTING)
+		and refill.ad_note_text() == Localization.t(refill.NOTE_REQUESTING))
 	refill._ad.pressed.emit()
 	refill._on_ad_pressed()
 	await _settle(1)
@@ -575,7 +575,7 @@ func _test_refill_rewarded() -> void:
 	await _open_refill(PowerUp.Type.BOMB)
 	_c("Bomba 2/2 → İZLE pasif (EXHAUSTED), '2/2', 'Bugünlük bitti — yarın yenilenir'; Hamur açık", refill._ad.disabled
 		and (refill._ad as SquishyButton).state() == SquishyButton.State.EXHAUSTED and refill.quota_text() == "2/2"
-		and refill.ad_note_text() == refill.NOTE_QUOTA_USED and not refill._dough.disabled)
+		and refill.ad_note_text() == Localization.t(refill.NOTE_QUOTA_USED) and not refill._dough.disabled)
 	refill._on_ad_pressed()
 	_c("kota doluyken talep üretilmez", requested[0] == 1)
 	await _close_refill()
@@ -585,7 +585,7 @@ func _test_refill_rewarded() -> void:
 	_main.set_rewarded_provider(null)
 	await _open_refill(PowerUp.Type.BOMB)
 	_c("sağlayıcı yok → pasif + sebep; kota 0/2 görünür ama buton kapalı", refill._ad.disabled
-		and refill.ad_note_text() == refill.NOTE_NO_PROVIDER and refill.quota_text() == "0/2")
+		and refill.ad_note_text() == Localization.t(refill.NOTE_NO_PROVIDER) and refill.quota_text() == "0/2")
 	refill._on_ad_pressed()
 	_c("sağlayıcı yokken talep üretilmez", requested[0] == 1)
 	await _close_refill()

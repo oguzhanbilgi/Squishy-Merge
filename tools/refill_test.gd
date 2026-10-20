@@ -318,7 +318,7 @@ func _scenario_dough_insufficient() -> void:
 	# alinmaz) + karoda "Hamur yetersiz".
 	_check("yetersiz Hamur -> CTA INSUFFICIENT + sebep",
 		_refill()._dough.state() == SquishyButton.State.INSUFFICIENT
-		and _refill().dough_note_text() == _refill().NOTE_NO_DOUGH)
+		and _refill().dough_note_text() == Localization.t(_refill().NOTE_NO_DOUGH))
 	_main._on_dough_refill_requested(int(t))
 	await get_tree().process_frame
 
@@ -329,7 +329,7 @@ func _scenario_dough_insufficient() -> void:
 	_check_eq("kota tuketilmedi", RewardedPolicy.grants_today(t), 0)
 	# TASK/060: sebep tek yerde — Hamur karosunda "Hamur yetersiz" (+ ui_invalid); altlikta ikinci kopya yok.
 	_check("basis geri bildirimi: karo sebebi 'Hamur yetersiz', altlik bos (tek sebep)",
-		_refill().dough_note_text() == _refill().NOTE_NO_DOUGH and _refill().note_text() == "")
+		_refill().dough_note_text() == Localization.t(_refill().NOTE_NO_DOUGH) and _refill().note_text() == "")
 	await _capture("f04_hamur_yetmiyor.png")
 
 
@@ -493,7 +493,7 @@ func _scenario_quota_exhausted() -> void:
 	_check("kota dolu -> reklam CTA PASIF", _refill()._ad.disabled)
 	_check("kota dolu -> Hamur CTA hala AKTIF", not _refill()._dough.disabled)
 	_check("kota cipi 2/2 + 'bugunluk bitti' notu", _refill().quota_text() == "2/2"
-		and _refill().ad_note_text() == _refill().NOTE_QUOTA_USED)
+		and _refill().ad_note_text() == Localization.t(_refill().NOTE_QUOTA_USED))
 	await _capture("f05_kota_dolu.png")
 
 	# Kota dolu iken talep gelse bile grant olmamali.

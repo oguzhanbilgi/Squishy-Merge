@@ -23,9 +23,11 @@ signal exit_pressed
 
 ## TASK/065: kurdele ve altlık yazıları diğer pencerelerle aynı BÜYÜK HARF dilinde (GÖREVLER / AYARLAR / DEVAM ET …);
 ## eylemler ve sözcükler aynen. Türkçe büyük harf elle yazılır ("İ" — `to_upper()` Türkçe değil).
-const TITLE: String = "MOLA"
-const RESTART_TEXT: String = "YENİDEN BAŞLAT"
-const EXIT_TEXT: String = "ANA MENÜYE DÖN"
+## Yerelleştirme: çeviri anahtarları (core.csv GAME_PAUSE_*); etiketler bağlı, dil değişince yeniden yazılır.
+const TITLE: String = "GAME_PAUSED"
+const RESUME_TEXT: String = "GAME_RESUME"
+const RESTART_TEXT: String = "GAME_RESTART"
+const EXIT_TEXT: String = "GAME_EXIT_TO_MENU"
 
 var _frame: Control
 var _resume: Button
@@ -38,7 +40,8 @@ var _exit: Button
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell(TITLE, 560.0, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), 560.0, &"ribbon", false, true)
+	Localization.bind(UiKit.modal_title(_frame), TITLE)
 	_anchor.add_child(_frame)
 	var footer: VBoxContainer = _frame.get_meta(&"footer")
 	footer.add_theme_constant_override("separation", UiTokens.SPACE_MD)
@@ -46,16 +49,19 @@ func _ready() -> void:
 	top_gap.custom_minimum_size = Vector2(0, UiTokens.SPACE_SM)
 	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(top_gap)
-	_resume = UiKit.cta("DEVAM ET", "", &"ButtonCTA", "play")
+	_resume = UiKit.cta(Localization.t(RESUME_TEXT), "", &"ButtonCTA", "play")
+	Localization.bind(_resume.get_meta(&"title_label"), RESUME_TEXT)
 	_resume.name = "Resume"
 	GestureGuard.on_pressed(_resume, _emit_if_open.bind(resume_pressed))
 	footer.add_child(_resume)
-	_restart = UiKit.button(RESTART_TEXT, &"ButtonSecondary", "refresh")
+	_restart = UiKit.button(Localization.t(RESTART_TEXT), &"ButtonSecondary", "refresh")
+	Localization.bind(_restart, RESTART_TEXT)
 	_restart.name = "Restart"
 	GestureGuard.on_pressed(_restart, _emit_if_open.bind(restart_pressed))
 	footer.add_child(_restart)
 	footer.add_child(UiKit.settings_divider())
-	_exit = UiKit.button(EXIT_TEXT, &"ButtonDanger", "home")
+	_exit = UiKit.button(Localization.t(EXIT_TEXT), &"ButtonDanger", "home")
+	Localization.bind(_exit, EXIT_TEXT)
 	_exit.name = "Exit"
 	GestureGuard.on_pressed(_exit, _emit_if_open.bind(exit_pressed))
 	footer.add_child(_exit)

@@ -20,14 +20,15 @@ extends PanelContainer
 ## satırlar baştan yerleşir (şeffaf), akış sırasında belirir: altlık zıplamaz.
 
 const PANEL_MARGIN: Vector4 = Vector4(18, 10, 18, 14)
-const GAIN_FORMAT: String = "+%d XP"
-const LEVEL_UP_TEXT: String = "SEVİYE ATLADIN! · LV. %d"
-const ONE_ACHIEVEMENT: String = "Başarım açıldı: %s"
-const MANY_ACHIEVEMENTS: String = "%d başarım açıldı"
-const ONE_MISSION: String = "GÖREV TAMAMLANDI"
-const MANY_MISSIONS: String = "%d GÖREV TAMAMLANDI"
+## Kopyalar — çeviri anahtarları (yerelleştirme 2026-10-20, core.csv RES_*); "+%d XP" dilden bağımsız.
+const GAIN_FORMAT: String = "+%d XP"  # i18n-ok: XP birimi dilden bağımsız
+const LEVEL_UP_TEXT: String = "RES_LEVEL_UP"
+const ONE_ACHIEVEMENT: String = "RES_ONE_ACHIEVEMENT"
+const MANY_ACHIEVEMENTS: String = "RES_MANY_ACHIEVEMENTS"
+const ONE_MISSION: String = "RES_ONE_MISSION"
+const MANY_MISSIONS: String = "RES_MANY_MISSIONS"
 ## TASK/061: görev rozetinin ikinci vurgusu — ödül GÖREVLER penceresinde alınır (bu şerit Hamur vermez).
-const MISSION_CLAIM_TAG: String = "ÖDÜLÜ AL"
+const MISSION_CLAIM_TAG: String = "UI_CLAIM"
 const FLOW_DELAY: float = 0.35
 
 var _bar: PlayerLevelBar
@@ -62,7 +63,7 @@ func _init() -> void:
 	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar.level_crossed.connect(_on_level_crossed)
 	top.add_child(_bar)
-	_gain = UiKit.label("+0 XP", &"LabelTitle", HORIZONTAL_ALIGNMENT_RIGHT)
+	_gain = UiKit.label("+0 XP", &"LabelTitle", HORIZONTAL_ALIGNMENT_RIGHT)  # i18n-ok: XP birimi dilden bağımsız
 	_gain.name = "Gain"
 	_gain.add_theme_font_size_override("font_size", 26)
 	_gain.add_theme_color_override("font_color", UiTokens.MINT_DEEP)
@@ -130,7 +131,8 @@ func _claim_tag() -> PanelContainer:
 	var gift := UiKit.art(UiKit.icon_texture("gift"), 18.0, UiTokens.GOLD_DEEP)
 	gift.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(gift)
-	var label := UiKit.label(MISSION_CLAIM_TAG, &"LabelBadge")
+	var label := UiKit.label(Localization.t(MISSION_CLAIM_TAG), &"LabelBadge")
+	Localization.bind(label, MISSION_CLAIM_TAG)
 	label.name = "ClaimTagLabel"
 	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
@@ -153,23 +155,23 @@ func present(summary: Dictionary) -> void:
 	var leveled: bool = int(summary.get("levels_gained", 0)) > 0
 	_level_up.visible = leveled
 	_level_up.modulate.a = 0.0
-	_level_up_label.text = LEVEL_UP_TEXT % int(summary.get("level_after", 1))
+	_level_up_label.text = Localization.t(LEVEL_UP_TEXT, [int(summary.get("level_after", 1))])
 	var fresh: Array = summary.get("new_achievements", [])
 	_achievement.visible = not fresh.is_empty()
 	_achievement.modulate.a = 0.0
 	if fresh.size() == 1:
-		_achievement_label.text = ONE_ACHIEVEMENT % String(AchievementCatalog.find(fresh[0]).get("name", ""))
+		_achievement_label.text = Localization.t(ONE_ACHIEVEMENT, [String(AchievementCatalog.find(fresh[0]).get("name", ""))])
 	elif fresh.size() > 1:
-		_achievement_label.text = MANY_ACHIEVEMENTS % fresh.size()
+		_achievement_label.text = Localization.t(MANY_ACHIEVEMENTS, [fresh.size()])
 	# TASK/046: bu round'da tamamlanan görevler (Main: SaveManager.record_mission_round sonucu).
 	var missions: Variant = summary.get("missions", {})
 	var done: Array = (missions as Dictionary).get("completed", []) if missions is Dictionary else []
 	_mission.visible = not done.is_empty()
 	_mission.modulate.a = 0.0
 	if done.size() == 1:
-		_mission_label.text = ONE_MISSION
+		_mission_label.text = Localization.t(ONE_MISSION)
 	elif done.size() > 1:
-		_mission_label.text = MANY_MISSIONS % done.size()
+		_mission_label.text = Localization.t(MANY_MISSIONS, [done.size()])
 	_extras.visible = leveled or not fresh.is_empty() or not done.is_empty()
 
 
@@ -256,7 +258,7 @@ func achievement_text() -> String:
 func mission_text() -> String:
 	if not visible or not _mission.visible:
 		return ""
-	return "%s · %s" % [_mission_label.text, MISSION_CLAIM_TAG] if _mission_tag.visible else _mission_label.text
+	return "%s · %s" % [_mission_label.text, Localization.t(MISSION_CLAIM_TAG)] if _mission_tag.visible else _mission_label.text
 
 
 ## TASK/061: "ÖDÜLÜ AL" yönlendirme etiketi (görev rozetinin içinde; dokunma almaz).

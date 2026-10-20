@@ -23,6 +23,11 @@ extends RefCounted
 ##   Localization.bind(label, "SET_TITLE")                      # statik yer: dil değişince kendiliğinden yeniden yazılır
 ##   Localization.bind(label, "HOME_LEVEL", [5])                # biçim argümanları saklanır
 ##   Localization.locale_changed.connect(_apply_texts)          # düğüm silinince bağlantı kendiliğinden düşer
+##   Localization.upper(text)                                   # dile duyarlı büyük harf (TR i → İ)
+##
+## Testler: `tools/localization_test` (açılış / değişim / kalıcılık / fallback / glif / tarayıcı). Tarayıcı satır
+## sonundaki `# i18n-ok` işaretini bilinçli istisna sayar (özel ad, sembol, iç kimlik). Türkçe kopyayı doğrulayan eski
+## suite'ler başta `Localization.apply("tr", false)` der (kaydetmez).
 
 ## Varsayılan (ilk açılış, geçersiz kayıt, eksik anahtar fallback'i).
 const DEFAULT_LOCALE: String = "en"
@@ -211,6 +216,18 @@ static func bind(target: Object, key: String, args: Variant = null) -> Object:
 	_write(target, t(key, args))
 	if first:
 		_bound.append(weakref(target))
+	return target
+
+
+## Anahtar ya da düz metin alan bileşenler için (ör. ScreenTopBar başlığı): `key_or_text` bir çeviri anahtarıysa
+## `bind`, değilse bağı kaldırıp metni olduğu gibi yazar. Dönüş: `target`.
+static func assign(target: Object, key_or_text: String, args: Variant = null) -> Object:
+	if target == null:
+		return target
+	if has_key(key_or_text):
+		return bind(target, key_or_text, args)
+	unbind(target)
+	_write(target, key_or_text)
 	return target
 
 

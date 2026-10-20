@@ -428,13 +428,13 @@ func _end_to_end() -> void:
 	await _open(board, B)
 	var shows: int = fake.rewarded_shows.size()
 	_c("Bomba 2/2: İZLE EXHAUSTED (pasif) + 'Bugünlük bitti' notu, reklam hazır olsa da", refill.visible
-		and refill._ad.disabled and refill.quota_text() == "2/2" and refill.ad_note_text() == refill.NOTE_QUOTA_USED
+		and refill._ad.disabled and refill.quota_text() == "2/2" and refill.ad_note_text() == Localization.t(refill.NOTE_QUOTA_USED)
 		and m.is_rewarded_ready())
 	refill._on_ad_pressed()
 	_main._on_rewarded_power_requested(int(B))
 	await _settle(1)
 	_c("2/2 iken talep (UI + Main) SDK'ya gitmez", fake.rewarded_shows.size() == shows)
-	_c("kota sebebi TEK yerde: İZLE karosu 'Bugünlük bitti', altlık boş", refill.ad_note_text() == refill.NOTE_QUOTA_USED
+	_c("kota sebebi TEK yerde: İZLE karosu 'Bugünlük bitti', altlık boş", refill.ad_note_text() == Localization.t(refill.NOTE_QUOTA_USED)
 		and refill.note_text() == "")
 	_main._on_refill_closed()
 	await _settle(1)
@@ -512,7 +512,7 @@ func _age_consent() -> void:
 	await _open(_main._board, B)
 	var refill: CanvasLayer = _main._refill
 	_c("sağlayıcı yok: İZLE pasif (UNAVAILABLE), sebep 'henüz bağlı değil', Hamur yolu açık", refill._ad.disabled
-		and refill.ad_note_text() == refill.NOTE_NO_PROVIDER and not refill._dough.disabled)
+		and refill.ad_note_text() == Localization.t(refill.NOTE_NO_PROVIDER) and not refill._dough.disabled)
 	_main._on_rewarded_power_requested(int(B))
 	await _settle(1)
 	_c("sağlayıcısız talep: stok 0, kota 0, pencere notu", SaveManager.powerup_count(B) == 0

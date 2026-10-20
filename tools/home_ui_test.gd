@@ -322,8 +322,10 @@ func _ready() -> void:
 	_c("runtime dosyalarında _visual_source / spike referansı yok", clean)
 	var hud_src: String = FileAccess.get_file_as_string("res://scripts/ui/gameplay_hud.gd")
 	_c("kullanıcıya görünen 'SIRADAKI' (noktasız) yok: Home + gameplay HUD 'SIRADAKİ'",
+		# Yerelleştirme: metin core.csv'de (HOME_NEXT / GAME_NEXT); kaynak anahtarı kullanır.
 		not home_src.contains("\"SIRADAKI\"") and not hud_src.contains("\"SIRADAKI\"")
-		and hud_src.contains("\"SIRADAKİ\"") and home_src.contains("\"SIRADAKİ\""))
+		and hud_src.contains("\"GAME_NEXT\"") and home_src.contains("\"HOME_NEXT\"")
+		and Localization.text_in("tr", "GAME_NEXT") == "SIRADAKİ" and Localization.text_in("tr", "HOME_NEXT") == "SIRADAKİ")
 
 	_main.queue_free()
 	await get_tree().process_frame

@@ -530,7 +530,9 @@ func _removed_shortcuts() -> void:
 			leaks.append(label.text)
 	_c("F K9 Ana Sayfa'da görünen 'LV.' / 'Level N' yok %s" % str(leaks), leaks.is_empty())
 	_c("F K9 kaynak: home_screen 'Level %d' biçimi kullanmıyor, 'BÖLÜM %d' + 'SV.' sabitleri var",
-		not src.contains("\"Level %d\"") and src.contains("\"BÖLÜM %d\"") and src.contains("\"SV.\""))
+		# Yerelleştirme: kopya core.csv'de; kaynak anahtar sabitlerini taşır.
+		not src.contains("\"Level %d\"") and src.contains("\"HOME_NEXT_LEVEL\"") and src.contains("\"HOME_STATUS_LEVEL\"")
+		and Localization.text_in("tr", "HOME_NEXT_LEVEL") == "BÖLÜM %d" and Localization.text_in("tr", "HOME_STATUS_LEVEL") == "SV.")
 	await _boot({"highest_level_unlocked": 11, "level_stars": {"1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3,
 		"8": 3, "9": 3, "10": 3}, "endless_high_score": 12480})
 	home = _main._screens[0]
@@ -585,8 +587,10 @@ func _text_light_contract() -> void:
 		not src.contains("\"GÜNLÜK ÖDÜLLER\"") and not src.contains("\"Yarın açılır\"") and not src.contains("günlük seri")
 		and not src.contains("goal_text(") and not src.contains("set_subtitle") and not src.contains("FeatureCard.new")
 		and not src.contains("\"+%d HAMUR\"") and not src.contains("\"BONUS SANDIK\"") and not src.contains("Bugün tamamlandı")
-		and src.contains("\"GÜNLÜK\"") and src.contains("\"MEYDAN\"") and src.contains("\"YARIN\"")
-		and src.contains("\"%d HAMLE\"") and src.contains("\"SANDIK\""))
+		and Localization.text_in("tr", "HOME_DAILY") == "GÜNLÜK" and Localization.text_in("tr", "HOME_CHALLENGE") == "MEYDAN"
+		and Localization.text_in("tr", "HOME_TOMORROW") == "YARIN" and Localization.text_in("tr", "UI_MOVES_COUNT") == "%d HAMLE"
+		and Localization.text_in("tr", "HOME_CHEST") == "SANDIK" and src.contains("\"HOME_DAILY\"")
+		and src.contains("\"HOME_CHALLENGE\"") and src.contains("\"HOME_TOMORROW\"") and src.contains("\"HOME_CHEST\""))
 
 
 # --- G: yerleşim matrisi --------------------------------------------------------------------------------------------

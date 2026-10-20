@@ -169,49 +169,53 @@ func _enter(step: Step) -> void:
 		Step.WELCOME:
 			_gate(true, true)
 			_board.clear_tutorial_drop_assist()
-			_show({"title": "Hoş geldin!", "body": "Hamurları birleştirip büyüt.",
-				"cta": "BAŞLA", "mascot": true})
+			_show({"title": "TUT_WELCOME_TITLE", "body": "TUT_WELCOME_BODY",
+				"cta": "TUT_START", "mascot": true})
 		Step.FIRST_DROP:
 			_gate(false, false)
 			_board.set_tutorial_drop_clamp(_board.level.container_width * FIRST_DROP_CLAMP_RATIO)
-			_show({"body": "Parmağını sağa–sola sürükle, sonra bırak.",
+			_show({"body": "TUT_DRAG",
 				"dim": false, "pointer": true})
 		Step.MATCH_DROP:
 			_gate(false, false)
 			var target: Rect2 = _piece_rect(_match_target)
 			if _match_target != null and is_instance_valid(_match_target):
 				_board.set_tutorial_drop_snap(_match_target.position.x)
-			_show({"body": "Aynı hamurları buluştur!", "dim": false,
+			_show({"body": "TUT_MATCH", "dim": false,
 				"target": target, "guide_x": _board.tutorial_guide_screen_x()})
 		Step.MERGE_SUCCESS:
 			_gate(true, true)
 			_board.clear_tutorial_drop_assist()
-			_show({"title": "Harika!", "body": "Aynılar birleşip büyür."})
+			_show({"title": "TUT_MERGED_TITLE", "body": "TUT_MERGED_BODY"})
 			_start_timer(MERGE_SUCCESS_HOLD, func() -> void: _enter(Step.GOAL))
 		Step.GOAL:
 			_gate(true, true)
-			_show({"title": "Hedefin burada.",
-				"body": "Birleştirerek gerekli büyüklüğe ulaş.", "cta": "DEVAM",
+			_show({"title": "TUT_GOAL_TITLE",
+				"body": "TUT_GOAL_BODY", "cta": "TUT_NEXT",
 				"target": _board.tutorial_goal_rect()})
 		Step.DANGER:
 			_gate(true, true)
-			_show({"body": "Parçaların bu çizginin üstünde kalmasına izin verme!",
-				"cta": "DEVAM", "target": _board.tutorial_danger_rect()})
+			_show({"body": "TUT_DANGER",
+				"cta": "TUT_NEXT", "target": _board.tutorial_danger_rect()})
 		Step.POWERS:
 			_gate(true, true)
-			_show({"title": "Zorlanırsan güçler burada.", "body": "Şimdilik sakla.",
-				"cta": "DEVAM", "target": _board.tutorial_powers_rect()})
+			_show({"title": "TUT_POWERS_TITLE", "body": "TUT_POWERS_BODY",
+				"cta": "TUT_NEXT", "target": _board.tutorial_powers_rect()})
 		Step.READY:
 			_gate(true, true)
-			_show({"title": "Hazırsın!", "body": "Şimdi Level 1'i tamamla.",
-				"cta": "DEVAM", "mascot": true, "skip": false})
+			_show({"title": "TUT_READY_TITLE", "body": "TUT_READY_BODY",
+				"cta": "TUT_NEXT", "mascot": true, "skip": false})
 
 
 ## Coach yüzeyini kurar. Her adım, kartın ve ATLA kontrolünün girebileceği
 ## GÜVENLİ BANDI da verir (HUD'un altı ↔ şeridin üstü): kart hiçbir HUD
 ## kontrolünü, evrim şeridini ya da banner yuvasını örtmez.
+## Metin alanları (title / body / cta / cta_alt) çeviri anahtarıdır (core.csv TUT_*); burada o anki dile çevrilir.
 func _show(spec: Dictionary) -> void:
 	var full: Dictionary = spec.duplicate()
+	for field: String in ["title", "body", "cta", "cta_alt"]:
+		if full.has(field):
+			full[field] = Localization.t(String(full[field]))
 	if _board != null and is_instance_valid(_board):
 		full["bounds"] = _board.tutorial_safe_band()
 	_overlay.show_step(full)
@@ -276,9 +280,9 @@ func handle_back() -> bool:
 	_back_step = _step
 	_cancel_timer()
 	_gate(true, true)
-	_show({"title": "Eğitimi bırakmak mı istiyorsun?",
-		"body": "İstersen kaldığın yerden devam edebilirsin.",
-		"cta": "DEVAM ET", "cta_alt": "ATLA", "skip": false})
+	_show({"title": "TUT_LEAVE_TITLE",
+		"body": "TUT_LEAVE_BODY",
+		"cta": "UI_CONTINUE", "cta_alt": "TUT_SKIP", "skip": false})
 	return true
 
 

@@ -104,9 +104,12 @@ func _init(tab: int, label_text: String, icon_role: String = "", center: bool = 
 		_icon = _picto(icon_role)
 		_icon.name = "Icon"
 		add_child(_icon)
-	_label = UiType.v3_label(label_text, UiType.V3_NAV, true, HORIZONTAL_ALIGNMENT_CENTER)
+	# Yerelleştirme: `label_text` çeviri anahtarı (NAV_*); dil değişince bağ yeniden yazar, seçili pill yeniden çizilir.
+	_label = UiType.v3_label(Localization.t(label_text), UiType.V3_NAV, true, HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_label, label_text)
 	_label.name = "Label"
 	add_child(_label)
+	Localization.locale_changed.connect(func(_locale: String) -> void: queue_redraw())
 	_badge = AttentionBadge.new()
 	add_child(_badge)
 	button_down.connect(func() -> void: _set_pressed_visual(true))

@@ -50,14 +50,14 @@ const OPTION_WELL: float = 64.0
 const OPTION_ART: float = 42.0
 const OPTION_GAP: float = 16.0
 const REWARD_SIZE: int = 30
-## Kopyalar (oyuncu dili Türkçe; TEXT-LIGHT: tek kelime + sayı).
-const AD_BUTTON: String = "İZLE"
+## Kopyalar (TEXT-LIGHT: tek kelime + sayı) — çeviri anahtarları (core.csv); görünen metin Localization.t.
+const AD_BUTTON: String = "UI_WATCH"
 const REWARD_TEXT: String = "+1"
-const CLOSE_TEXT: String = "KAPAT"
-const NOTE_REQUESTING: String = "Reklam isteniyor…"
-const NOTE_NO_PROVIDER: String = "Ödüllü reklam henüz bağlı değil."
-const NOTE_QUOTA_USED: String = "Bugünlük bitti — yarın yenilenir."
-const NOTE_NO_DOUGH: String = "Hamur yetersiz"
+const CLOSE_TEXT: String = "UI_CLOSE"
+const NOTE_REQUESTING: String = "UI_AD_REQUESTING"
+const NOTE_NO_PROVIDER: String = "UI_AD_NOT_CONNECTED"
+const NOTE_QUOTA_USED: String = "GAME_REFILL_QUOTA_USED"
+const NOTE_NO_DOUGH: String = "UI_NOT_ENOUGH_DOUGH"
 const AD_ACCENT: Color = UiTokens.ROLE_AD
 const DOUGH_ACCENT: Color = UiTokens.GOLD
 
@@ -93,7 +93,7 @@ var _close: SquishyButton
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell("GÜÇ", MODAL_WIDTH, &"ribbon", false, true)
+	_frame = UiKit.modal_shell(Localization.t("GAME_POWER"), MODAL_WIDTH, &"ribbon", false, true)
 	_frame.name = "RefillShell"
 	_anchor.add_child(_frame)
 	_ribbon_label = (_frame.get_meta(&"ribbon") as PanelContainer).get_meta(&"title_label")
@@ -104,6 +104,17 @@ func _ready() -> void:
 	GestureGuard.on_pressed(_close_button, _on_close_pressed)
 	UiKit.attach_dim_close(_dim, _on_close_pressed)
 	UiKit.modal_relayout(_frame)
+	Localization.locale_changed.connect(_on_locale_changed)
+
+
+## Dil değişti: açık pencerenin başlığı (güç adı) + notlar yeniden kurulur; kota / stok / fiyat değişmez.
+func _on_locale_changed(_locale: String) -> void:
+	if _type < 0:
+		return
+	_ribbon_label.text = UiType.upper_tr(PowerUp.display_name(_type as PowerUp.Type))
+	refresh(_provider_ready, _provider_note)
+	if visible:
+		UiKit.modal_relayout(_frame)
 
 
 # --- Kurulum ---------------------------------------------------------------------
@@ -149,11 +160,12 @@ func _build_options() -> void:
 	body.add_child(row)
 
 	# Ödüllü reklam karosu: film kuyusu + "+1" + İZLE (BAŞARILI kullanım cipi n/2).
-	_ad = SquishyButton.new(AD_BUTTON, SquishyButton.Kind.REWARDED_AD, SquishyButton.SizeClass.COMPACT)
+	_ad = SquishyButton.new(Localization.t(AD_BUTTON), SquishyButton.Kind.REWARDED_AD, SquishyButton.SizeClass.COMPACT)
+	Localization.bind(_ad, AD_BUTTON)
 	_ad.name = "Ad"
 	_ad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GestureGuard.on_pressed(_ad, _on_ad_pressed)
-	var ad_parts: Dictionary = _option_card("AdCard", UiKit.icon_texture("movie"), AD_ACCENT, _ad)
+	var ad_parts: Dictionary = _option_card("AdCard", UiKit.icon_texture("movie"), AD_ACCENT, _ad)  # i18n-ok: düğüm adı
 	_ad_card = ad_parts["card"]
 	_ad_note = ad_parts["note"]
 	row.add_child(_ad_card)
@@ -163,7 +175,7 @@ func _build_options() -> void:
 	_dough.name = "Dough"
 	_dough.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GestureGuard.on_pressed(_dough, _on_dough_pressed)
-	var dough_parts: Dictionary = _option_card("DoughCard", DOUGH_ART, DOUGH_ACCENT, _dough)
+	var dough_parts: Dictionary = _option_card("DoughCard", DOUGH_ART, DOUGH_ACCENT, _dough)  # i18n-ok: düğüm adı
 	_dough_card = dough_parts["card"]
 	_dough_note = dough_parts["note"]
 	_balance_row = HBoxContainer.new()
@@ -242,7 +254,8 @@ func _build_footer() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.visible = false
 	footer.add_child(_note)
-	_close = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.COMPACT)
+	_close = SquishyButton.new(Localization.t(CLOSE_TEXT), SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.COMPACT)
+	Localization.bind(_close, CLOSE_TEXT)
 	_close.name = "Close"
 	_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	GestureGuard.on_pressed(_close, _on_close_pressed)
@@ -298,13 +311,13 @@ func refresh(provider_ready: bool, provider_note: String = "") -> void:
 	var ad_reason: String = ""
 	if _request_pending:
 		_ad.set_state(SquishyButton.State.DISABLED)
-		ad_reason = NOTE_REQUESTING
+		ad_reason = Localization.t(NOTE_REQUESTING)
 	elif exhausted:
 		_ad.set_state(SquishyButton.State.EXHAUSTED)
-		ad_reason = NOTE_QUOTA_USED
+		ad_reason = Localization.t(NOTE_QUOTA_USED)
 	elif not provider_ready:
 		_ad.set_state(SquishyButton.State.UNAVAILABLE)
-		ad_reason = provider_note if provider_note != "" else NOTE_NO_PROVIDER
+		ad_reason = provider_note if provider_note != "" else Localization.t(NOTE_NO_PROVIDER)
 	else:
 		_ad.set_state(SquishyButton.State.NORMAL)
 	_set_note(_ad_note, ad_reason, _request_pending)
@@ -321,7 +334,7 @@ func refresh(provider_ready: bool, provider_note: String = "") -> void:
 		_dough.set_state(SquishyButton.State.NORMAL if affordable else SquishyButton.State.INSUFFICIENT)
 	_balance.text = GameplayHud._thousands(balance)
 	_balance.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY if affordable else UiTokens.TEXT_WARNING_STRONG)
-	_set_note(_dough_note, "" if affordable else NOTE_NO_DOUGH, false)
+	_set_note(_dough_note, "" if affordable else Localization.t(NOTE_NO_DOUGH), false)
 
 
 func _set_note(note: Label, text: String, quiet: bool) -> void:

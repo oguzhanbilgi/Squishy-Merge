@@ -19,3 +19,169 @@ SET_VERSION,Squishy Merge · Version %s,Squishy Merge · Sürüm %s
 SET_PRIVACY_TEXT,"Squishy Merge uses no accounts, servers or analytics; your progress is saved only on this device. Google AdMob is used for rewarded, banner and interstitial (full-screen) ads; the ad SDK may process device data such as the advertising ID under Google's privacy policy. Your date of birth is not stored; the device keeps only your age group and the day you move to the next group (your birthday), and ad requests only get the setting that fits your age group. Optional in-app purchases may be offered; Google Play processes the payment. The game never sees your card details and keeps only what it needs to deliver your items.","Squishy Merge hesap, sunucu ve analitik kullanmaz; ilerlemen yalnızca bu cihazda saklanır. Ödüllü, banner ve geçiş (tam ekran) reklamları için Google AdMob kullanılır; reklam SDK'sı reklam kimliği gibi cihaz verilerini Google'ın gizlilik politikasına göre işleyebilir. Doğum tarihin saklanmaz; cihazda yalnızca yaş grubun ve bir sonraki gruba geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar eklenir. İsteğe bağlı uygulama içi satın almalar sunulabilir; ödemeyi Google Play işler. Oyun kart bilgini görmez, yalnızca ürünlerini teslim etmek için gerekeni saklar."
 ERR_LANGUAGE_SAVE,Couldn't save your language. Try again.,Dil kaydedilemedi. Tekrar dene.
 UI_CLAIMED,CLAIMED,ALINDI
+NAV_HOME,HOME,ANA SAYFA
+NAV_SHOP,SHOP,MAĞAZA
+NAV_MAP,MAP,HARİTA
+NAV_COLLECTION,COLLECTION,KOLEKSİYON
+NAV_PROFILE,PROFILE,PROFİL
+UI_DOUGH_AMOUNT,%d Dough,%d Hamur
+UI_DONE,DONE,TAMAM
+UI_MOVES_COUNT,%d MOVES,%d HAMLE
+UI_PLAY,PLAY,OYNA
+UI_WATCH,WATCH,İZLE
+UI_WATCH_AD,WATCH AD,REKLAM İZLE
+UI_AD_REQUESTING,Loading ad…,Reklam isteniyor…
+UI_AD_NOT_CONNECTED,Rewarded ads aren't available yet.,Ödüllü reklam henüz bağlı değil.
+UI_NOT_ENOUGH_DOUGH,Not enough Dough,Hamur yetersiz
+UI_CLAIM,CLAIM,ÖDÜLÜ AL
+ERR_SAVE_FAILED,COULDN'T SAVE,KAYDEDİLEMEDİ
+ERR_SAVE_PENDING,SAVE PENDING,KAYIT BEKLİYOR
+HOME_STATUS_LEVEL,LV.,SV.
+HOME_NEXT_LEVEL,LEVEL %d,BÖLÜM %d
+HOME_DAILY,DAILY,GÜNLÜK
+HOME_TOMORROW,TOMORROW,YARIN
+HOME_READY,READY,HAZIR
+HOME_CHALLENGE,CHALLENGE,MEYDAN
+HOME_CHEST,CHEST,SANDIK
+HOME_MISSIONS,MISSIONS,GÖREVLER
+HOME_NEXT,NEXT,SIRADAKİ
+HOME_ENDLESS,ENDLESS MODE,SONSUZ MOD
+HOME_RECORD,Best %s,Rekor %s
+HOME_RECORD_NONE,No best yet,Rekor bekliyor
+MAP_FINISH_LEVEL,BEAT %d,%d'U BİTİR
+MAP_ENDLESS,ENDLESS,SONSUZ
+MAP_RECORD,Best %s,Rekor %s
+MAP_CHALLENGE,CHALLENGE,MEYDAN
+GAME_SCORE,SCORE,SKOR
+GAME_NEXT,NEXT,SIRADAKİ
+GAME_GOAL,GOAL,HEDEF
+GAME_GOAL_NAME,Goal,Hedef
+GAME_ENDLESS,ENDLESS,SONSUZ
+GAME_RECORD,BEST,REKOR
+GAME_SCORE_TARGET,+%s score,+%s skor
+GAME_TODAY,TODAY,BUGÜN
+GAME_MOVES,MOVES,HAMLE
+GAME_OUT_OF_MOVES,Out of moves,Hamle bitti
+GAME_NOTHING_TO_SHAKE,Nothing to shake,Sarsılacak parça yok
+GAME_SHAKE,Shake!,Sarsıntı!
+GAME_NO_SMALL_PIECES,No small pieces,Küçük parça yok
+GAME_PIECES_CLEARED,%d pieces cleared,%d parça temizlendi
+GAME_DOUBLE_KING,%s x2  +%d!,%s x2  +%d!
+GAME_OVERFLOW,Overflow!,Taştı!
+GAME_REVIVED,Back in! %d pieces saved,Devam! %d parça kurtarıldı
+GAME_GOAL_DONE,Goal reached!,Hedef tamam!
+GAME_OVER,Round over,Bitti
+GAME_POWER,POWER-UP,GÜÇ
+GAME_REFILL_QUOTA_USED,All used today — refills tomorrow.,Bugünlük bitti — yarın yenilenir.
+GAME_PAUSED,PAUSED,MOLA
+GAME_RESUME,RESUME,DEVAM ET
+GAME_RESTART,RESTART,YENİDEN BAŞLAT
+GAME_EXIT_TO_MENU,MAIN MENU,ANA MENÜYE DÖN
+GAME_POWER_EARNED,+1 %s earned!,+1 %s kazandın!
+GAME_POWER_BOUGHT,+1 %s bought!,+1 %s alındı!
+POWER_BOMB,Bomb,Bomba
+POWER_UPGRADE,Upgrade,Büyütücü
+POWER_SHAKE,Shake,Sarsıntı
+POWER_CLEAR_SMALL,Sweep,Temizleyici
+TIER_1,Mini Dumpling,Mini Dumpling
+TIER_2,Small Dumpling,Küçük Dumpling
+TIER_3,Dumpling,Dumpling
+TIER_4,Puffy Dumpling,Şişkin Dumpling
+TIER_5,Big Dumpling,Büyük Dumpling
+TIER_6,Giant Dumpling,Dev Dumpling
+TIER_7,Jumbo Dumpling,Jumbo Dumpling
+TIER_8,Dumpling King,Dumpling Kralı
+LEVEL_NAME,Level %d,Bölüm %d
+LEVEL_ENDLESS_NAME,Endless Mode,Sonsuz Mod
+LEVEL_NO_GOAL,No goal — beat your best,Hedef yok — skorunu yükselt
+LEVEL_GOAL,Goal: %s,Hedef: %s
+LEVEL_GOAL_SCORE,+ %d score,+ %d skor
+RES_LEVEL_DONE,LEVEL %d CLEAR!,BÖLÜM %d TAMAM!
+RES_FAILED,NOT QUITE,OLMADI
+RES_NEW_RECORD,NEW BEST!,YENİ REKOR!
+RES_ROUND_OVER,ROUND OVER,TUR BİTTİ
+RES_LEVEL_UNLOCKED,LEVEL %d UNLOCKED,BÖLÜM %d AÇILDI
+RES_ENDLESS_UNLOCKED,ENDLESS MODE UNLOCKED,SONSUZ MOD AÇILDI
+RES_SO_CLOSE,So close to the goal!,Hedefe çok yaklaştın!
+RES_SCORE_SHORT,Target reached — just a bit more score!,"Hedef tier tamam, skor az kaldı!"
+RES_NEXT_TIME,Better luck next time!,Bir dahaki sefere!
+RES_PLAY_AGAIN,PLAY AGAIN,TEKRAR OYNA
+RES_TRY_AGAIN,TRY AGAIN,TEKRAR DENE
+RES_CHIP_SCORE,SCORE,SKOR
+RES_CHIP_GOAL,GOAL,HEDEF
+RES_CHIP_RECORD,BEST,REKOR
+RES_CHIP_DOUGH,DOUGH,HAMUR
+RES_CHIP_MOVES,MOVES,HAMLE
+RES_CHALLENGE_DONE,CHALLENGE COMPLETE!,MEYDAN OKUMA TAMAM!
+RES_DOUGH_REWARD,+%d DOUGH,+%d HAMUR
+RES_CHALLENGE_ALREADY,Today's reward is already claimed.,Bugünün ödülü zaten alındı.
+RES_CHALLENGE_OVERFLOW,The jar overflowed. Same drops — try again!,"Kap taştı. Sıra aynı, tekrar dene!"
+RES_CHALLENGE_MOVES,Out of moves. Same drops — try again!,"Hamlen bitti. Sıra aynı, tekrar dene!"
+RES_CHALLENGE_DAY_CHANGED,New day · a new challenge is ready.,Gün değişti · yeni meydan okuma hazır.
+RES_CHALLENGE_TOMORROW,New one tomorrow,Yarın yenilenir
+RES_NEW_CHALLENGE,NEW CHALLENGE,YENİ MEYDAN OKUMA
+RES_LEVEL_UP,LEVEL UP! · LV. %d,SEVİYE ATLADIN! · LV. %d
+RES_ONE_ACHIEVEMENT,Achievement unlocked: %s,Başarım açıldı: %s
+RES_MANY_ACHIEVEMENTS,%d achievements unlocked,%d başarım açıldı
+RES_ONE_MISSION,MISSION COMPLETE,GÖREV TAMAMLANDI
+RES_MANY_MISSIONS,%d MISSIONS COMPLETE,%d GÖREV TAMAMLANDI
+RES_NEW_SQUISHY,NEW SQUISHY,YENİ SQUISHY
+RES_DISCOVERED,discovered!,keşfedildi!
+RES_CONSOLATION,CONSOLATION,TESELLİ
+REV_TITLE,KEEP PLAYING?,DEVAM ETMEK İSTER MİSİN?
+REV_DETAIL,Clear the overflowing pieces and pick up where you left off.,"Taşan parçaları temizle, kaldığın yerden devam et."
+REV_COUNTER,CONTINUES,DEVAM HAKKI
+REV_WATCH_AD,Watch an ad,Reklam izle
+REV_FINISH,END ROUND,BİTİR
+REV_EXHAUSTED,No continues left this round.,Bu turdaki devam hakkın bitti.
+TUT_WELCOME_TITLE,Welcome!,Hoş geldin!
+TUT_WELCOME_BODY,Merge the doughs to make them grow.,Hamurları birleştirip büyüt.
+TUT_START,START,BAŞLA
+TUT_DRAG,"Drag left or right, then let go.","Parmağını sağa–sola sürükle, sonra bırak."
+TUT_MATCH,Drop it onto a matching dough!,Aynı hamurları buluştur!
+TUT_MERGED_TITLE,Great!,Harika!
+TUT_MERGED_BODY,Matching doughs merge and grow.,Aynılar birleşip büyür.
+TUT_GOAL_TITLE,Here's your goal.,Hedefin burada.
+TUT_GOAL_BODY,Keep merging until you reach this size.,Birleştirerek gerekli büyüklüğe ulaş.
+TUT_DANGER,Don't let pieces stay above this line!,Parçaların bu çizginin üstünde kalmasına izin verme!
+TUT_POWERS_TITLE,Stuck? Your power-ups are here.,Zorlanırsan güçler burada.
+TUT_POWERS_BODY,Save them for now.,Şimdilik sakla.
+TUT_READY_TITLE,You're ready!,Hazırsın!
+TUT_READY_BODY,Now beat Level 1.,Şimdi Bölüm 1'i tamamla.
+TUT_NEXT,NEXT,DEVAM
+TUT_SKIP,SKIP,ATLA
+TUT_LEAVE_TITLE,Leave the tutorial?,Eğitimi bırakmak mı istiyorsun?
+TUT_LEAVE_BODY,You can pick up right where you left off.,İstersen kaldığın yerden devam edebilirsin.
+AGE_TITLE,CONFIRM YOUR AGE,YAŞINI DOĞRULA
+AGE_SUBTITLE,Pick your date of birth to continue.,Devam etmek için doğum tarihini seç.
+AGE_NOTE,Your date of birth never leaves your device.,Doğum tarihin cihazından çıkmaz.
+AGE_ERROR,Check the date and try again.,Tarihi kontrol edip tekrar dene.
+AGE_CONFIRM_LEAD,You picked,Seçtiğin tarih
+AGE_CONFIRM_QUESTION,Is that right?,Doğru mu?
+AGE_DONE,Your age info is saved.,Yaş bilgin kaydedildi.
+AGE_DONE_NOTE,Some settings may update the next time you open the app.,Bazı ayarlar uygulama yeniden açıldığında güncellenebilir.
+AGE_PICK,Pick,Seç
+AGE_DAY,DAY,GÜN
+AGE_MONTH,MONTH,AY
+AGE_YEAR,YEAR,YIL
+AGE_PICK_DAY,Pick a day,Gün seç
+AGE_PICK_MONTH,Pick a month,Ay seç
+AGE_PICK_YEAR,Pick a year,Yıl seç
+AGE_BACK,Back,Geri
+AGE_FIX,EDIT,DÜZELT
+AGE_CONFIRM,CONFIRM,ONAYLA
+AGE_DATE_FORMAT,%d %s %d,%d %s %d
+AGE_MONTH_1,January,Ocak
+AGE_MONTH_2,February,Şubat
+AGE_MONTH_3,March,Mart
+AGE_MONTH_4,April,Nisan
+AGE_MONTH_5,May,Mayıs
+AGE_MONTH_6,June,Haziran
+AGE_MONTH_7,July,Temmuz
+AGE_MONTH_8,August,Ağustos
+AGE_MONTH_9,September,Eylül
+AGE_MONTH_10,October,Ekim
+AGE_MONTH_11,November,Kasım
+AGE_MONTH_12,December,Aralık
+DAILY_LIMIT_REACHED,You've hit today's limit — it resets tomorrow.,"Bugünkü hakkın doldu, yarın yenilenir."
+DAILY_DOUGH_ADDED,+%d Dough added!,+%d Hamur eklendi!

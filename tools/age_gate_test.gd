@@ -833,7 +833,7 @@ func _test_panel_entry() -> void:
 	_c("DEVAM ET -> onay adımı '30 Eylül 2013', DÜZELT + ONAYLA görünür, sonuç HENÜZ yok",
 		panel.stage() == panel.Stage.CONFIRM and panel.confirm_text() == "30 Eylül 2013" and panel.fix_button().visible
 		and panel.confirm_button().visible and not panel.continue_button().visible and got.is_empty() and settles.size() == 1)
-	_c("onay metni 'Doğru mu?' sorusu ile", panel.visible_texts().has(panel.CONFIRM_QUESTION))
+	_c("onay metni 'Doğru mu?' sorusu ile", panel.visible_texts().has(Localization.t(panel.CONFIRM_QUESTION)))
 	panel.fix_button().pressed.emit()
 	_c("DÜZELT: seçime döndü, seçim KORUNDU", panel.stage() == panel.Stage.ENTRY
 		and panel.selection() == {"day": 30, "month": 9, "year": 2013} and panel.confirm_text() == "30 Eylül 2013")
@@ -935,8 +935,9 @@ func _test_panel_adjust() -> void:
 	AgeGate.clock_override = "2026-09-29"
 	panel.continue_button().pressed.emit()
 	_c("seçimden sonra saat bir gün geri (tarih artık 13'ten genç) -> TEK nötr hata, onay YOK, sonuç YOK",
-		panel.error_visible() and panel.error_text() == panel.ERROR_TEXT and panel.stage() == panel.Stage.ENTRY and got.is_empty())
-	_c("nötr hata metni eşik / yaş söylemez", panel.ERROR_TEXT == "Tarihi kontrol edip tekrar dene.")
+		panel.error_visible() and panel.error_text() == Localization.t(panel.ERROR_TEXT) and panel.stage() == panel.Stage.ENTRY and got.is_empty())
+	_c("nötr hata metni eşik / yaş söylemez", Localization.t(panel.ERROR_TEXT) == "Tarihi kontrol edip tekrar dene."
+		and Localization.text_in("en", panel.ERROR_TEXT) == "Check the date and try again.")
 	_pick(panel, 2, 2012)
 	_c("bir alan değişince hata kalkar", not panel.error_visible())
 	panel.close_panel()
@@ -1089,7 +1090,7 @@ func _test_panel_neutral_texts() -> void:
 		panel.selector_button(field).pressed.emit()
 		var pick_texts: PackedStringArray = panel.explanatory_texts()
 		texts.append_array(pick_texts)
-		_c("ızgara başlığı '%s' + 'Geri'" % panel.PICK_TITLES[field], pick_texts.has(panel.PICK_TITLES[field])
+		_c("ızgara başlığı '%s' + 'Geri'" % Localization.t(panel.PICK_TITLES[field]), pick_texts.has(Localization.t(panel.PICK_TITLES[field]))
 			and pick_texts.has("Geri"))
 		panel.close_picker()
 	_select(panel, 30, 9, 2008)
@@ -1104,7 +1105,7 @@ func _test_panel_neutral_texts() -> void:
 	panel.continue_button().pressed.emit()
 	texts.append_array(panel.explanatory_texts())
 	AgeGate.clock_override = UI_TODAY
-	_c("hata adımı metni görünür ve nötr", panel.explanatory_texts().has(panel.ERROR_TEXT))
+	_c("hata adımı metni görünür ve nötr", panel.explanatory_texts().has(Localization.t(panel.ERROR_TEXT)))
 	var bad: PackedStringArray = _forbidden_in(texts, PackedStringArray(["30 Eylül 2008"]))
 	_c("giriş + ızgara + onay + hata adımlarında yasaklı sözcük / eşik / yaş grubu / çıkış yok %s" % str(bad), bad.is_empty())
 	_c("tepelik (taç + yıldız sanatı) YOK; üstte küçük nötr Squishy", panel.frame().get_node_or_null("Topper") == null

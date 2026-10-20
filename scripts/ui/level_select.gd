@@ -83,7 +83,8 @@ const BRANCH_SCALE: float = 1.35
 const DEPTH_MIN: float = 0.86
 ## Sonsuz şartı — TASK/059 text-light: kilit ikonu + "10'U BİTİR" (tek eylem: level 10'u bitir; owner D3 — "BÖLÜM 10" kalenin
 ## kendisini "bölüm 10" gibi okutabiliyordu). Kural aynı. Ek "'U" 10 için ("onu"); level sayısı sabit 10 (LevelLibrary).
-const ENDLESS_REQUIREMENT: String = "%d'U BİTİR"
+## Yerelleştirme: çeviri anahtarı (EN "FINISH %d" / TR "%d'U BİTİR"); düğüm dil değişince kendisi yeniden yazar.
+const ENDLESS_REQUIREMENT: String = "MAP_FINISH_LEVEL"
 ## Punch-hole bandı: zeminin en üst satırları (gök + bulut tepeleri) dikeyde
 ## gerilerek bandı doldurur; sahnede `flip_v` — bandın ALT kenarı doku satırı
 ## 0 olur ve zeminin ilk satırıyla birleşir (A36 cihaz kapısı: mirror'suz
@@ -232,7 +233,7 @@ func _ready() -> void:
 	_art.stretch_mode = TextureRect.STRETCH_SCALE
 	_haze.texture = _vertical_gradient(Color(0.96, 0.97, 1.0, 0.72), Color(0.96, 0.97, 1.0, 0.0))
 	_vignette.texture = _radial_vignette()
-	_bar.set_title("HARİTA")
+	_bar.set_title("NAV_MAP")
 	# TASK/059 text-light: kurdele gizli (ekran kimliği kabuğun seçili HARİTA'sında); satırda Hamur pill'i + ⭐ pill'i.
 	_bar.set_title_visible(false)
 	# TASK/055: üst çubuk (paylaşılan ScreenTopBar) Harita tarafında sahiplenilir — gezinme yalnız geçerli dokunuşla.
@@ -487,8 +488,7 @@ func refresh() -> void:
 
 	var endless_open: bool = SaveManager.is_endless_unlocked(_levels.size())
 	_endless = MapLevelNode.new()
-	_endless.setup_endless(endless_open, SaveManager.endless_high_score(),
-		ENDLESS_REQUIREMENT % _levels.size())
+	_endless.setup_endless(endless_open, SaveManager.endless_high_score(), ENDLESS_REQUIREMENT, [_levels.size()])
 	GestureGuard.on_pressed(_endless, _on_endless_pressed)
 	_node_layer.add_child(_endless)
 	# Her şey bitmişse yolculuğun hedefi Sonsuz: hale oraya.

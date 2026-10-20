@@ -42,23 +42,25 @@ enum Mode { REQUIRED, REENTRY }
 enum Stage { ENTRY, PICK, CONFIRM, DONE }
 enum Field { DAY, MONTH, YEAR }
 
-const TITLE: String = "YAŞINI DOĞRULA"
+## Kopyalar — çeviri anahtarları (yerelleştirme 2026-10-20, core.csv AGE_*; nötr uyum metni iki dilde de eşik / yaş
+## söylemez). Statik etiketler bağlı (dil değişince yeniden yazılır), ay adları / seçici başlıkları gösterimde çevrilir.
+const TITLE: String = "AGE_TITLE"
 ## TASK/065: yeniden girişteki vazgeç düğmesi ürünün diğer VAZGEÇ'leriyle (Mağaza onayı, Koleksiyon) aynı büyük harf.
-const CANCEL_TEXT: String = "VAZGEÇ"
-const SUBTITLE: String = "Devam etmek için doğum tarihini seç."
-const NOTE: String = "Doğum tarihin cihazından çıkmaz."
-const ERROR_TEXT: String = "Tarihi kontrol edip tekrar dene."
-const CONFIRM_LEAD: String = "Seçtiğin tarih"
-const CONFIRM_QUESTION: String = "Doğru mu?"
-const DONE_TEXT: String = "Yaş bilgin kaydedildi."
+const CANCEL_TEXT: String = "UI_CANCEL"
+const SUBTITLE: String = "AGE_SUBTITLE"
+const NOTE: String = "AGE_NOTE"
+const ERROR_TEXT: String = "AGE_ERROR"
+const CONFIRM_LEAD: String = "AGE_CONFIRM_LEAD"
+const CONFIRM_QUESTION: String = "AGE_CONFIRM_QUESTION"
+const DONE_TEXT: String = "AGE_DONE"
 ## Her yeniden girişte AYNI (nötr): bir sonraki açılışta uygulanan değişikliği de kapsar.
-const DONE_NOTE: String = "Bazı ayarlar uygulama yeniden açıldığında güncellenebilir."
-const PLACEHOLDER: String = "Seç"
-const CAPTIONS: Array[String] = ["GÜN", "AY", "YIL"]
-const PICK_TITLES: Array[String] = ["Gün seç", "Ay seç", "Yıl seç"]
-const BACK_TEXT: String = "Geri"
-const MONTHS: Array[String] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
-	"Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+const DONE_NOTE: String = "AGE_DONE_NOTE"
+const PLACEHOLDER: String = "AGE_PICK"
+const CAPTIONS: Array[String] = ["AGE_DAY", "AGE_MONTH", "AGE_YEAR"]
+const PICK_TITLES: Array[String] = ["AGE_PICK_DAY", "AGE_PICK_MONTH", "AGE_PICK_YEAR"]
+const BACK_TEXT: String = "AGE_BACK"
+const MONTHS: Array[String] = ["AGE_MONTH_1", "AGE_MONTH_2", "AGE_MONTH_3", "AGE_MONTH_4", "AGE_MONTH_5",
+	"AGE_MONTH_6", "AGE_MONTH_7", "AGE_MONTH_8", "AGE_MONTH_9", "AGE_MONTH_10", "AGE_MONTH_11", "AGE_MONTH_12"]
 const MODAL_WIDTH: float = 600.0
 ## Toplam + 2 ara (12) = 524 ≤ pencere içerik genişliği 528 (600 − 2 × 36): gövde ortada kalır.
 const SELECTOR_WIDTHS: Array[float] = [136.0, 200.0, 164.0]
@@ -123,7 +125,8 @@ func _ready() -> void:
 	# görünüyordu); editörde görülmüyor. Çapalar burada açıkça kurulur.
 	backdrop().set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Tepelik YOK (taç + yıldız sanatı sonuç / ödül ekranlarının dili — yaş ekranında olmaz).
-	_frame = UiKit.modal_shell(TITLE, MODAL_WIDTH, &"heading", false, true)
+	_frame = UiKit.modal_shell(Localization.t(TITLE), MODAL_WIDTH, &"heading", false, true)
+	Localization.bind(UiKit.modal_title(_frame), TITLE)
 	_frame.name = "AgeGateShell"
 	_anchor.add_child(_frame)
 	_close_x = _frame.get_meta(&"close_button")
@@ -154,7 +157,8 @@ func _build_hero(hero: VBoxContainer) -> void:
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	hero.add_child(art)
-	_subtitle = UiKit.label(SUBTITLE, &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	_subtitle = UiKit.label(Localization.t(SUBTITLE), &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_subtitle, SUBTITLE)
 	_subtitle.name = "Subtitle"
 	_subtitle.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -179,7 +183,8 @@ func _build_entry(body: VBoxContainer) -> void:
 		column.add_theme_constant_override("separation", UiTokens.SPACE_XS)
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(column)
-		var caption := UiKit.label(CAPTIONS[i], &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+		var caption := UiKit.label(Localization.t(CAPTIONS[i]), &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
+		Localization.bind(caption, CAPTIONS[i])
 		caption.name = "Caption"
 		caption.add_theme_font_size_override("font_size", 17)
 		caption.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -196,7 +201,7 @@ func _build_entry(body: VBoxContainer) -> void:
 		inner.add_theme_constant_override("separation", 6)
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		selector.add_child(inner)
-		var value := UiKit.label(PLACEHOLDER, &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+		var value := UiKit.label(Localization.t(PLACEHOLDER), &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
 		value.name = "Value"
 		value.add_theme_font_size_override("font_size", SELECTOR_FONT_SIZE)
 		value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -207,14 +212,16 @@ func _build_entry(body: VBoxContainer) -> void:
 		inner.add_child(chevron)
 		_selectors.append(selector)
 		_selector_values.append(value)
-	_error = UiKit.label(ERROR_TEXT, &"LabelWarning", HORIZONTAL_ALIGNMENT_CENTER)
+	_error = UiKit.label(Localization.t(ERROR_TEXT), &"LabelWarning", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_error, ERROR_TEXT)
 	_error.name = "Error"
 	_error.add_theme_font_size_override("font_size", ERROR_FONT_SIZE)
 	_error.add_theme_color_override("font_color", ERROR_COLOR)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_error.visible = false
 	_entry_box.add_child(_error)
-	_note = UiKit.label(NOTE, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	_note = UiKit.label(Localization.t(NOTE), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_note, NOTE)
 	_note.name = "Note"
 	_note.add_theme_font_size_override("font_size", 17)
 	_note.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
@@ -235,7 +242,8 @@ func _build_picker(body: VBoxContainer) -> void:
 	head.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pick_box.add_child(head)
-	_pick_back = UiKit.button(BACK_TEXT, &"ButtonSecondary", "arrow_prev")
+	_pick_back = UiKit.button(Localization.t(BACK_TEXT), &"ButtonSecondary", "arrow_prev")
+	Localization.bind(_pick_back, BACK_TEXT)
 	_pick_back.name = "PickBack"
 	_pick_back.custom_minimum_size = Vector2(150, 60)
 	_pick_back.pressed.connect(close_picker)
@@ -262,13 +270,15 @@ func _build_confirm(body: VBoxContainer) -> void:
 	_confirm_box.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 	_confirm_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_confirm_box)
-	var lead := UiKit.label(CONFIRM_LEAD, &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	var lead := UiKit.label(Localization.t(CONFIRM_LEAD), &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(lead, CONFIRM_LEAD)
 	lead.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_confirm_box.add_child(lead)
 	_confirm_date = UiKit.label("", &"LabelDisplay", HORIZONTAL_ALIGNMENT_CENTER)
 	_confirm_date.name = "Date"
 	_confirm_box.add_child(_confirm_date)
-	var question := UiKit.label(CONFIRM_QUESTION, &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	var question := UiKit.label(Localization.t(CONFIRM_QUESTION), &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(question, CONFIRM_QUESTION)
 	_confirm_box.add_child(question)
 
 
@@ -278,10 +288,12 @@ func _build_done(body: VBoxContainer) -> void:
 	_done_box.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 	_done_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_done_box)
-	_done_label = UiKit.label(DONE_TEXT, &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	_done_label = UiKit.label(Localization.t(DONE_TEXT), &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_done_label, DONE_TEXT)
 	_done_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_done_box.add_child(_done_label)
-	_next_launch_label = UiKit.label(DONE_NOTE, &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	_next_launch_label = UiKit.label(Localization.t(DONE_NOTE), &"LabelBody", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_next_launch_label, DONE_NOTE)
 	_next_launch_label.name = "DoneNote"
 	_next_launch_label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_next_launch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -290,7 +302,8 @@ func _build_done(body: VBoxContainer) -> void:
 
 func _build_footer(footer: VBoxContainer) -> void:
 	footer.add_theme_constant_override("separation", UiTokens.SPACE_SM)
-	_continue = UiKit.cta("DEVAM ET", "", &"ButtonCTA")
+	_continue = UiKit.cta(Localization.t("UI_CONTINUE"), "", &"ButtonCTA")
+	Localization.bind(_continue.get_meta(&"title_label"), "UI_CONTINUE")
 	_continue.name = "Continue"
 	_continue.pressed.connect(press_continue)
 	footer.add_child(_continue)
@@ -299,22 +312,26 @@ func _build_footer(footer: VBoxContainer) -> void:
 	_confirm_row.add_theme_constant_override("separation", UiTokens.SPACE_MD)
 	_confirm_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(_confirm_row)
-	_fix = UiKit.button("DÜZELT", &"ButtonSecondary")
+	_fix = UiKit.button(Localization.t("AGE_FIX"), &"ButtonSecondary")
+	Localization.bind(_fix, "AGE_FIX")
 	_fix.name = "Fix"
 	_fix.custom_minimum_size = Vector2(0, UiTokens.HEIGHT_HERO)
 	_fix.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fix.pressed.connect(press_fix)
 	_confirm_row.add_child(_fix)
-	_confirm = UiKit.cta("ONAYLA", "", &"ButtonCTA")
+	_confirm = UiKit.cta(Localization.t("AGE_CONFIRM"), "", &"ButtonCTA")
+	Localization.bind(_confirm.get_meta(&"title_label"), "AGE_CONFIRM")
 	_confirm.name = "ConfirmButton"
 	_confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GestureGuard.on_pressed(_confirm, press_confirm)
 	_confirm_row.add_child(_confirm)
-	_cancel = UiKit.button(CANCEL_TEXT, &"ButtonSecondary")
+	_cancel = UiKit.button(Localization.t(CANCEL_TEXT), &"ButtonSecondary")
+	Localization.bind(_cancel, CANCEL_TEXT)
 	_cancel.name = "Cancel"
 	GestureGuard.on_pressed(_cancel, _on_cancel)
 	footer.add_child(_cancel)
-	_done = UiKit.cta("TAMAM", "", &"ButtonCTA")
+	_done = UiKit.cta(Localization.t("UI_OK"), "", &"ButtonCTA")
+	Localization.bind(_done.get_meta(&"title_label"), "UI_OK")
 	_done.name = "DoneButton"
 	GestureGuard.on_pressed(_done, press_done)
 	footer.add_child(_done)
@@ -495,7 +512,7 @@ func _build_options() -> void:
 	_grid.columns = GRID_COLUMNS[_picker]
 	var selected: int = _value_of(_picker)
 	for value in _option_values(_picker):
-		var text: String = MONTHS[value - 1] if _picker == Field.MONTH else str(value)
+		var text: String = Localization.t(MONTHS[value - 1]) if _picker == Field.MONTH else str(value)
 		var option := UiKit.button(text, &"ButtonPrimary" if value == selected else &"ButtonSecondary")
 		option.name = "Option_%d" % value
 		option.custom_minimum_size = Vector2(0, OPTION_HEIGHT)
@@ -507,7 +524,7 @@ func _build_options() -> void:
 		option.pressed.connect(choose.bind(value))
 		_grid.add_child(option)
 		_options[value] = option
-	_pick_title.text = PICK_TITLES[_picker]
+	_pick_title.text = Localization.t(PICK_TITLES[_picker])
 
 
 func _release_options() -> void:
@@ -534,7 +551,7 @@ func press_continue() -> void:
 		UiKit.modal_relayout(_frame)
 		AudioManager.play(&"ui_invalid")
 		return
-	_confirm_date.text = "%d %s %d" % [_day, MONTHS[_month - 1], _year]
+	_confirm_date.text = Localization.t("AGE_DATE_FORMAT", [_day, Localization.t(MONTHS[_month - 1]), _year])
 	_stage = Stage.CONFIRM
 	_apply_stage()
 	settle_requested.emit()
@@ -626,10 +643,10 @@ func _refresh_entry() -> void:
 		var value: int = _value_of(i)
 		var label: Label = _selector_values[i]
 		if value == 0:
-			label.text = PLACEHOLDER
+			label.text = Localization.t(PLACEHOLDER)
 			label.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 		else:
-			label.text = MONTHS[value - 1] if i == Field.MONTH else str(value)
+			label.text = Localization.t(MONTHS[value - 1]) if i == Field.MONTH else str(value)
 			label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
 	if _continue != null:
 		UiKit.set_cta_enabled(_continue, is_complete())

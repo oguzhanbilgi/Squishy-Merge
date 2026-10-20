@@ -79,6 +79,11 @@ var _deco_mid: Control
 var _deco_front: Control
 var _layout: Dictionary = {}
 var _status_anchor: Vector2 = Vector2.ZERO
+## Yerelleştirme: dil değişince başlıklar yeniden yazılsın diye son kurulum (level / rekor / meydan okuma kipi).
+var _shown_level: LevelData = null
+var _shown_record: int = 0
+var _challenge_mode: bool = false
+var _next_caption: Label
 
 
 func _ready() -> void:
@@ -98,6 +103,18 @@ func _ready() -> void:
 	_build_strip()
 	_build_overlays()
 	_build_banner_seam()
+	Localization.locale_changed.connect(_on_locale_changed)
+
+
+## Dil değişti (oyun içi Ayarlar): HUD başlıkları + hedef adı yeniden yazılır; skor / sayılar değişmez.
+func _on_locale_changed(_locale: String) -> void:
+	_next_caption.text = Localization.t("GAME_NEXT")
+	score_caption.text = Localization.t("GAME_MOVES" if _challenge_mode else "GAME_SCORE")
+	if _shown_level != null:
+		set_level(_shown_level, _shown_record)
+		if _challenge_mode:
+			level_label.text = Localization.t(CHALLENGE_BADGE)
+			level_label.add_theme_font_size_override("font_size", 15)
 
 
 # --- Kurulum ---------------------------------------------------------------
@@ -179,7 +196,7 @@ func _build_row1() -> void:
 	column.add_theme_constant_override("separation", -10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(column)
-	score_caption = UiKit.hud_caption("Skor")
+	score_caption = UiKit.hud_caption(Localization.t("GAME_SCORE"))
 	score_caption.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
 	column.add_child(score_caption)
 	score_label = UiKit.label("0", &"LabelHudScore", HORIZONTAL_ALIGNMENT_CENTER)
@@ -205,7 +222,8 @@ func _build_row1() -> void:
 	next_col.add_theme_constant_override("separation", -2)
 	next_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	next_row.add_child(next_col)
-	var next_caption := UiKit.label("SIRADAKİ", &"LabelHudCaptionDark", HORIZONTAL_ALIGNMENT_CENTER)
+	var next_caption := UiKit.label(Localization.t("GAME_NEXT"), &"LabelHudCaptionDark", HORIZONTAL_ALIGNMENT_CENTER)
+	_next_caption = next_caption
 	next_caption.add_theme_color_override("font_color", UiTokens.LAVENDER_DEEP.darkened(0.25))
 	next_col.add_child(next_caption)
 	next_art = UiKit.art(DUMPLING_VISUAL.TEXTURES[0], 42)
@@ -287,7 +305,7 @@ func _build_row2() -> void:
 	var caption_row := HBoxContainer.new()
 	caption_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(caption_row)
-	goal_caption = UiKit.hud_caption("Hedef")
+	goal_caption = UiKit.hud_caption(Localization.t("GAME_GOAL"))
 	goal_caption.theme_type_variation = &"LabelHudCaptionDark"
 	goal_caption.add_theme_color_override("font_color", UiTokens.LAVENDER_DEEP.darkened(0.15))
 	goal_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -308,7 +326,7 @@ func _build_row2() -> void:
 	goal_row.add_child(goal_portrait)
 	goal_art = UiKit.art(DUMPLING_VISUAL.TEXTURES[3], 28)
 	goal_portrait.add_child(goal_art)
-	goal_label = UiKit.label("Hedef", &"LabelSection")
+	goal_label = UiKit.label(Localization.t("GAME_GOAL_NAME"), &"LabelSection")
 	goal_label.add_theme_font_size_override("font_size", GOAL_NAME_FONT_SIZE)
 	goal_label.add_theme_color_override("font_color", UiTokens.LAVENDER_DEEP.darkened(0.35))
 	goal_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -477,22 +495,24 @@ func set_next_tier(tier: int) -> void:
 ## Level başlığı + hedef satırı. Sonsuz modda rozet "SONSUZ", hedef
 ## satırı rekor; ilerleme çubuğu rekora yaklaşmayı gösterir.
 func set_level(level: LevelData, record: int = 0) -> void:
+	_shown_level = level
+	_shown_record = record
 	if level.is_endless:
-		level_label.text = "SONSUZ"
+		level_label.text = Localization.t("GAME_ENDLESS")
 		level_label.add_theme_font_size_override("font_size", 15)
 		goal_portrait.visible = false
-		goal_caption.text = "REKOR"
+		goal_caption.text = Localization.t("GAME_RECORD")
 		set_goal_name(_thousands(record))
 		goal_extra.text = ""
 		strip.set_target(0)
 	else:
 		level_label.text = str(level.level_number)
 		level_label.add_theme_font_size_override("font_size", 24)
-		goal_caption.text = "HEDEF"
+		goal_caption.text = Localization.t("GAME_GOAL")
 		goal_portrait.visible = true
 		goal_art.texture = DUMPLING_VISUAL.TEXTURES[clampi(level.target_tier, 1, TierConfig.MAX_TIER) - 1]
 		set_goal_name(TierConfig.tier_name(level.target_tier))
-		goal_extra.text = "+%s skor" % _thousands(level.target_score) \
+		goal_extra.text = Localization.t("GAME_SCORE_TARGET", [_thousands(level.target_score)]) \
 			if level.has_score_target() else ""
 		strip.set_target(level.target_tier)
 
@@ -544,17 +564,19 @@ func set_reached_tier(tier: int) -> void:
 
 # --- Günlük meydan okuma (TASK/047 — UI_VISUAL_SYSTEM §26) -----------------------------------
 
-const CHALLENGE_BADGE: String = "BUGÜN"
-const CHALLENGE_MOVES_CAPTION: String = "HAMLE"
+## Çeviri anahtarları (TODAY / BUGÜN, MOVES / HAMLE).
+const CHALLENGE_BADGE: String = "GAME_TODAY"
+const CHALLENGE_MOVES_CAPTION: String = "GAME_MOVES"
 
 
 ## Meydan okuma sunumu (yalnız o board): level rozeti "BUGÜN", skor plakası "HAMLE" + kalan
 ## bırakış, güç tepsileri gizli. Hedef kartı / portre / evrim şeridi aynen; yeni HUD öğesi yok.
 ## Normal round'lar bu yolu hiç çağırmaz.
 func set_daily_challenge(remaining: int) -> void:
-	level_label.text = CHALLENGE_BADGE
+	_challenge_mode = true
+	level_label.text = Localization.t(CHALLENGE_BADGE)
 	level_label.add_theme_font_size_override("font_size", 15)
-	score_caption.text = CHALLENGE_MOVES_CAPTION
+	score_caption.text = Localization.t(CHALLENGE_MOVES_CAPTION)
 	set_moves(remaining)
 	set_powers_visible(false)
 

@@ -95,39 +95,39 @@ const CHIP_CAPTION_SIZE: int = 12
 const CHIP_VALUE_SIZE: int = 22
 const CHIP_EXTRA_SIZE: int = 13
 const ENDLESS_SCORE_SIZE: int = 44
-## Kopyalar (oyuncu dili Türkçe).
-const TITLE_WIN: String = "LEVEL %d TAMAM!"
-const TITLE_FAIL: String = "OLMADI"
-const TITLE_RECORD: String = "YENİ REKOR!"
-const TITLE_ENDLESS: String = "TUR BİTTİ"
-const UNLOCK_LEVEL: String = "LEVEL %d AÇILDI"
-const UNLOCK_ENDLESS: String = "SONSUZ MOD AÇILDI"
-const ENCOURAGE_CLOSE: String = "Hedefe çok yaklaştın!"
-const ENCOURAGE_SCORE: String = "Hedef tier tamam, skor az kaldı!"
-const ENCOURAGE_DEFAULT: String = "Bir dahaki sefere!"
-const PRIMARY_WIN: String = "HARİTA"
-const SECONDARY_WIN: String = "TEKRAR OYNA"
-const PRIMARY_FAIL: String = "TEKRAR DENE"
-const SECONDARY_FAIL: String = "HARİTA"
-const PRIMARY_ENDLESS: String = "TEKRAR OYNA"
-const SECONDARY_ENDLESS: String = "HARİTA"
-const CHIP_SCORE: String = "SKOR"
-const CHIP_TARGET: String = "HEDEF"
-const CHIP_RECORD: String = "REKOR"
-const CHIP_DOUGH: String = "HAMUR"
+## Kopyalar — çeviri anahtarları (yerelleştirme 2026-10-20, core.csv RES_ / NAV_); görünen metin Localization.t.
+const TITLE_WIN: String = "RES_LEVEL_DONE"
+const TITLE_FAIL: String = "RES_FAILED"
+const TITLE_RECORD: String = "RES_NEW_RECORD"
+const TITLE_ENDLESS: String = "RES_ROUND_OVER"
+const UNLOCK_LEVEL: String = "RES_LEVEL_UNLOCKED"
+const UNLOCK_ENDLESS: String = "RES_ENDLESS_UNLOCKED"
+const ENCOURAGE_CLOSE: String = "RES_SO_CLOSE"
+const ENCOURAGE_SCORE: String = "RES_SCORE_SHORT"
+const ENCOURAGE_DEFAULT: String = "RES_NEXT_TIME"
+const PRIMARY_WIN: String = "NAV_MAP"
+const SECONDARY_WIN: String = "RES_PLAY_AGAIN"
+const PRIMARY_FAIL: String = "RES_TRY_AGAIN"
+const SECONDARY_FAIL: String = "NAV_MAP"
+const PRIMARY_ENDLESS: String = "RES_PLAY_AGAIN"
+const SECONDARY_ENDLESS: String = "NAV_MAP"
+const CHIP_SCORE: String = "RES_CHIP_SCORE"
+const CHIP_TARGET: String = "RES_CHIP_GOAL"
+const CHIP_RECORD: String = "RES_CHIP_RECORD"
+const CHIP_DOUGH: String = "RES_CHIP_DOUGH"
 ## TASK/047 günlük meydan okuma sonucu (owner'ın kilitli kopyası).
-const CHALLENGE_TITLE_WIN: String = "MEYDAN OKUMA TAMAM!"
-const CHALLENGE_TITLE_FAIL: String = "OLMADI"
-const CHALLENGE_REWARD: String = "+%d HAMUR"
-const CHALLENGE_ALREADY: String = "Bugünün ödülü zaten alındı."
-const CHALLENGE_OVERFLOW: String = "Kap taştı. Sıra aynı, tekrar dene!"
-const CHALLENGE_MOVES: String = "Hamlen bitti. Sıra aynı, tekrar dene!"
-const CHALLENGE_DAY_CHANGED: String = "Gün değişti · yeni meydan okuma hazır."
-const CHALLENGE_TOMORROW: String = "Yarın yenilenir"
-const CHALLENGE_HOME: String = "ANA SAYFA"
-const CHALLENGE_RETRY: String = "TEKRAR DENE"
-const CHALLENGE_NEW: String = "YENİ MEYDAN OKUMA"
-const CHIP_MOVES: String = "HAMLE"
+const CHALLENGE_TITLE_WIN: String = "RES_CHALLENGE_DONE"
+const CHALLENGE_TITLE_FAIL: String = "RES_FAILED"
+const CHALLENGE_REWARD: String = "RES_DOUGH_REWARD"
+const CHALLENGE_ALREADY: String = "RES_CHALLENGE_ALREADY"
+const CHALLENGE_OVERFLOW: String = "RES_CHALLENGE_OVERFLOW"
+const CHALLENGE_MOVES: String = "RES_CHALLENGE_MOVES"
+const CHALLENGE_DAY_CHANGED: String = "RES_CHALLENGE_DAY_CHANGED"
+const CHALLENGE_TOMORROW: String = "RES_CHALLENGE_TOMORROW"
+const CHALLENGE_HOME: String = "NAV_HOME"
+const CHALLENGE_RETRY: String = "RES_TRY_AGAIN"
+const CHALLENGE_NEW: String = "RES_NEW_CHALLENGE"
+const CHIP_MOVES: String = "RES_CHIP_MOVES"
 const MOVES_FORMAT: String = "%d / %d"
 const CHALLENGE_REWARD_SIZE: int = 32
 const CHALLENGE_BODY_SIZE: int = 21
@@ -318,11 +318,11 @@ func _build_footer() -> void:
 	gap.custom_minimum_size = Vector2(0, UiTokens.SPACE_XS)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(gap)
-	_primary = UiKit.cta(PRIMARY_WIN, "", &"ButtonCTA", "map")
+	_primary = UiKit.cta(Localization.t(PRIMARY_WIN), "", &"ButtonCTA", "map")
 	_primary.name = "Primary"
 	GestureGuard.on_pressed(_primary, _on_primary_pressed)
 	footer.add_child(_primary)
-	_secondary = UiKit.button(SECONDARY_WIN, &"ButtonSecondary", "refresh")
+	_secondary = UiKit.button(Localization.t(SECONDARY_WIN), &"ButtonSecondary", "refresh")
 	_secondary.name = "Secondary"
 	GestureGuard.on_pressed(_secondary, _on_secondary_pressed)
 	footer.add_child(_secondary)
@@ -357,7 +357,8 @@ func _chip(caption: String, value: String, icon_tex: Texture2D = null) -> PanelC
 	column.add_theme_constant_override("separation", -4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(column)
-	var caption_label := UiKit.label(caption, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	var caption_label := UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.assign(caption_label, caption)
 	caption_label.add_theme_font_size_override("font_size", CHIP_CAPTION_SIZE)
 	caption_label.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 	column.add_child(caption_label)
@@ -458,7 +459,7 @@ func _configure_challenge(outcome: Dictionary) -> void:
 	var target: int = int(outcome.get("target_tier", 0))
 	var reached: int = int(outcome.get("reached_tier", 0))
 	_mode = Mode.CHALLENGE_WIN if won else Mode.CHALLENGE_FAIL
-	var title: String = CHALLENGE_TITLE_WIN if won else CHALLENGE_TITLE_FAIL
+	var title: String = Localization.t(CHALLENGE_TITLE_WIN if won else CHALLENGE_TITLE_FAIL)
 	# Başlık yeri normal sonuçla aynı dil: başarıda tepelik + altın kurdele, kayıpta lavanta kurdele.
 	_topper.visible = won
 	_rim.visible = won
@@ -475,21 +476,21 @@ func _configure_challenge(outcome: Dictionary) -> void:
 
 	var body: String
 	if won:
-		body = (CHALLENGE_REWARD % reward) if rewarded else CHALLENGE_ALREADY
+		body = Localization.t(CHALLENGE_REWARD, [reward]) if rewarded else Localization.t(CHALLENGE_ALREADY)
 	elif day_changed:
-		body = CHALLENGE_DAY_CHANGED
+		body = Localization.t(CHALLENGE_DAY_CHANGED)
 	elif reason == DailyChallenge.FailReason.OVERFLOW:
-		body = CHALLENGE_OVERFLOW
+		body = Localization.t(CHALLENGE_OVERFLOW)
 	else:
-		body = CHALLENGE_MOVES
+		body = Localization.t(CHALLENGE_MOVES)
 	_set_challenge_body(body, rewarded)
 	# Kayıpta bir tier kalmışsa mevcut teşvik satırı (yalnız hamle bitti — gün değişmediyse).
 	var close: bool = (not won and not day_changed and reason == DailyChallenge.FailReason.MOVES_EXHAUSTED
 		and target > 1 and reached == target - 1)
 	_encourage.visible = close
-	_encourage.text = ENCOURAGE_CLOSE if close else ""
+	_encourage.text = Localization.t(ENCOURAGE_CLOSE) if close else ""
 	_challenge_footer.visible = won
-	_challenge_footer.text = (CHALLENGE_DAY_CHANGED if day_changed else CHALLENGE_TOMORROW) if won else ""
+	_challenge_footer.text = Localization.t(CHALLENGE_DAY_CHANGED if day_changed else CHALLENGE_TOMORROW) if won else ""
 
 	# Altlık çipleri: HAMLE her zaman; başarıda HAMUR (ödül sayarak varır), kayıpta HEDEF.
 	_score_chip.visible = false
@@ -577,9 +578,9 @@ func _configure(level: LevelData, won: bool, score: int, stars: int,
 	var celebrate: bool = _mode == Mode.WIN or (_mode == Mode.ENDLESS and new_record)
 	var title: String
 	match _mode:
-		Mode.WIN: title = TITLE_WIN % level.level_number
-		Mode.FAIL: title = TITLE_FAIL
-		_: title = TITLE_RECORD if new_record else TITLE_ENDLESS
+		Mode.WIN: title = Localization.t(TITLE_WIN, [level.level_number])
+		Mode.FAIL: title = Localization.t(TITLE_FAIL)
+		_: title = Localization.t(TITLE_RECORD if new_record else TITLE_ENDLESS)
 
 	# Başlık yeri: kutlamada tepelik + gövde içi altın kurdele; diğerlerinde
 	# üst kenardan taşan lavanta kurdele (Mola / Sandık dili, sakin).
@@ -620,7 +621,7 @@ func _configure(level: LevelData, won: bool, score: int, stars: int,
 	_set_chip(_score_chip, GameplayHud._thousands(score))
 	if _mode != Mode.ENDLESS:
 		_set_chip(_target_chip, TierConfig.tier_name(level.target_tier),
-			("+%s skor" % GameplayHud._thousands(level.target_score)) if level.has_score_target() else "")
+			Localization.t("GAME_SCORE_TARGET", [GameplayHud._thousands(level.target_score)]) if level.has_score_target() else "")
 	_set_chip(_record_chip, GameplayHud._thousands(SaveManager.endless_high_score()))
 	# Hamur bakiyesi: reveal sırasında kanonik bakiyeye SAYARAK varır
 	# (açılmamış sandıkların Hamur'u henüz gösterilmez; son değer = kayıt).
@@ -653,9 +654,9 @@ func _set_unlock_badge(level: LevelData, show: bool) -> void:
 		return
 	var total: int = LevelLibrary.load_levels().size()
 	if level.level_number >= total:
-		_unlock_badge = UiKit.badge(UNLOCK_ENDLESS, &"Badge", "trophy")
+		_unlock_badge = UiKit.badge(Localization.t(UNLOCK_ENDLESS), &"Badge", "trophy")
 	else:
-		_unlock_badge = UiKit.badge(UNLOCK_LEVEL % (level.level_number + 1), &"EquippedBadge", "unlock")
+		_unlock_badge = UiKit.badge(Localization.t(UNLOCK_LEVEL, [level.level_number + 1]), &"EquippedBadge", "unlock")
 	_unlock_badge.name = "UnlockBadge"
 	var text_label: Label = _unlock_badge.get_child(0).get_child(_unlock_badge.get_child(0).get_child_count() - 1)
 	text_label.add_theme_font_size_override("font_size", 17)
@@ -667,22 +668,22 @@ func _set_unlock_badge(level: LevelData, show: bool) -> void:
 
 func _encouragement(level: LevelData, reached_tier: int) -> String:
 	if reached_tier <= 0:
-		return ENCOURAGE_DEFAULT
+		return Localization.t(ENCOURAGE_DEFAULT)
 	if reached_tier >= level.target_tier:
-		return ENCOURAGE_SCORE if level.has_score_target() else ENCOURAGE_DEFAULT
+		return Localization.t(ENCOURAGE_SCORE if level.has_score_target() else ENCOURAGE_DEFAULT)
 	if reached_tier == level.target_tier - 1:
-		return ENCOURAGE_CLOSE
-	return ENCOURAGE_DEFAULT
+		return Localization.t(ENCOURAGE_CLOSE)
+	return Localization.t(ENCOURAGE_DEFAULT)
 
 
 func _set_button_texts(primary: String, primary_icon: String,
 		secondary: String, secondary_icon: String) -> void:
-	(_primary.get_meta(&"title_label") as Label).text = primary
+	(_primary.get_meta(&"title_label") as Label).text = Localization.t(primary)
 	var row: HBoxContainer = (_primary.get_meta(&"title_label") as Label).get_parent().get_parent()
 	for child in row.get_children():
 		if child is TextureRect:
 			(child as TextureRect).texture = UiKit.icon_texture(primary_icon)
-	_secondary.text = secondary
+	_secondary.text = Localization.t(secondary)
 	_secondary.icon = UiKit.icon_texture(secondary_icon)
 
 

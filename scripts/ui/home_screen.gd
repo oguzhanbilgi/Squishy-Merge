@@ -110,8 +110,9 @@ const MASCOT_MEDALLION_GAP: float = 8.0
 ## Oyuncu durum rozeti çapı: üst yazı çapın %19'u — 74 px'te 14 px (V3 en küçük yazı).
 const STATUS_BADGE: float = 74.0
 ## K9 (owner, TASK/058): Ana Sayfa terimleri — oyuncu seviyesi "SV. N", sıradaki harita bölümü "BÖLÜM N".
-const STATUS_LEVEL_CAPTION: String = "SV."
-const NEXT_LEVEL_FORMAT: String = "BÖLÜM %d"
+## Yerelleştirme (2026-10-20): metin sabitleri çeviri anahtarı (core.csv HOME_ / UI_); görünen metin Localization.t.
+const STATUS_LEVEL_CAPTION: String = "HOME_STATUS_LEVEL"
+const NEXT_LEVEL_FORMAT: String = "HOME_NEXT_LEVEL"
 ## Maskotun altında yer gölgesi + yan dumpling payı.
 const GROUND_ROOM: float = 56.0
 ## Uzun ekranda (hero gerekenden yüksek): fazlanın bu payı logonun üstüne / madalyonların üstüne gök olur, maskot
@@ -127,17 +128,23 @@ const CTA_PERIOD: float = 1.9
 const CHEST_FLOAT: float = 3.0
 ## K10 (owner, TASK/058): TEXT-LIGHT / ICON-FIRST — Ana Sayfa'da tek kelime + sayı / rozet. Cümleler YOK (pencerelerin
 ## içi değişmedi; ayrıntı orada).
-const DAILY_TITLE: String = "GÜNLÜK"
+const DAILY_TITLE: String = "HOME_DAILY"
 ## İlk gün kuralı (GAME_DESIGN §12.3): kilit kuyusu + tek kelime.
-const DAILY_LOCKED: String = "YARIN"
+const DAILY_LOCKED: String = "HOME_TOMORROW"
 ## Alınacak bir şey var (giriş ödülü / ücretsiz sandık): GÜNLÜK penceresindeki "HAZIR" ciplerinin kelimesi.
-const DAILY_READY: String = "HAZIR"
-const DONE_TAG: String = "TAMAM"
-const CHALLENGE_TITLE: String = "MEYDAN"
+const DAILY_READY: String = "HOME_READY"
+const DONE_TAG: String = "UI_DONE"
+const CHALLENGE_TITLE: String = "HOME_CHALLENGE"
 ## Bırakış bütçesi: meydan okuma HUD'unun "HAMLE" plakasıyla aynı kelime.
-const CHALLENGE_MOVES: String = "%d HAMLE"
+const CHALLENGE_MOVES: String = "UI_MOVES_COUNT"
 const CHALLENGE_REWARD: String = "+%d"
-const CHEST_LABEL: String = "SANDIK"
+const CHEST_LABEL: String = "HOME_CHEST"
+const MISSIONS_LABEL: String = "HOME_MISSIONS"
+const PLAY_TEXT: String = "UI_PLAY"
+const NEXT_CAPTION: String = "HOME_NEXT"
+const ENDLESS_CAPTION: String = "HOME_ENDLESS"
+const RECORD_FORMAT: String = "HOME_RECORD"
+const RECORD_NONE: String = "HOME_RECORD_NONE"
 
 var _status: Control
 var _status_badge: PlayerLevelBadge
@@ -202,6 +209,16 @@ func _ready() -> void:
 	set_process(visible)
 	refresh()
 	_layout()
+	Localization.locale_changed.connect(_on_locale_changed)
+
+
+## Dil değişti (yeniden başlatma yok): sabit etiketler + verinin metinleri yeniden kurulur, yerleşim yenilenir.
+func _on_locale_changed(_locale: String) -> void:
+	_missions.set_label(Localization.t(MISSIONS_LABEL))
+	_chest.set_label(Localization.t(CHEST_LABEL))
+	_status_badge.set_caption(Localization.t(STATUS_LEVEL_CAPTION))
+	refresh()
+	_layout()
 
 
 # --- Kurulum ------------------------------------------------------------------
@@ -253,7 +270,7 @@ func _build_top() -> void:
 	# Seviye rozeti pill'in sol ucundan taşar (level rozeti dili); metin + XP rayı pill içinde.
 	_status_badge = PlayerLevelBadge.new(STATUS_BADGE)
 	_status_badge.name = "LevelBadge"
-	_status_badge.set_caption(STATUS_LEVEL_CAPTION)
+	_status_badge.set_caption(Localization.t(STATUS_LEVEL_CAPTION))
 	_status.add_child(_status_badge)
 	var column := VBoxContainer.new()
 	column.name = "Column"
@@ -335,7 +352,7 @@ func _build_medallions() -> void:
 	_missions = HomeFeatureButton.new()
 	_missions.name = "Missions"
 	_missions.set_icon("goal", UiTokens.MINT)
-	_missions.set_label("GÖREVLER")
+	_missions.set_label(Localization.t(MISSIONS_LABEL))
 	_missions.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	GestureGuard.on_pressed(_missions, func() -> void: missions_requested.emit())
 	_root.add_child(_missions)
@@ -344,7 +361,7 @@ func _build_medallions() -> void:
 	_chest.set_art(CHEST_ART)
 	# K10: tek kelime (sandık sanatı + N/75 halkası anlamı taşır; Ana Sayfa'da başka "sandık" yazısı yok — GÜNLÜK karosu
 	# cümle göstermez). Pencere başlığı (BONUS SANDIK) aynen.
-	_chest.set_label(CHEST_LABEL)
+	_chest.set_label(Localization.t(CHEST_LABEL))
 	_chest.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	GestureGuard.on_pressed(_chest, func() -> void: chest_requested.emit())
 	_root.add_child(_chest)
@@ -365,7 +382,8 @@ func _build_play() -> void:
 	_play_halo.offset_top = -30.0
 	_play_halo.offset_bottom = 34.0
 	_play_pulse.add_child(_play_halo)
-	_play = SquishyButton.new("OYNA", SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.HERO, "play")
+	_play = SquishyButton.new(Localization.t(PLAY_TEXT), SquishyButton.Kind.PRIMARY, SquishyButton.SizeClass.HERO, "play")
+	Localization.bind(_play, PLAY_TEXT)
 	_play.name = "Play"
 	_play.set_anchors_preset(Control.PRESET_FULL_RECT)
 	GestureGuard.on_pressed(_play, func() -> void: play_pressed.emit())
@@ -393,11 +411,11 @@ func _build_level_info() -> void:
 	_level_crown = UiKit.art(CROWN_ART, 26)
 	_level_crown.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_level_crown)
-	_level_caption = UiKit.label("SIRADAKİ", &"LabelHudCaption")
+	_level_caption = UiKit.label(Localization.t(NEXT_CAPTION), &"LabelHudCaption")
 	_level_caption.add_theme_font_size_override("font_size", UiTokens.TYPE_SECONDARY)
 	_level_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_level_caption)
-	_level_title = UiKit.label(NEXT_LEVEL_FORMAT % 1, &"LabelSectionOnDark")
+	_level_title = UiKit.label(Localization.t(NEXT_LEVEL_FORMAT, [1]), &"LabelSectionOnDark")
 	_level_title.add_theme_font_size_override("font_size", 22)
 	_level_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_level_title)
@@ -415,12 +433,14 @@ func _build_level_info() -> void:
 
 ## İki kompakt V3 özellik karosu (karonun TAMAMI tek dokunma hedefi; GestureGuard) + gizli teklif yuvası.
 func _build_tiles() -> void:
-	_daily = FeatureTile.new(DAILY_TITLE, UiTokens.PINK, null, "gift")
+	_daily = FeatureTile.new(Localization.t(DAILY_TITLE), UiTokens.PINK, null, "gift")
+	Localization.bind(_daily.title_label(), DAILY_TITLE)
 	_daily.name = "Daily"
 	_daily.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	GestureGuard.on_pressed(_daily, func() -> void: daily_requested.emit())
 	_root.add_child(_daily)
-	_challenge = FeatureTile.new(CHALLENGE_TITLE, UiTokens.LAVENDER, DUMPLING_VISUAL.TEXTURES[4])
+	_challenge = FeatureTile.new(Localization.t(CHALLENGE_TITLE), UiTokens.LAVENDER, DUMPLING_VISUAL.TEXTURES[4])
+	Localization.bind(_challenge.title_label(), CHALLENGE_TITLE)
 	_challenge.name = "Challenge"
 	_challenge.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	GestureGuard.on_pressed(_challenge, func() -> void: challenge_requested.emit())
@@ -646,12 +666,13 @@ func refresh() -> void:
 		stars += SaveManager.stars_for_level(i + 1)
 	_level_stars.text = "%d/%d" % [stars, maxi(total * 3, 1)]
 	if next_level > total:
-		_level_caption.text = "SONSUZ MOD"
+		_level_caption.text = Localization.t(ENDLESS_CAPTION)
 		var record: int = SaveManager.endless_high_score()
-		_level_title.text = "Rekor %s" % GameplayHud._thousands(record) if record > 0 else "Rekor bekliyor"
+		_level_title.text = Localization.t(RECORD_FORMAT, [GameplayHud._thousands(record)]) if record > 0 \
+			else Localization.t(RECORD_NONE)
 	else:
-		_level_caption.text = "SIRADAKİ"
-		_level_title.text = NEXT_LEVEL_FORMAT % next_level
+		_level_caption.text = Localization.t(NEXT_CAPTION)
+		_level_title.text = Localization.t(NEXT_LEVEL_FORMAT, [next_level])
 
 	var merges: int = int(SaveManager.data.get("merges_since_bonus_chest", 0))
 	var per_chest: int = ChestSystem.MERGES_PER_BONUS_CHEST
@@ -675,7 +696,7 @@ func refresh_daily() -> void:
 		_daily_state = &"locked"
 		# "YARIN" YALNIZ ilk gün kuralında doğru; onboarding bitmemişse (Ana Sayfa o durumda görünmez) cip yok.
 		if Onboarding.is_first_day_suppressed():
-			chips.append({"text": DAILY_LOCKED, "kind": FeatureTile.KIND_MUTED})
+			chips.append({"text": Localization.t(DAILY_LOCKED), "kind": FeatureTile.KIND_MUTED})
 	else:
 		if _daily_claimable:
 			_daily_state = &"login"
@@ -689,9 +710,9 @@ func refresh_daily() -> void:
 		if streak > 0 and DailyReward.claimed_today():
 			chips.append({"text": str(streak), "icon": UiIcons.FLAME, "kind": FeatureTile.KIND_INFO})
 		if _daily_state == &"login" or _daily_state == &"free_chest":
-			chips.append({"text": DAILY_READY, "kind": FeatureTile.KIND_GOLD})
+			chips.append({"text": Localization.t(DAILY_READY), "kind": FeatureTile.KIND_GOLD})
 		elif _daily_state == &"all_done":
-			chips.append({"text": DONE_TAG, "kind": FeatureTile.KIND_MINT})
+			chips.append({"text": Localization.t(DONE_TAG), "kind": FeatureTile.KIND_MINT})
 	_daily.set_chips(chips)
 	# Kilitli: kilit pictosu + pasif karo — sessiz ölü giriş değil, durumu söyleyen karo.
 	_daily.set_art(null, "lock" if _daily_state == &"locked" else "gift")
@@ -744,10 +765,10 @@ func refresh_daily_challenge() -> void:
 	var target: int = clampi(int(view["target_tier"]), 1, TierConfig.MAX_TIER)
 	_challenge.set_art(DUMPLING_VISUAL.TEXTURES[target - 1])
 	if bool(view["completed"]):
-		_challenge.set_chips([{"text": DONE_TAG, "kind": FeatureTile.KIND_MINT}])
+		_challenge.set_chips([{"text": Localization.t(DONE_TAG), "kind": FeatureTile.KIND_MINT}])
 	else:
 		_challenge.set_chips([
-			{"text": CHALLENGE_MOVES % int(view["drop_budget"]), "kind": FeatureTile.KIND_INFO},
+			{"text": Localization.t(CHALLENGE_MOVES, [int(view["drop_budget"])]), "kind": FeatureTile.KIND_INFO},
 			{"text": CHALLENGE_REWARD % DailyChallenge.REWARD_DOUGH, "icon": UiIcons.DOUGH, "kind": FeatureTile.KIND_GOLD},
 		])
 

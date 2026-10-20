@@ -56,6 +56,8 @@ func _init(title: String = "", with_add: bool = true, action_icon: String = "") 
 		_pill.minimum_size_changed.connect(_relayout)
 		add_child(_pill)
 	_ribbon = UiKit.header_ribbon(title)
+	# Yerelleştirme: `title` bir çeviri anahtarıysa (COLL_TITLE …) bağlanır ve dil değişince yeniden yazılır.
+	Localization.assign(_ribbon.get_meta(&"title_label"), title)
 	_ribbon.name = "Title"
 	_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var text: Label = _ribbon.get_meta(&"title_label")
@@ -102,8 +104,9 @@ func _relayout() -> void:
 
 
 ## Ekran adı (büyük harf çağırandan: Godot to_upper Türkçe İ'yi bilmez).
+## `text`: çeviri anahtarı (bağlanır) ya da düz metin.
 func set_title(text: String) -> void:
-	(_ribbon.get_meta(&"title_label") as Label).text = text
+	Localization.assign(_ribbon.get_meta(&"title_label"), text)
 	_relayout()
 
 

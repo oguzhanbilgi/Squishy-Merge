@@ -55,9 +55,10 @@ const GLOW_ALPHA: Dictionary = {
 const LEGENDARY_BODY_MIX: float = 0.14
 const AMOUNT_FONT_SIZE: int = 30
 const NAME_FONT_SIZE: int = 30
-const NEW_SKIN_TEXT: String = "YENİ SQUISHY"
-const SKIN_NOTE_TEXT: String = "keşfedildi!"
-const CONSOLATION_TEXT: String = "TESELLİ"
+## Kopyalar — çeviri anahtarları (core.csv RES_*); kart her ödülde yeniden kurulur (o anki dil).
+const NEW_SKIN_TEXT: String = "RES_NEW_SQUISHY"
+const SKIN_NOTE_TEXT: String = "RES_DISCOVERED"
+const CONSOLATION_TEXT: String = "RES_CONSOLATION"
 ## Hareket süreleri.
 const APPEAR_TIME: float = 0.26
 const CONTENT_TIME: float = 0.22
@@ -244,7 +245,7 @@ func setup(reward: ChestReward) -> void:
 
 	# --- Yazı sütunu.
 	if reward.is_consolation:
-		_tag = _plain_tag(CONSOLATION_TEXT, UiTokens.LAVENDER_DEEP)
+		_tag = _plain_tag(Localization.t(CONSOLATION_TEXT), UiTokens.LAVENDER_DEEP)
 	else:
 		_tag = UiKit.rarity_tag(rarity)
 	_tag.name = "Tag"
@@ -261,14 +262,14 @@ func setup(reward: ChestReward) -> void:
 		badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge_row.add_theme_constant_override("separation", 10)
 		_text.add_child(badge_row)
-		_new_badge = UiKit.badge(NEW_SKIN_TEXT, &"NewBadge")
+		_new_badge = UiKit.badge(Localization.t(NEW_SKIN_TEXT), &"NewBadge")
 		_new_badge.name = "NewSkinBadge"
 		_new_badge.add_theme_stylebox_override("panel",
 			UiKit.style("badge_round", UiTokens.PINK, Vector4(14, 4, 14, 6)))
 		var badge_label: Label = _new_badge.get_child(0).get_child(0)
 		badge_label.add_theme_font_size_override("font_size", 17)
 		badge_row.add_child(_new_badge)
-		_note = UiKit.label(SKIN_NOTE_TEXT, &"LabelCaption")
+		_note = UiKit.label(Localization.t(SKIN_NOTE_TEXT), &"LabelCaption")
 		_note.name = "Note"
 		_note.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 		_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -283,7 +284,7 @@ func setup(reward: ChestReward) -> void:
 		dough_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		dough_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		amount_row.add_child(dough_icon)
-		_amount = UiKit.label("+%d HAMUR" % reward.dough, &"LabelPrice")
+		_amount = UiKit.label(Localization.t("RES_DOUGH_REWARD", [reward.dough]), &"LabelPrice")
 		_amount.name = "Amount"
 		_amount.add_theme_font_size_override("font_size", AMOUNT_FONT_SIZE)
 		amount_row.add_child(_amount)

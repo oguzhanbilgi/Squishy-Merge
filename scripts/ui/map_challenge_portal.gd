@@ -18,7 +18,8 @@ extends Button
 ## plaka (kelimeye dokunuş da çalışır — TASK/058 Günlük plakası dersi); `MOUSE_FILTER_PASS`: harita kaydırması portalın
 ## üstünden de başlar, kaydırma başlayınca basış iptal olur (NOTIFICATION_SCROLL_BEGIN).
 
-const LABEL: String = "MEYDAN"
+## Yerelleştirme: çeviri anahtarı (CHALLENGE / MEYDAN), plaka etiketi bağlı.
+const LABEL: String = "MAP_CHALLENGE"
 ## Kuyu çapı (doku ölçeği 1'de); harita düğüm ölçeğiyle büyür.
 const WELL_DIAMETER: float = 104.0
 ## Yıldız halkası / kuyu oranı.
@@ -117,7 +118,8 @@ func _build_plaque() -> void:
 	gloss.offset_top = 2.0
 	gloss.offset_bottom = PLAQUE_HEIGHT * 0.42
 	_plaque.add_child(gloss)
-	_plaque_label = UiKit.label(LABEL, &"LabelTitleOnDark", HORIZONTAL_ALIGNMENT_CENTER)
+	_plaque_label = UiKit.label(Localization.t(LABEL), &"LabelTitleOnDark", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_plaque_label, LABEL)
 	_plaque_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_plaque_label.add_theme_font_size_override("font_size", PLAQUE_FONT)
 	_plaque_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

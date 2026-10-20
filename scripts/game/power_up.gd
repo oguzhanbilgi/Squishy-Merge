@@ -21,11 +21,13 @@ const SAVE_KEYS: Dictionary = {
 	Type.CLEAR_SMALL: "clear_small",
 }
 
+## Görünen ad — çeviri anahtarı (yerelleştirme 2026-10-20; core.csv POWER_*: Bomb / Bomba, Upgrade / Büyütücü,
+## Shake / Sarsıntı, Sweep / Temizleyici). `display_name()` uygulanan dilde döner.
 const DISPLAY_NAMES: Dictionary = {
-	Type.BOMB: "Bomba",
-	Type.UPGRADE: "Büyütücü",
-	Type.SHAKE: "Sarsıntı",
-	Type.CLEAR_SMALL: "Temizleyici",
+	Type.BOMB: "POWER_BOMB",
+	Type.UPGRADE: "POWER_UPGRADE",
+	Type.SHAKE: "POWER_SHAKE",
+	Type.CLEAR_SMALL: "POWER_CLEAR_SMALL",
 }
 
 ## Eski metin işaretleri. ARTIK HİÇBİR YERDE KULLANILMIYOR ve yeni bir
@@ -114,7 +116,7 @@ static func save_key(type: Type) -> String:
 
 
 static func display_name(type: Type) -> String:
-	return DISPLAY_NAMES[type]
+	return Localization.t(DISPLAY_NAMES[type])
 
 
 static func glyph(type: Type) -> String:

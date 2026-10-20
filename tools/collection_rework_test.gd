@@ -410,8 +410,9 @@ func _copy_and_economy() -> void:
 	_c("oyuncuya görünen metinlerde TAKILI / takma / 'skin' dili yok (UI + oyun + sahneler)", hits.is_empty())
 	var card_texts: Dictionary = load("res://scripts/ui/result_reward_card.gd").get_script_constant_map()
 	_c("sandık / günlük ödül: 'YENİ SQUISHY' rozeti + 'keşfedildi!' (sonuç kartı ve günlük reveal aynı)",
-		card_texts.get("NEW_SKIN_TEXT") == "YENİ SQUISHY" and card_texts.get("SKIN_NOTE_TEXT") == "keşfedildi!"
-		and DailyRewardsPopup_caption() == card_texts.get("SKIN_NOTE_TEXT"))
+		Localization.t(card_texts.get("NEW_SKIN_TEXT")) == "YENİ SQUISHY"
+		and Localization.t(card_texts.get("SKIN_NOTE_TEXT")) == "keşfedildi!"
+		and DailyRewardsPopup_caption() == Localization.t(card_texts.get("SKIN_NOTE_TEXT")))
 	# TASK/044 A36 kapısı: günlük reveal'de rozetin hemen altındaki başlık "Yeni Squishy"yi
 	# ikinci kez yazıyordu ("YENİ SQUISHY" + "Yeni Squishy keşfedildi!").
 	_c("günlük reveal başlığı rozeti TEKRARLAMAZ ('Yeni Squishy' tek kez)",

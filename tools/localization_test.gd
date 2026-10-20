@@ -29,10 +29,44 @@ const TURKISH_CHARS: String = "çÇğĞıİöÖşŞüÜ"
 ## Taşınmış (grup A) dosyalar: tarayıcıda çeviriden geçmeyen kullanıcı metni 0 olmalı. Satır sonundaki `# i18n-ok`
 ## bilinçli istisnadır (özel ad, sembol, iç kimlik).
 const MIGRATED: PackedStringArray = [
-	"res://scripts/ui/settings_panel.gd",
-	"res://scripts/ui/squishy_button.gd",
+	"res://scripts/ui/global_nav.gd",
+	"res://scripts/ui/nav_item.gd",
+	"res://scripts/ui/ui_kit.gd",
 	"res://scripts/ui/ui_type.gd",
+	"res://scripts/ui/squishy_button.gd",
+	"res://scripts/ui/screen_top_bar.gd",
+	"res://scripts/ui/home_screen.gd",
+	"res://scripts/ui/home_feature_button.gd",
+	"res://scripts/ui/feature_card.gd",
+	"res://scripts/ui/feature_tile.gd",
+	"res://scripts/ui/level_select.gd",
+	"res://scripts/ui/map_challenge_portal.gd",
+	"res://scripts/ui/map_level_node.gd",
+	"res://scripts/ui/map_trail.gd",
+	"res://scripts/ui/gameplay_hud.gd",
+	"res://scripts/ui/gameplay_layout.gd",
+	"res://scripts/game/game_board.gd",
+	"res://scripts/ui/power_bar.gd",
+	"res://scripts/ui/power_card.gd",
+	"res://scripts/ui/power_medallion.gd",
+	"res://scripts/ui/power_refill.gd",
+	"res://scripts/game/power_up.gd",
+	"res://scripts/game/tier_config.gd",
+	"res://scripts/game/level_data.gd",
+	"res://scripts/ui/pause_menu.gd",
+	"res://scripts/ui/round_result.gd",
+	"res://scripts/ui/result_progress_strip.gd",
+	"res://scripts/ui/result_reward_card.gd",
+	"res://scripts/ui/result_star_strip.gd",
+	"res://scripts/ui/revive_offer.gd",
+	"res://scripts/ui/reward_gem.gd",
+	"res://scripts/ui/tutorial_overlay.gd",
+	"res://scripts/game/tutorial_controller.gd",
+	"res://scripts/game/tutorial_events.gd",
+	"res://scripts/ui/age_gate_panel.gd",
+	"res://scripts/ui/settings_panel.gd",
 	"res://scripts/ui/ui_toggle.gd",
+	"res://scripts/main.gd",
 ]
 ## Tarayıcının kapsamı (yalnız oyun kodu; araçlar / eklentiler değil).
 const SCAN_ROOTS: PackedStringArray = ["res://scripts/"]
@@ -542,10 +576,80 @@ func _h_runtime_ui() -> void:
 	_c("H: en'de bayat Türkçe metin yok %s" % str(_stale_texts("en").slice(0, 6)), _stale_texts("en").is_empty())
 	settings.close_panel()
 	await _frames(2)
+	await _h_shell_and_round(settings)
 	_main.queue_free()
 	_main = null
 	await _frames(3)
 	_sections_done += 1
+
+
+## Açık ekranlar: kabuk + Ana Sayfa + Harita, sonra oyun içi (HUD + Mola + Ayarlar üst üste) — dil değişimi yeniden
+## başlatmadan her açık yüzeye ulaşır; sayılar (skor / Hamur / stok) değişmez.
+func _h_shell_and_round(settings: CanvasLayer) -> void:
+	var nav: GlobalNav = _main.get("_nav")
+	var home: CanvasLayer = _main._screens[0]
+	_c("H2: kabuk İngilizce: HOME / SHOP / MAP / COLLECTION / PROFILE", nav != null and _nav_labels(nav)
+		== ["HOME", "SHOP", "MAP", "COLLECTION", "PROFILE"])
+	_c("H2: Ana Sayfa İngilizce (PLAY, NEXT, LEVEL 5)", home.get("_play").title() == "PLAY"
+		and home.level_caption_text() == "NEXT" and home.get("_level_title").text == "LEVEL 5")
+	var dough_before: String = str(SaveManager.dough())
+	_main.open_settings()
+	await _wait_settled()
+	await _finger_tap(_center(settings.language_button("tr")))
+	await _frames(3)
+	_c("H2: Ayarlar açıkken arkadaki kabuk + Ana Sayfa Türkçe (ANA SAYFA … PROFİL, OYNA, SIRADAKİ, BÖLÜM 5)",
+		_nav_labels(nav) == ["ANA SAYFA", "MAĞAZA", "HARİTA", "KOLEKSİYON", "PROFİL"]
+		and home.get("_play").title() == "OYNA" and home.level_caption_text() == "SIRADAKİ"
+		and home.get("_level_title").text == "BÖLÜM 5")
+	_c("H2: Hamur sayısı değişmedi (%s)" % dough_before, str(SaveManager.dough()) == dough_before
+		and String(home.get("_dough_pill").get_meta(&"value_label").text) == dough_before)
+	settings.close_panel()
+	await _frames(2)
+	_main._show_tab(1, false)
+	await _frames(4)
+	var map: CanvasLayer = _main._screens[1]
+	var endless: MapLevelNode = map.endless_node()
+	_c("H2: Harita Türkçe: sıradaki düğüm OYNA, Sonsuz kilit şartı '10'U BİTİR'", map.nodes()[4].plaque_text() == "OYNA"
+		and endless.plaque_text() == "10'U BİTİR")
+	_c("H2: Harita + kabukta bayat İngilizce yok %s" % str(_stale_texts("tr").slice(0, 6)), _stale_texts("tr").is_empty())
+	# Oyun içi: HUD + Mola + Ayarlar (Mola'nın üstünde) açıkken dil değişimi.
+	_main._start_level(load("res://resources/levels/level_03.tres"))
+	await _frames(4)
+	await _wait(0.4)
+	var hud: Node = _main._board._hud
+	_c("H3: oyun Türkçe başladı: SKOR / SIRADAKİ / HEDEF, hedef 'Büyük Dumpling'", hud.score_caption.text == "SKOR"
+		and hud.goal_caption.text == "HEDEF" and hud.goal_label.text == "Büyük Dumpling")
+	_main.open_pause_menu()
+	await _wait_settled()
+	_main.open_settings()
+	await _wait_settled()
+	_c("H3: Mola + Ayarlar birlikte açık", _main.is_pause_open() and settings.visible)
+	await _finger_tap(_center(settings.language_button("en")))
+	await _frames(3)
+	var pause: CanvasLayer = _main._pause
+	var titles: Array = []
+	for button: Button in pause.buttons():
+		titles.append(button.text if button.text != "" else String((button.get_meta(&"title_label") as Label).text))
+	_c("H3: Mola yenilendi: PAUSED kurdelesi, RESUME / RESTART / MAIN MENU %s" % str(titles),
+		UiKit.modal_title(pause.frame()).text == "PAUSED" and titles == ["RESUME", "RESTART", "MAIN MENU"])
+	_c("H3: HUD yenilendi: SCORE / NEXT / GOAL, hedef 'Big Dumpling', skor aynı",
+		hud.score_caption.text == "SCORE" and hud.goal_caption.text == "GOAL" and hud.goal_label.text == "Big Dumpling"
+		and hud.score_label.text == "0")
+	_c("H3: oyun içi bayat Türkçe yok %s" % str(_stale_texts("en").slice(0, 6)), _stale_texts("en").is_empty())
+	_c("H3: güç adları İngilizce (Bomb / Upgrade / Shake / Sweep)", [PowerUp.display_name(PowerUp.Type.BOMB),
+		PowerUp.display_name(PowerUp.Type.UPGRADE), PowerUp.display_name(PowerUp.Type.SHAKE),
+		PowerUp.display_name(PowerUp.Type.CLEAR_SMALL)] == ["Bomb", "Upgrade", "Shake", "Sweep"])
+	settings.close_panel()
+	await _frames(2)
+	_main.abandon_run()
+	await _frames(4)
+
+
+func _nav_labels(nav: GlobalNav) -> Array:
+	var out: Array = []
+	for tab: int in [0, 3, 1, 2, 4]:
+		out.append((nav.get("_items")[tab] as NavItem).label_text())
+	return out
 
 
 ## Ağaçtaki görünür metinlerden, `locale` DIŞINDAKİ dilin metnine eşit olup `locale`'deki karşılığı farklı olanlar

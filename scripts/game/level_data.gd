@@ -51,15 +51,16 @@ func has_score_target() -> bool:
 	return target_score > 0
 
 
+## Uygulanan dildeki ad (yerelleştirme: core.csv LEVEL_*; TR "Bölüm N" — terim normalleştirmesi).
 func display_name() -> String:
-	return "Sonsuz Mod" if is_endless else "Level %d" % level_number
+	return Localization.t("LEVEL_ENDLESS_NAME") if is_endless else Localization.t("LEVEL_NAME", [level_number])
 
 
-## Hedef metni — HUD ve level seçim ekranı aynı ifadeyi kullansın diye burada.
+## Hedef metni — HUD ve level seçim ekranı aynı ifadeyi kullansın diye burada (uygulanan dilde).
 func objective_text() -> String:
 	if is_endless:
-		return "Hedef yok — skorunu yükselt"
-	var text: String = "Hedef: %s" % TierConfig.tier_name(target_tier)
+		return Localization.t("LEVEL_NO_GOAL")
+	var text: String = Localization.t("LEVEL_GOAL", [TierConfig.tier_name(target_tier)])
 	if has_score_target():
-		text += " + %d skor" % target_score
+		text += " " + Localization.t("LEVEL_GOAL_SCORE", [target_score])
 	return text

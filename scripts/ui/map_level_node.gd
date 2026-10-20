@@ -58,6 +58,10 @@ var _state: State = State.LOCKED
 var _diameter: float = LEVEL_DIAMETER
 var _level_number: int = 0
 var _stars: int = 0
+## Sonsuz plakası (dil değişince yeniden yazılır): rekor + şart anahtarı / argümanları.
+var _record: int = 0
+var _requirement: String = ""
+var _requirement_args: Array = []
 var _focused: bool = false
 var _time: float = 0.0
 ## Dış animasyon (açılış pop'u) ölçeği sürerken nefes ölçeğe dokunmaz.
@@ -90,6 +94,7 @@ var _wiggle: Tween
 func _init() -> void:
 	theme_type_variation = &"ButtonMapNode"
 	focus_mode = Control.FOCUS_NONE
+	Localization.locale_changed.connect(_on_locale_changed)
 	# TASK/059: basış düğüme işlenir VE olay kaydırılan dünyaya da ulaşır (Koleksiyon kartı deseni).
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -123,7 +128,8 @@ func _init() -> void:
 	add_child(_crown)
 	_number = UiKit.label("", &"LabelSectionOnAccent", HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(_number)
-	_caption = UiKit.label("SONSUZ", &"LabelSectionOnAccent", HORIZONTAL_ALIGNMENT_CENTER)
+	_caption = UiKit.label(Localization.t("MAP_ENDLESS"), &"LabelSectionOnAccent", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_caption, "MAP_ENDLESS")
 	_caption.add_theme_font_size_override("font_size", 15)
 	_caption.visible = false
 	add_child(_caption)
@@ -202,16 +208,33 @@ func setup_level(level_number: int, state: State, stars: int) -> void:
 
 ## Sonsuz Mod madalyonu. `record` 0 = henüz rekor yok. Şart metni çağırandan gelir (TASK/059 text-light: kilit ikonu +
 ## "BÖLÜM 10"; kural aynı — Level 10 tamamlanınca açılır). Açık + rekor yok: plaka yok (taç + SONSUZ + pırıltı yeter).
-func setup_endless(open: bool, record: int, requirement: String) -> void:
+## `requirement`: çeviri anahtarı (biçim argümanları `requirement_args`) ya da düz metin. Dil değişince plaka yeniden
+## yazılır (`_on_locale_changed`).
+func setup_endless(open: bool, record: int, requirement: String, requirement_args: Array = []) -> void:
 	_level_number = 0
 	_state = State.ENDLESS_OPEN if open else State.ENDLESS_LOCKED
 	name = "Endless"
 	_diameter = ENDLESS_DIAMETER
+	_record = record
+	_requirement = requirement
+	_requirement_args = requirement_args
 	_apply_state()
-	if open:
-		_set_plaque(("Rekor %s" % GameplayHud._thousands(record)) if record > 0 else "", false)
-	else:
-		_set_plaque(requirement, true)
+	_apply_endless_plaque()
+
+
+func _apply_endless_plaque() -> void:
+	if _state == State.ENDLESS_OPEN:
+		_set_plaque(Localization.t("MAP_RECORD", [GameplayHud._thousands(_record)]) if _record > 0 else "", false)
+	elif _state == State.ENDLESS_LOCKED:
+		_set_plaque(Localization.t(_requirement, _requirement_args), true)
+
+
+## Dil değişti: plaka metni (OYNA / rekor / şart) yeniden yazılır; SONSUZ başlığı bağlı.
+func _on_locale_changed(_locale: String) -> void:
+	if _state == State.ENDLESS_OPEN or _state == State.ENDLESS_LOCKED:
+		_apply_endless_plaque()
+	elif _state == State.CURRENT:
+		_set_plaque(Localization.t("UI_PLAY"), false)
 
 
 ## Gövde çapı (buton = çap × (çap + dudak)). Sıradaki ×1.14 çağıranda.
@@ -366,7 +389,7 @@ func _apply_state() -> void:
 	_lock.rotation_degrees = 0.0
 	_gloss.self_modulate = Color(1, 1, 1, 0.26 if locked else 0.40)
 	if _state == State.CURRENT:
-		_set_plaque("OYNA", false)
+		_set_plaque(Localization.t("UI_PLAY"), false)
 	elif not endless:
 		_plaque.visible = false
 	for spark in _sparkles:

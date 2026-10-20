@@ -25,14 +25,14 @@ const ANNIHILATION_BONUS: int = 600
 const DROP_POOL_MAX_TIER: int = 3
 
 const TIERS: Array[Dictionary] = [
-	{"name": "Mini Dumpling",   "radius": 22.0,  "color": Color("fbde8d"), "score": 0},
-	{"name": "Küçük Dumpling",  "radius": 27.0,  "color": Color("fca7c7"), "score": 50},
-	{"name": "Dumpling",        "radius": 34.0,  "color": Color("9bebac"), "score": 70},
-	{"name": "Şişkin Dumpling", "radius": 42.0,  "color": Color("95cdf9"), "score": 90},
-	{"name": "Büyük Dumpling",  "radius": 52.0,  "color": Color("d3a3f1"), "score": 110},
-	{"name": "Dev Dumpling",    "radius": 65.0,  "color": Color("fddf76"), "score": 130},
-	{"name": "Jumbo Dumpling",  "radius": 81.0, "color": Color("fca4cc"), "score": 150},
-	{"name": "Dumpling Kralı",  "radius": 100.0, "color": Color("a3c4e0"), "score": 200},
+	{"name": "TIER_1",          "radius": 22.0,  "color": Color("fbde8d"), "score": 0},
+	{"name": "TIER_2",          "radius": 27.0,  "color": Color("fca7c7"), "score": 50},
+	{"name": "TIER_3",          "radius": 34.0,  "color": Color("9bebac"), "score": 70},
+	{"name": "TIER_4",          "radius": 42.0,  "color": Color("95cdf9"), "score": 90},
+	{"name": "TIER_5",          "radius": 52.0,  "color": Color("d3a3f1"), "score": 110},
+	{"name": "TIER_6",          "radius": 65.0,  "color": Color("fddf76"), "score": 130},
+	{"name": "TIER_7",          "radius": 81.0, "color": Color("fca4cc"), "score": 150},
+	{"name": "TIER_8",          "radius": 100.0, "color": Color("a3c4e0"), "score": 200},
 ]
 
 
@@ -52,8 +52,9 @@ static func merge_score(tier: int) -> int:
 	return TIERS[tier - 1]["score"]
 
 
+## Uygulanan dildeki ad (TIERS "name" = çeviri anahtarı TIER_1..TIER_8; core.csv).
 static func tier_name(tier: int) -> String:
-	return TIERS[tier - 1]["name"]
+	return Localization.t(TIERS[tier - 1]["name"])
 
 
 ## Merge sesinin pitch'i her tier'da biraz daha yüksek (GAME_DESIGN.md §6).

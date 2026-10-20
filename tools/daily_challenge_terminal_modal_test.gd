@@ -417,7 +417,7 @@ func _reward_once() -> void:
 	await _wait(0.3)
 	_c("gecikme + sonuç sonrası: ikinci ödül yok, sonuç tam bir kez ve hâlâ ilk başarının ('+20 HAMUR', ödüllü)",
 		SaveManager.dough() == dough0 + 20 and _shows == 1 and _main._result.mode() == _mode("CHALLENGE_WIN")
-		and _main._result.challenge_body_text() == String(_result_const("CHALLENGE_REWARD")) % 20
+		and _main._result.challenge_body_text() == Localization.t(String(_result_const("CHALLENGE_REWARD")), [20])
 		and bool(_main._result.challenge_outcome().get("rewarded", false)))
 	_c("  … kesinleşmeden sonra YAZMA GİRİŞİMİ YOK (enjekte edilen hata tüketilmedi), kayıt baytları aynı",
 		SaveFile.fault == SaveFile.Fault.TEMP_OPEN and _bytes() == bytes)
@@ -676,7 +676,7 @@ func _overflow_loss() -> void:
 	await _after(timer)
 	_c("kayıp sonucu tam bir kez (CHALLENGE_FAIL, taşma metni), +20 yok, gün yazılmadı", _main._result.visible
 		and _main._result.mode() == _mode("CHALLENGE_FAIL") and _shows == 1
-		and _main._result.challenge_body_text() == String(_result_const("CHALLENGE_OVERFLOW"))
+		and _main._result.challenge_body_text() == Localization.t(String(_result_const("CHALLENGE_OVERFLOW")))
 		and SaveManager.dough() == dough0 and SaveManager.daily_challenge_completed_day() == "")
 	_c("  … geçiş reklamı denemesi yok (reklam uygun + hazır), eylem yok", fake.interstitial_shows.size() == shows0
 		and not ads.break_pending() and _interstitial_events() == 0 and _actions_in(_actions, PAUSE_KEYS) == 0)
@@ -736,7 +736,7 @@ func _moves_exhausted() -> void:
 	await _after(timer)
 	_c("kayıp sonucu tam bir kez (CHALLENGE_FAIL, hamle metni), +20 yok, gün yazılmadı, geçiş reklamı denemesi yok",
 		_main._result.visible and _main._result.mode() == _mode("CHALLENGE_FAIL") and _shows == 1
-		and _main._result.challenge_body_text() == String(_result_const("CHALLENGE_MOVES"))
+		and _main._result.challenge_body_text() == Localization.t(String(_result_const("CHALLENGE_MOVES")))
 		and SaveManager.dough() == dough0 and SaveManager.daily_challenge_completed_day() == ""
 		and fake.interstitial_shows.size() == shows0 and not ads.break_pending() and _interstitial_events() == 0)
 	var diff: Array[String] = _diff_keys(before, SaveManager.data)

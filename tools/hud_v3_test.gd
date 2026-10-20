@@ -450,7 +450,7 @@ func _refill_text() -> void:
 		fits = fits and ok_size
 		if slot_px == 112.0:
 			# TASK/060 A36: Hamur 10 + Temizleyici → "Hamur yetersiz" + bakiye uyarı tonunda (TEXT_WARNING_STRONG).
-			note_ok = refill.dough_note_text() == refill.NOTE_NO_DOUGH 				and refill._dough_note.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG 				and refill._balance.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG 				and refill._note.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG
+			note_ok = refill.dough_note_text() == Localization.t(refill.NOTE_NO_DOUGH) 				and refill._dough_note.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG 				and refill._balance.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG 				and refill._note.get_theme_color("font_color") == UiTokens.TEXT_WARNING_STRONG
 		_main._on_refill_closed()
 		await _settle(2)
 	UiKit.set_banner_slot(0.0)
