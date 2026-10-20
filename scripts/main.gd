@@ -125,7 +125,7 @@ static var ads_backend_override: AdBackend = null
 ## Play bağlantısı yok, Mağaza = onaylı Shop V3, Ana Sayfa teklif yuvası boş. Açıkken BillingService Main'in altında tek
 ## düğüm; Mağaza (`set_billing`) ve Ana Sayfa Başlangıç Paketi kartı ona bağlanır. Hak verme YALNIZ servisin işi.
 var _billing: BillingService = null
-## Testler sahte arka uç takar (FakeBillingBackend; `ads_backend_override` deseni). Üretimde null → PlayBillingBackend.
+## Testler sahte arka uç takar (FakeBillingBackend; `ads_backend_override` deseni). Üretimde null → fabrikanın Play arka ucu.
 static var billing_backend_override: BillingBackend = null
 ## Ana Sayfa OfferSlot'undaki Başlangıç Paketi kartı (yalnız servis varken ve teklif gösterilebilirken kurulur).
 var _home_offer: StarterPackCard = null

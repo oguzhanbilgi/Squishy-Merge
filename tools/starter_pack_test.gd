@@ -751,8 +751,13 @@ func _sources() -> void:
 	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	var home_src: String = FileAccess.get_file_as_string("res://scripts/ui/home_screen.gd")
 	var shop_src: String = FileAccess.get_file_as_string("res://scripts/ui/shop_screen.gd")
-	_c("O bu dalda HİÇBİR ekrana bağlı değil (Main / Ana Sayfa / Mağaza StarterPack / BillingService / kartı bilmez)",
-		not main_src.contains("BillingService") and not main_src.contains("StarterPack")
+	# Entegrasyon (dalga 4): bağlama YALNIZ Main'de — servis bayrak açıkken fabrikadan, Ana Sayfa kartı yerelleştirilmiş
+	# StarterPackCard (OfferSlot'a çocuk); Main hak VERMEZ (yalnız servis). Ana Sayfa / Mağaza ekranı paketi bilmez.
+	_c("O bağlama yalnız Main'de (bayrak + fabrika + yerelleştirilmiş kart, hak vermez); Ana Sayfa / Mağaza ekranı "
+		+ "StarterPack'i bilmez", main_src.contains("BillingService.service_enabled()")
+		and main_src.contains("BillingService.create(") and main_src.contains("StarterPackCard.new()")
+		and main_src.contains("set_localized(true)") and not main_src.contains("grant_iap_checked")
+		and not main_src.contains("grant_starter_pack_checked")
 		and not home_src.contains("StarterPack") and not shop_src.contains("StarterPack"))
 	var card_code: String = _code_only(FileAccess.get_file_as_string("res://scripts/ui/starter_pack_card.gd"))
 	var model_code: String = _code_only(FileAccess.get_file_as_string("res://scripts/game/starter_pack.gd"))
