@@ -344,6 +344,12 @@ func _request(id: String) -> void:
 	_dialog.open_confirm(id, _price(id))
 
 
+## Integration (wave 4): the Home OfferSlot starter card opens the SAME confirm window as the Shop's own CTA (same checks;
+## no purchase without the window).
+func request_purchase(id: String) -> void:
+	_request(id)
+
+
 ## BUY in the window (the window is already closed): at most ONE purchase call.
 func _on_confirmed(id: String) -> void:
 	if not is_available():

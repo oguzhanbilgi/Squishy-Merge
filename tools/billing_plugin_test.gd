@@ -371,12 +371,20 @@ func _export_facts() -> void:
 		exporter.contains("extends EditorPlugin") and exporter.contains("func _enter_tree():")
 		and exporter.contains("add_export_plugin(export_plugin)") and exporter.contains("func _get_android_libraries(")
 		and not enabled.has(PLUGIN_DIR + "/plugin.cfg"))
+	# Entegrasyon (dalga 4): Main servisi YALNIZ fabrikadan kurar (`BillingService.create` — bayrak kapalıyken null, eklenti /
+	# singleton yokken null) ve Mağaza'ya sözleşme yüzeyiyle verir (`set_billing`). Sarmalayıcıyı (BillingClient /
+	# PlayBillingBackend) hiçbir ekran ya da Main örneklemez; Ana Sayfa / Mağaza servisin sınıfını bilmez.
 	var game_refs: Array[String] = []
 	for path: String in ["res://scripts/main.gd", "res://scripts/ui/home_screen.gd", "res://scripts/ui/shop_screen.gd"]:
-		if FileAccess.get_file_as_string(path).contains("BillingClient") or FileAccess.get_file_as_string(path).contains("BillingService"):
+		var src: String = FileAccess.get_file_as_string(path)
+		if src.contains("BillingClient") or src.contains("PlayBillingBackend"):
 			game_refs.append(path)
-	_c("E oyun kodunda sarmalayıcıyı örnekleyen tek yol PlayBillingBackend (yalnız singleton varken); Main / Ana Sayfa / "
-		+ "Mağaza bağlı DEĞİL (%s)" % str(game_refs), game_refs.is_empty()
+		elif path != "res://scripts/main.gd" and src.contains("BillingService"):
+			game_refs.append(path)
+	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
+	_c("E oyun kodunda sarmalayıcıyı örnekleyen tek yol PlayBillingBackend (yalnız singleton varken); Main servisi yalnız "
+		+ "fabrikayla kurar, Ana Sayfa / Mağaza servisin sınıfını bilmez (%s)" % str(game_refs), game_refs.is_empty()
+		and main_src.contains("BillingService.create(") and main_src.contains("BillingService.service_enabled()")
 		and FileAccess.get_file_as_string("res://scripts/game/billing/play_billing_backend.gd").contains("Engine.has_singleton(SINGLETON_NAME)"))
 
 

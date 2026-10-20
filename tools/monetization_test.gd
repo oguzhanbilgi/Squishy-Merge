@@ -263,8 +263,12 @@ func _test_sources() -> void:
 	_c("app-open / rewarded-interstitial / native / mediation API'si üretim kodunda YOK (interstitial M8.9-02'de var)",
 		not ads_src.contains("app_open") and not ads_src.contains("show_native") and not ads_src.contains("rewarded_interstitial")
 		and not ads_src.contains("mediation") and ads_src.contains("load_interstitial"))
-	_c("üretim kodunda IAP / Billing / analitik sağlayıcı yok", not ads_src.contains("Billing") and not ads_src.contains("Firebase")
-		and not main_src.contains("Billing"))
+	# IAP dalgası 4 (entegrasyon): Main ücretli mağazayı YALNIZ fabrika üzerinden kurar (`BillingService.create`, bayrak
+	# kapalıyken hiç); Play sarmalayıcısına / eklentiye doğrudan dokunmaz; reklam kodunda billing / analitik yok.
+	_c("reklam kodunda Billing / analitik yok; Main billing'i yalnız BillingService fabrikasıyla kurar (sarmalayıcı yok)",
+		not ads_src.contains("Billing") and not ads_src.contains("Firebase") and not main_src.contains("Firebase")
+		and main_src.contains("BillingService.create(") and not main_src.contains("BillingClient")
+		and not main_src.contains("PlayBillingBackend") and not main_src.contains("GodotGooglePlayBilling"))
 	# Somut kimlikler (M9-01: AdConfig biçim desenleri kimlik değil — regex'le say).
 	var concrete_ids: int = 0
 	var foreign_ids: int = 0

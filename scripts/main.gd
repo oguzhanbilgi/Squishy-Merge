@@ -120,6 +120,16 @@ var _rewarded_provider: Object = null
 var _ads: MonetizationManager = null
 static var ads_backend_override: AdBackend = null
 
+## --- Gerçek para mağazası (IAP dalgası 4 — docs/monetization/IAP_CONTRACT.md) ---
+## Ücretli bayrak KAPALI (varsayılan: IapCatalog.store_enabled / StarterPack.billing_enabled) → servis HİÇ kurulmaz:
+## Play bağlantısı yok, Mağaza = onaylı Shop V3, Ana Sayfa teklif yuvası boş. Açıkken BillingService Main'in altında tek
+## düğüm; Mağaza (`set_billing`) ve Ana Sayfa Başlangıç Paketi kartı ona bağlanır. Hak verme YALNIZ servisin işi.
+var _billing: BillingService = null
+## Testler sahte arka uç takar (FakeBillingBackend; `ads_backend_override` deseni). Üretimde null → PlayBillingBackend.
+static var billing_backend_override: BillingBackend = null
+## Ana Sayfa OfferSlot'undaki Başlangıç Paketi kartı (yalnız servis varken ve teklif gösterilebilirken kurulur).
+var _home_offer: StarterPackCard = null
+
 ## --- Nötr yaş ekranı + yaş bandı yönlendirmesi (TASK/043 — AGE_BAND_ROUTING.md) ---
 ## Yalnız reklam yöneticisi varken (Android + eklenti) devrededir: yaş, reklam
 ## yönlendirmesinin girdisidir. Bant soğuk açılışta kayıttan çözülür (geçişler dahil) ve
@@ -229,6 +239,9 @@ func _ready() -> void:
 		_ads.set_onboarding_completed(SaveManager.onboarding_completed())
 		# Yaş kapısı: UNKNOWN / UNDER_13 -> eklenti, UMP ve SDK hiç açılmaz.
 		_ads.set_age_band(_age_band)
+		# IAP dalgası 4: `no_ads` hakkı (kayıtta; çevrimdışı da geçerli) yöneticiye eklenmeden ÖNCE — banner ve otomatik
+		# geçiş reklamı hiç yüklenmez; ödüllü reklam / rıza / yaş yönlendirmesi aynı.
+		_ads.set_ads_removed(SaveManager.iap_ads_removed())
 		add_child(_ads)
 		_ads.rewarded_availability_changed.connect(_on_rewarded_availability_changed)
 		_ads.banner_slot_changed.connect(_on_banner_slot_changed)
@@ -286,6 +299,9 @@ func _ready() -> void:
 	for screen in _screens:
 		add_child(screen)
 	_build_global_nav()
+	# IAP dalgası 4: hak değişimi (satın alma / geri yükleme / iade) → reklam yöneticisi + Ana Sayfa teklif yuvası.
+	SaveManager.iap_entitlements_changed.connect(_on_iap_entitlements_changed)
+	_setup_billing()
 
 	_daily_rewards = DAILY_REWARDS_SCENE.instantiate()
 	_daily_rewards.free_chest_requested.connect(_on_daily_free_chest_requested)
@@ -423,6 +439,10 @@ func _first_level() -> LevelData:
 ## çağrı tek kayıt mutasyonu yapar.
 func _on_tutorial_completed(source: String) -> void:
 	Onboarding.complete(source, _tutorial.completion_context() if _tutorial != null else {})
+	# IAP dalgası 4: Başlangıç Paketi penceresinin başlangıç olayı onboarding'in bitişi (yalnız servis varken).
+	if _billing != null and is_instance_valid(_billing):
+		SaveManager.observe_starter_offer(StarterPack.now_unix())
+		_refresh_home_offer()
 	# §19: bu round tutorial'dan doğdu — kalanı reklamsız oynansın. Banner
 	# yuvası ancak bir sonraki güvenli geçişte açılır.
 	_monetization_deferred = true
@@ -835,6 +855,12 @@ func _notification(what: int) -> void:
 		# yalnız okur. Otomatik pencere aşağıda açılırsa kapanışı Ana Sayfa'yı ayrıca tazeler.
 		if not _screens.is_empty() and _screens[0].visible:
 			_screens[0].refresh_daily()
+		# IAP dalgası 4 (yalnız servis varken = ücretli bayrak açık): teklif penceresi gözlemi + Play ile uzlaşma (kaçan
+		# geri çağrılar, bekleyen → satın alındı, onay / tüketim yeniden denemesi, iade geri alımı).
+		if _billing != null and is_instance_valid(_billing):
+			SaveManager.observe_starter_offer(StarterPack.now_unix())
+			_billing.on_app_resumed()
+			_refresh_home_offer()
 		_maybe_auto_open_daily_rewards()
 		return
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -1022,6 +1048,99 @@ func _on_shop_requested() -> void:
 func _on_shop_skin_requested(skin_id: StringName) -> void:
 	_show_tab(3, false)
 	_screens[3].focus_skin(skin_id)
+
+
+# --- Gerçek para mağazası (IAP dalgası 4; bill/ + store/INTEGRATION_STEPS.md) -------------------------------------------
+
+## Ücretli bayrak açıkken (yalnız testler / TEST önizlemesi; üretim varsayılanı KAPALI) servis kurulur ve Mağaza + Ana Sayfa
+## teklif yuvası ona bağlanır. Bayrak kapalı → BillingService.create HİÇ çağrılmaz (eklenti / Play bağlantısı yok).
+func _setup_billing() -> void:
+	if not BillingService.service_enabled():
+		return
+	_billing = BillingService.create(billing_backend_override)
+	if _billing == null:
+		return
+	_billing.products_changed.connect(_refresh_home_offer)
+	_billing.entitlements_changed.connect(_refresh_home_offer)
+	_billing.offer_changed.connect(_refresh_home_offer)
+	_billing.purchase_updated.connect(_on_iap_purchase_updated)
+	add_child(_billing)
+	_screens[3].set_billing(_billing)
+	SaveManager.observe_starter_offer(StarterPack.now_unix())
+	_refresh_home_offer()
+
+
+## Testler / harness: kurulmuş servis (bayrak kapalıyken null).
+func billing_service() -> BillingService:
+	return _billing
+
+
+## Testler: Ana Sayfa'daki Başlangıç Paketi kartı (yoksa null).
+func home_offer() -> StarterPackCard:
+	return _home_offer
+
+
+## `no_ads` hakkı kayıttan (çevrimdışı da geçerli) reklam yöneticisine; geri alma (iade) aynı yoldan. Yönetici kaydı okumaz.
+func _on_iap_entitlements_changed() -> void:
+	if _ads != null and is_instance_valid(_ads):
+		_ads.set_ads_removed(SaveManager.iap_ads_removed())
+	_refresh_home_offer()
+
+
+## Satın alma sonucu: geri bildirim Mağaza'nın (StorePurchaseDialog / plaka); Main yalnız Ana Sayfa yüzeylerini tazeler.
+func _on_iap_purchase_updated(_product_id: String, status: int) -> void:
+	_refresh_home_offer()
+	if status == BillingService.PurchaseStatus.GRANTED and not _screens.is_empty() and _screens[0].visible:
+		_screens[0].refresh()
+
+
+## Ana Sayfa OfferSlot (TASK/062 sözleşmesi): Mağaza'nın ÖZEL TEKLİF kuralıyla aynı — Play fiyatı varken, sahip olunmamışken
+## ve 72 saatlik pencere açıkken (ya da satın alma sürerken / ödeme beklerken) görünür; aksi hâlde yuva gizli (yer kaplamaz).
+func _refresh_home_offer() -> void:
+	if _screens.is_empty():
+		return
+	var slot: Control = _screens[0].offer_slot()
+	var mode: int = _home_offer_mode()
+	if mode < 0:
+		slot.visible = false
+		return
+	if _home_offer == null or not is_instance_valid(_home_offer):
+		_home_offer = StarterPackCard.new()
+		_home_offer.name = "StarterOffer"
+		_home_offer.set_localized(true)
+		_home_offer.remaining_provider = func() -> int:
+			return _billing.remaining_sec() if _billing != null and is_instance_valid(_billing) else 0
+		_home_offer.buy_pressed.connect(_on_home_offer_buy)
+		_home_offer.expired.connect(_refresh_home_offer)
+		slot.add_child(_home_offer)
+	_home_offer.set_price_text(_billing.price_text(IapCatalog.STARTER_PACK))
+	_home_offer.set_mode(mode as StarterPackCard.Mode)
+	slot.visible = true
+
+
+## -1 = gizli; aksi hâlde StarterPackCard.Mode.
+func _home_offer_mode() -> int:
+	if _billing == null or not is_instance_valid(_billing) or not _billing.is_store_available():
+		return -1
+	var id: String = IapCatalog.STARTER_PACK
+	if _billing.price_text(id).strip_edges().is_empty() or _billing.owns(id):
+		return -1
+	var st: int = _billing.status(id)
+	var busy: bool = st == BillingService.PurchaseStatus.LAUNCHING or st == BillingService.PurchaseStatus.SAVE_PENDING
+	if st == BillingService.PurchaseStatus.PAYMENT_PENDING:
+		return StarterPackCard.Mode.PAYMENT_PENDING
+	if not (busy or _billing.is_offer_visible()):
+		return -1
+	if busy or not _billing.can_purchase(id):
+		return StarterPackCard.Mode.BUSY
+	return StarterPackCard.Mode.OFFER
+
+
+## Ana Sayfa kartının fiyatı: Mağaza açılır ve AYNI onay penceresi (StorePurchaseDialog) gelir — onaysız satın alma yok.
+func _on_home_offer_buy() -> void:
+	_show_tab(3, false)
+	_screens[3].store().request_purchase(IapCatalog.STARTER_PACK)
+	_screens[3].scroll_to_section.call_deferred(ShopStore.KEY_OFFER, false)
 
 
 ## Profil'in boş vitrin yuvası ve KOLEKSİYONA GİT'i.
