@@ -47,7 +47,10 @@ const LIP_HERO: float = 10.0
 const MIN_WIDTHS: Dictionary = {SizeClass.HERO: 320.0, SizeClass.NORMAL: 200.0, SizeClass.COMPACT: 132.0}
 const RIM_WIDTH: float = 3.0
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
-const CLAIMED_TEXT: String = "ALINDI"
+## ALINDI durumunun başlığı — çeviri anahtarı (Localization; dil değişince `_apply` yeniden yazar). Görünen metin
+## `claimed_text()`. CLAIMED_TEXT = eski Türkçe sabit (yalnız henüz taşınmamış çağıranlar için; LOC-2 `claimed_text()`).
+const CLAIMED_KEY: String = "UI_CLAIMED"
+const CLAIMED_TEXT: String = "ALINDI" # i18n-ok: eski Türkçe sabit (taşınmamış çağıranlar)
 
 var _kind: Kind = Kind.PRIMARY
 var _size_class: SizeClass = SizeClass.NORMAL
@@ -95,6 +98,11 @@ func _init(title: String = "", kind: int = Kind.PRIMARY, size_class: int = SizeC
 			_set_pressed_visual(false))
 	resized.connect(_place_row)
 	UiMotion.attach_press(self)
+	Localization.locale_changed.connect(_on_locale_changed)
+	_apply()
+
+
+func _on_locale_changed(_locale: String) -> void:
 	_apply()
 
 
@@ -162,6 +170,16 @@ func set_title(value: String) -> void:
 
 func title() -> String:
 	return _title.text
+
+
+## ALINDI durumunun uygulanan dildeki metni.
+static func claimed_text() -> String:
+	return Localization.t(CLAIMED_KEY)
+
+
+## Asıl başlık (ALINDI / sebep başlığından bağımsız; Localization.bind bunu okur).
+func title_text() -> String:
+	return _title_text
 
 
 func title_label() -> Label:
@@ -316,7 +334,7 @@ func _apply() -> void:
 	var on_dark: bool = pal[4]
 	var title_text: String = _title_text
 	if _state == State.CLAIMED:
-		title_text = CLAIMED_TEXT
+		title_text = claimed_text()
 	elif not _reason.is_empty():
 		title_text = _reason
 	_title.text = title_text

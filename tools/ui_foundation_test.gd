@@ -66,6 +66,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	var theme: Theme = load(THEME_PATH) as Theme
 	_c("ui_theme.tres yukleniyor", theme != null)

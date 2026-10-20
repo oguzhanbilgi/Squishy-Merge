@@ -51,7 +51,9 @@ const SCHEMA_KEYS: Array[String] = ["age_ad_band", "daily_challenge", "daily_rew
 	"rewarded_power_quota", "selected_title_id", "sfx_enabled",
 	"total_merges", "total_rounds_played", "unlocked_achievements", "unlocked_skins",
 	# TASK/062 Phase 1B: Başlangıç Paketi penceresi + satın alma defteri (StarterPack).
-	"starter_offer", "iap"]
+	"starter_offer", "iap",
+	# Yerelleştirme (2026-10-20): oyun dili ("en" varsayılan; Localization).
+	"language"]
 
 var _fails: int = 0
 var _checks: int = 0
@@ -69,6 +71,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	_owner_state = _owner_snapshot()
 	_saved_data = SaveManager.data.duplicate(true)
@@ -407,7 +411,7 @@ func _save_manager_integration() -> void:
 	for key in SCHEMA_KEYS:
 		expected.append(key)
 	expected.sort()
-	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap (sabit %d anahtar)" % expected.size(), keys == expected)
+	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap + language (sabit %d anahtar)" % expected.size(), keys == expected)
 
 	# Eski (TASK/043 dönemi) kayıt: normal yüklenir, TASK/044 + TASK/045 göçleri bellekte.
 	var legacy: Dictionary = {"highest_level_unlocked": 4, "level_stars": {"1": 2, "2": 3, "3": 3},

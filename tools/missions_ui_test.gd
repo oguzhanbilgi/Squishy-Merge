@@ -63,6 +63,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	DailyRewards.auto_popup_enabled = false
 	await get_tree().process_frame
 	_main_script = load("res://scripts/main.gd")
@@ -667,8 +669,9 @@ func _long_text() -> void:
 func _locale() -> void:
 	print("-- dil / yön")
 	var translations: Variant = ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray())
-	_c("üretim dili tek (Türkçe): projede çeviri kaynağı yok → RTL yerelleştirme uygulanamaz",
-		(translations as PackedStringArray).is_empty() and TranslationServer.get_loaded_locales().is_empty())
+	_c("diller yalnız en + tr (Localization yükleyicisi; project.godot listesi boş) → RTL dil yok",
+		(translations as PackedStringArray).is_empty() and Array(TranslationServer.get_loaded_locales()).all(
+			func(l: String) -> bool: return l == "en" or l == "tr"))
 	var card: MissionCard = _main._missions.card(&"daily_merges")
 	_c("görev id'leri iç kimlik, metin ayrı tabloda (id ≠ metin; 'x / y' soldan sağa)",
 		String(Missions.CATALOG[0]["id"]) == "daily_merges" and Missions.title(&"daily_merges") == "15 birleşme yap"

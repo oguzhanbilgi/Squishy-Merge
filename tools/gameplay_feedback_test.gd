@@ -38,6 +38,8 @@ var _haptics: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	_saved = SaveManager.data.duplicate(true)
 	_had_save = FileAccess.file_exists(SaveManager.SAVE_PATH)

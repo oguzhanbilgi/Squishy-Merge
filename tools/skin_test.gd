@@ -38,6 +38,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	var skins: Array[SkinData] = SkinLibrary.all()
 	_c("tam 20 skin", skins.size() == 20)

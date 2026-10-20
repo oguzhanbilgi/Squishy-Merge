@@ -40,6 +40,8 @@ var _fake: FakeAdBackend
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	DailyRewards.auto_popup_enabled = false
 	await get_tree().process_frame
 	_main_script = load("res://scripts/main.gd")

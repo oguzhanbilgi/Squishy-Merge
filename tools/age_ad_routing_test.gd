@@ -45,6 +45,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	# Önceki koşu yarıda kesildiyse (zaman aşımı / kill) yedeği ÖNCE geri koy.
 	_recover_sidecar()

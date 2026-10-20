@@ -81,6 +81,8 @@ func _s(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	_owner = _owner_snapshot()
 	_popup_flag_before = DailyRewards.auto_popup_enabled
 	DailyRewards.auto_popup_enabled = false
@@ -112,7 +114,7 @@ func _ready() -> void:
 	_c("I: sahibin gerçek kaydı ve kardeş .tmp / .bak adları DEĞİŞMEDİ", _owner_snapshot() == _owner)
 	_c("I: SaveManager gerçek yola döndü, test klasörü silindi", SaveManager.save_path == SaveManager.SAVE_PATH
 		and not DirAccess.dir_exists_absolute(DIR))
-	_c("I: TEST çeviri kataloğu kaldırıldı, dil başlangıçtaki gibi", TranslationServer.get_loaded_locales().is_empty()
+	_c("I: TEST çeviri kataloğu kaldırıldı, dil başlangıçtaki gibi", _translation == null
 		and (_locale_before == "" or TranslationServer.get_locale() == _locale_before))
 	_sections_done += 1
 	_c("%d/%d bölüm sonuna kadar koştu (betik hatası yok)" % [_sections_done, SECTIONS], _sections_done == SECTIONS)
@@ -212,8 +214,9 @@ func _b_all_tiers_and_levels() -> void:
 func _c_english_translation_proxy() -> void:
 	print("-- C: İngilizce (ürün tek dilli; Godot çeviri hattından TEST kataloğu vekili)")
 	var translations: Variant = ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray())
-	_c("C: üretim dili tek (Türkçe): çeviri kaynağı / yüklü yerel yok — İngilizce kopya yok (N/A)",
-		(translations as PackedStringArray).is_empty() and TranslationServer.get_loaded_locales().is_empty())
+	_c("C: ürün çeviri kataloğu Localization yükleyicisinden (project.godot listesi boş; yüklü diller en + tr)",
+		(translations as PackedStringArray).is_empty() and TranslationServer.get_loaded_locales().has("en")
+		and TranslationServer.get_loaded_locales().has("tr"))
 	await _make_level(4)
 	_c("C: TR T6 'Dev Dumpling' taban puntoda (çeviri öncesi)", _font_size() == BASE_SIZE)
 	_locale_before = TranslationServer.get_locale()
@@ -237,7 +240,7 @@ func _c_english_translation_proxy() -> void:
 	await _frames(2)
 	_c("C: katalog kaldırıldı, dil geri: etiket yine 'Dev Dumpling' çiziyor ve taban puntoya döndü",
 		_hud.goal_label.atr(_hud.goal_label.text) == "Dev Dumpling" and _font_size() == BASE_SIZE
-		and TranslationServer.get_locale() == _locale_before and TranslationServer.get_loaded_locales().is_empty())
+		and TranslationServer.get_locale() == _locale_before and _translation == null)
 	_check_fit("C: TR geri 'Dev Dumpling'", true)
 	_set_name("Gigantic Dumpling")
 	await _frames(2)

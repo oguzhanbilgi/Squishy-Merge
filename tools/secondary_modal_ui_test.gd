@@ -69,6 +69,8 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	# Otomatik GÜNLÜK ÖDÜLLER penceresi (M8.9-02) bu harness'in konusu değil.
 	DailyRewards.auto_popup_enabled = false
 	await get_tree().process_frame
@@ -303,7 +305,7 @@ func _test_settings() -> void:
 	await _settle(3)
 	_c("Göster → metin açık (Gizle), pencere büyüdü", settings.is_privacy_open()
 		and settings._privacy_button.text == "Gizle" and frame.size.y > collapsed_h + 60.0)
-	_c("gizlilik metni kanonik kopya, panelin içinde", settings._privacy_text.text == settings.PRIVACY_TEXT
+	_c("gizlilik metni kanonik kopya, panelin içinde", settings._privacy_text.text == Localization.t(settings.PRIVACY_TEXT)
 		and panel.get_global_rect().encloses(settings._privacy_text.get_global_rect()))
 	_c("ESKİ TAŞMA REGRESYONU: sürüm satırı ve Kapat panelin İÇİNDE (720×1280)",
 		panel.get_global_rect().encloses(settings._about.get_global_rect())
@@ -416,8 +418,11 @@ func _test_settings_sizes() -> void:
 	var scroll: ScrollContainer = frame.get_meta(&"scroll")
 	scroll.scroll_vertical = 10000
 	await _settle(2)
-	_c("kısa tavanda gövde sonuna kaydırılınca gizlilik metni yuvada tam görünür",
-		host_rect.encloses(settings._privacy_text.get_global_rect().grow(-0.5)))
+	# Yerelleştirme (2026-10-20): metin satın alma cümlesiyle uzadı — yuvadan uzunsa SONU yuvada görünmeli.
+	var privacy_rect: Rect2 = settings._privacy_text.get_global_rect().grow(-0.5)
+	_c("kısa tavanda gövde sonuna kaydırılınca gizlilik metni yuvada tam görünür (yuvadan uzunsa sonu yuvada)",
+		host_rect.encloses(privacy_rect) or (privacy_rect.size.y > host_rect.size.y
+			and privacy_rect.end.y <= host_rect.end.y and privacy_rect.end.y > host_rect.position.y))
 	UiKit.set_modal_height_cap(frame, 0.0)
 	await _settle(2)
 	_c("tavan kalkınca gövde kaydırılmıyor", not bool(frame.get_meta(&"body_scrolls")))

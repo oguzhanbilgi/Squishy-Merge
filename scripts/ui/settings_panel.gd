@@ -3,6 +3,10 @@ extends CanvasLayer
 ##
 ##   Ses Efektleri   gerçek anahtar: SFX bus'ını susturur, kayda yazar
 ##   Titreşim        gerçek anahtar (M8.5-15): Haptics'i kapatır, kayda yazar
+##   Language / Dil  (yerelleştirme, 2026-10-20) English | Türkçe: dokununca dil kayda denetimli yazılır
+##                   (`Localization.change_language`) ve yeniden başlatmadan uygulanır — açık ekran / pencere
+##                   metinleri `Localization.locale_changed` ile tazelenir. Kayıt yazılamazsa dil DEĞİŞMEZ ve satırın
+##                   altında hata yazısı çıkar (kalıcıymış gibi davranılmaz). Dil adları çevrilmez (endonym).
 ##   Gizlilik        kısa, doğru metin (hesap/sunucu/analitik yok; reklam
 ##                   için Google AdMob — M8.9-01) — Göster/Gizle ile
 ##                   pencerenin İÇİNDE açılır
@@ -46,12 +50,16 @@ signal closed
 ## TASK/043: "Yaş bilgisi → Güncelle" — Main nötr yaş ekranını yeniden giriş kipinde açar.
 signal age_info_requested
 
-const PRIVACY_TEXT: String = "Squishy Merge hesap, sunucu ve analitik kullanmaz; ilerlemen yalnızca bu cihazda saklanır. Ödüllü, banner ve geçiş (tam ekran) reklamları için Google AdMob kullanılır; reklam SDK'sı reklam kimliği gibi cihaz verilerini Google'ın gizlilik politikasına göre işleyebilir. Doğum tarihin saklanmaz; cihazda yalnızca yaş grubun ve bir sonraki gruba geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar eklenir. Uygulama içi satın alma yok."
-const AGE_INFO_TITLE: String = "Yaş bilgisi"
-const AGE_INFO_BUTTON: String = "Güncelle"
-const PRIVACY_OPTIONS_TITLE: String = "Gizlilik seçenekleri"
-const PRIVACY_OPTIONS_BUTTON: String = "Aç"
-const PRIVACY_POLICY_TITLE: String = "Gizlilik politikası"
+## Metinler çeviri anahtarı (localization/core.csv, SET_ öneki); görünen metin `Localization.t` / `bind`.
+## Gizlilik metni (2026-10-20): eski "Uygulama içi satın alma yok." cümlesi 8 ürünlük owner kararıyla doğru değildi —
+## isteğe bağlı satın alma Google Play üzerinden; kart verisi oyunda yok; oyun yalnız ürünü teslim etmek için gerekeni
+## saklar. Reklam / rıza / yaş grubu / yerel kayıt bilgileri aynen.
+const PRIVACY_TEXT: String = "SET_PRIVACY_TEXT"
+const AGE_INFO_TITLE: String = "SET_AGE_INFO"
+const AGE_INFO_BUTTON: String = "SET_UPDATE"
+const PRIVACY_OPTIONS_TITLE: String = "SET_PRIVACY_OPTIONS"
+const PRIVACY_OPTIONS_BUTTON: String = "SET_OPEN"
+const PRIVACY_POLICY_TITLE: String = "SET_PRIVACY_POLICY"
 ## Owner'ın barındırdığı politika (M9-01); boş = satır yok.
 const PRIVACY_POLICY_SETTING: String = "squishy/privacy/policy_url"
 const MODAL_WIDTH: float = 560.0
@@ -59,7 +67,9 @@ const MODAL_WIDTH: float = 560.0
 const TOGGLE_TRACK: Vector2 = Vector2(96, 52)
 const TOGGLE_HIT: Vector2 = Vector2(96, UiTokens.TOUCH_COMPACT)
 const ROW_BUTTON: Vector2 = Vector2(132, UiTokens.TOUCH_COMPACT)
-const CLOSE_TEXT: String = "KAPAT"
+const CLOSE_TEXT: String = "UI_CLOSE"
+## Dil düğmesi (English | Türkçe): satır düğmesi yüksekliği, iki düğme yan yana.
+const LANGUAGE_BUTTON: Vector2 = Vector2(116, UiTokens.TOUCH_COMPACT)
 
 var _frame: Control
 var _sfx_toggle: UiToggle
@@ -87,6 +97,10 @@ var _age_info_button: Button
 var _age_info_visible: bool = false
 var _about: Label
 var _close: SquishyButton
+## Dil satırı: dil kodu → düğme; kayıt hatası yazısı (varsayılan gizli).
+var _language_row: HBoxContainer
+var _language_buttons: Dictionary = {}
+var _language_status: Label
 
 @onready var _dim: ColorRect = $Center/Dim
 @onready var _anchor: CenterContainer = $Center/Anchor
@@ -94,7 +108,8 @@ var _close: SquishyButton
 
 func _ready() -> void:
 	visible = false
-	_frame = UiKit.modal_shell("AYARLAR", MODAL_WIDTH, &"heading", true, true)
+	_frame = UiKit.modal_shell(Localization.t("SET_TITLE"), MODAL_WIDTH, &"heading", true, true)
+	Localization.bind(_frame.get_meta(&"heading"), "SET_TITLE")
 	_anchor.add_child(_frame)
 	var body: VBoxContainer = _frame.get_meta(&"body")
 	body.add_theme_constant_override("separation", UiTokens.SPACE_SM)
@@ -102,17 +117,19 @@ func _ready() -> void:
 	_sfx_toggle = _make_toggle()
 	GestureGuard.own(_sfx_toggle)
 	_sfx_toggle.toggled.connect(_on_sfx_toggled)
-	body.add_child(UiKit.settings_row("sound_on", "Ses Efektleri", _sfx_toggle))
+	body.add_child(_row("sound_on", "SET_SFX", _sfx_toggle))
 	body.add_child(UiKit.settings_divider())
 	_haptics_toggle = _make_toggle()
 	GestureGuard.own(_haptics_toggle)
 	_haptics_toggle.toggled.connect(_on_haptics_toggled)
-	body.add_child(UiKit.settings_row("vibration", "Titreşim", _haptics_toggle))
+	body.add_child(_row("vibration", "SET_VIBRATION", _haptics_toggle))
 	body.add_child(UiKit.settings_divider())
-	_privacy_button = UiKit.button("Göster", &"ButtonSecondary")
+	_build_language_row(body)
+	body.add_child(UiKit.settings_divider())
+	_privacy_button = UiKit.button(Localization.t("SET_SHOW"), &"ButtonSecondary")
 	_privacy_button.custom_minimum_size = ROW_BUTTON
 	_privacy_button.pressed.connect(_toggle_privacy)
-	body.add_child(UiKit.settings_row("info", "Gizlilik", _privacy_button))
+	body.add_child(_row("info", "SET_PRIVACY", _privacy_button))
 
 	# Gizlilik metni: bir ton geri krem plaka, gövde yazısı; yalnız açıkken.
 	_privacy = UiKit.flat_plate("frame_round20", UiTokens.CREAM_DEEP)
@@ -125,7 +142,8 @@ func _ready() -> void:
 	privacy_column.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 	privacy_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_privacy.add_child(privacy_column)
-	_privacy_text = UiKit.label(PRIVACY_TEXT, &"LabelBody")
+	_privacy_text = UiKit.label(Localization.t(PRIVACY_TEXT), &"LabelBody")
+	Localization.bind(_privacy_text, PRIVACY_TEXT)
 	_privacy_text.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_privacy_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_privacy_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -144,10 +162,11 @@ func _ready() -> void:
 	_privacy_options_divider.name = "PrivacyOptionsDivider"
 	_privacy_options_divider.visible = false
 	body.add_child(_privacy_options_divider)
-	_privacy_options_button = UiKit.button(PRIVACY_OPTIONS_BUTTON, &"ButtonSecondary")
+	_privacy_options_button = UiKit.button(Localization.t(PRIVACY_OPTIONS_BUTTON), &"ButtonSecondary")
+	Localization.bind(_privacy_options_button, PRIVACY_OPTIONS_BUTTON)
 	_privacy_options_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_privacy_options_button, _on_privacy_options_pressed)
-	_privacy_options_row = UiKit.settings_row("lock", PRIVACY_OPTIONS_TITLE, _privacy_options_button)
+	_privacy_options_row = _row("lock", PRIVACY_OPTIONS_TITLE, _privacy_options_button)
 	_privacy_options_row.name = "PrivacyOptionsRow"
 	_privacy_options_row.visible = false
 	body.add_child(_privacy_options_row)
@@ -157,10 +176,11 @@ func _ready() -> void:
 	_privacy_policy_divider = UiKit.settings_divider()
 	_privacy_policy_divider.name = "PrivacyPolicyDivider"
 	body.add_child(_privacy_policy_divider)
-	_privacy_policy_button = UiKit.button(PRIVACY_OPTIONS_BUTTON, &"ButtonSecondary")
+	_privacy_policy_button = UiKit.button(Localization.t(PRIVACY_OPTIONS_BUTTON), &"ButtonSecondary")
+	Localization.bind(_privacy_policy_button, PRIVACY_OPTIONS_BUTTON)
 	_privacy_policy_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_privacy_policy_button, _on_privacy_policy_pressed)
-	_privacy_policy_row = UiKit.settings_row("help", PRIVACY_POLICY_TITLE, _privacy_policy_button)
+	_privacy_policy_row = _row("help", PRIVACY_POLICY_TITLE, _privacy_policy_button)
 	_privacy_policy_row.name = "PrivacyPolicyRow"
 	body.add_child(_privacy_policy_row)
 	_apply_privacy_policy_visibility()
@@ -169,10 +189,11 @@ func _ready() -> void:
 	_age_info_divider = UiKit.settings_divider()
 	_age_info_divider.name = "AgeInfoDivider"
 	body.add_child(_age_info_divider)
-	_age_info_button = UiKit.button(AGE_INFO_BUTTON, &"ButtonSecondary")
+	_age_info_button = UiKit.button(Localization.t(AGE_INFO_BUTTON), &"ButtonSecondary")
+	Localization.bind(_age_info_button, AGE_INFO_BUTTON)
 	_age_info_button.custom_minimum_size = ROW_BUTTON
 	GestureGuard.on_pressed(_age_info_button, _on_age_info_pressed)
-	_age_info_row = UiKit.settings_row("calendar", AGE_INFO_TITLE, _age_info_button)
+	_age_info_row = _row("calendar", AGE_INFO_TITLE, _age_info_button)
 	_age_info_row.name = "AgeInfoRow"
 	body.add_child(_age_info_row)
 	_apply_age_info_visibility()
@@ -184,10 +205,12 @@ func _ready() -> void:
 	footer_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer.add_child(footer_gap)
 	var version: String = String(ProjectSettings.get_setting("application/config/version", "dev"))
-	_about = UiKit.label("Squishy Merge · Sürüm %s" % version, &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	_about = UiKit.label("", &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_about, "SET_VERSION", [version])
 	_about.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
 	footer.add_child(_about)
-	_close = SquishyButton.new(CLOSE_TEXT, SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	_close = SquishyButton.new(Localization.t(CLOSE_TEXT), SquishyButton.Kind.SECONDARY, SquishyButton.SizeClass.NORMAL)
+	Localization.bind(_close, CLOSE_TEXT)
 	_close.name = "Close"
 	GestureGuard.on_pressed(_close, close_panel)
 	footer.add_child(_close)
@@ -195,6 +218,77 @@ func _ready() -> void:
 	GestureGuard.on_pressed(_frame.get_meta(&"close_button") as Button, close_panel)
 	UiKit.attach_dim_close(_dim, close_panel)
 	UiKit.modal_relayout(_frame)
+	Localization.locale_changed.connect(_on_locale_changed)
+
+
+## Ayar satırı + başlığın çeviri bağı (dil değişince başlık kendiliğinden yeniden yazılır).
+func _row(icon_role: String, key: String, control: Control) -> HBoxContainer:
+	var row: HBoxContainer = UiKit.settings_row(icon_role, Localization.t(key), control)
+	Localization.bind(row.get_meta(&"title_label"), key)
+	return row
+
+
+## Language / Dil satırı: iki düğme (English | Türkçe — her dil kendi adıyla), seçili olan birincil renkte. Picto
+## paketinde dünya / dil ikonu yok: kuyucukta "Aa" yazısı (yer tutucu; owner ikonu gelirse `settings_row` rolü).
+func _build_language_row(body: VBoxContainer) -> void:
+	var segment := HBoxContainer.new()
+	segment.name = "LanguageSegment"
+	segment.add_theme_constant_override("separation", UiTokens.SPACE_SM)
+	segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for code: String in Localization.SUPPORTED:
+		var button: Button = UiKit.button(Localization.language_name(code), &"ButtonSecondary")
+		button.name = "Language_" + code
+		button.custom_minimum_size = LANGUAGE_BUTTON
+		GestureGuard.on_pressed(button, _on_language_pressed.bind(code))
+		segment.add_child(button)
+		_language_buttons[code] = button
+	_language_row = _row("info", "SET_LANGUAGE", segment)
+	_language_row.name = "LanguageRow"
+	var picto: Control = _language_row.get_meta(&"icon")
+	picto.visible = false
+	var glyph: Label = UiKit.label("Aa", &"LabelSection", HORIZONTAL_ALIGNMENT_CENTER)  # i18n-ok: dil simgesi (yer tutucu)
+	glyph.name = "LanguageGlyph"
+	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	glyph.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
+	glyph.add_theme_font_size_override("font_size", 20)
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picto.get_parent().add_child(glyph)
+	body.add_child(_language_row)
+	_language_status = UiKit.label(Localization.t("ERR_LANGUAGE_SAVE"), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	Localization.bind(_language_status, "ERR_LANGUAGE_SAVE")
+	_language_status.name = "LanguageStatus"
+	_language_status.add_theme_color_override("font_color", UiTokens.ROLE_DANGER_DEEP)
+	_language_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_language_status.visible = false
+	body.add_child(_language_status)
+	_apply_language_selection()
+
+
+func _apply_language_selection() -> void:
+	var current: String = Localization.current()
+	for code: String in _language_buttons:
+		var button: Button = _language_buttons[code]
+		button.theme_type_variation = &"ButtonPrimary" if code == current else &"ButtonSecondary"
+		button.set_meta(&"selected", code == current)
+
+
+## Dil düğmesi: kayıt denetimli yazılır; FAILED → dil değişmez + hata yazısı. Aynı dile dokunuş yazmaz.
+func _on_language_pressed(code: String) -> void:
+	if not visible:
+		return
+	AudioManager.play(&"ui_tap")
+	var outcome: int = Localization.change_language(code)
+	_language_status.visible = outcome == SaveFile.Outcome.FAILED
+	_apply_language_selection()
+	UiKit.modal_relayout(_frame)
+
+
+## Dil uygulandı (bu pencereden ya da başka yerden): bağlı metinler zaten yeniden yazıldı; burada dinamik olanlar.
+func _on_locale_changed(_locale: String) -> void:
+	_set_privacy_open(_privacy.visible)
+	_apply_language_selection()
+	if visible:
+		UiKit.modal_relayout(_frame)
 
 
 ## Anahtar: `UiKit.switch_toggle` (nane ray + LayerLab topuz). MOUSE_FILTER_PASS:
@@ -212,6 +306,8 @@ func _make_toggle() -> UiToggle:
 
 func open_panel() -> void:
 	_sfx_toggle.set_on(SaveManager.sfx_enabled())
+	_language_status.visible = false
+	_apply_language_selection()
 	_haptics_toggle.set_on(SaveManager.haptics_enabled())
 	_set_privacy_open(false)
 	_apply_privacy_options_visibility()
@@ -271,7 +367,7 @@ func _toggle_privacy() -> void:
 func _set_privacy_open(open: bool) -> void:
 	_privacy.visible = open
 	(_privacy.get_meta(&"gap") as Control).visible = open
-	_privacy_button.text = "Gizle" if open else "Göster"
+	_privacy_button.text = Localization.t("SET_HIDE") if open else Localization.t("SET_SHOW")
 
 
 # --- Gizlilik seçenekleri (M8.9-01) ---------------------------------------------
@@ -391,3 +487,15 @@ func privacy_options_button() -> Button:
 
 func is_privacy_open() -> bool:
 	return _privacy.visible
+
+
+func language_row() -> HBoxContainer:
+	return _language_row
+
+
+func language_button(code: String) -> Button:
+	return _language_buttons.get(code) as Button
+
+
+func language_status() -> Label:
+	return _language_status

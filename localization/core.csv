@@ -1,0 +1,21 @@
+keys,en,tr
+UI_CLOSE,CLOSE,KAPAT
+UI_CANCEL,CANCEL,VAZGEÇ
+UI_CONTINUE,CONTINUE,DEVAM ET
+UI_OK,OK,TAMAM
+SET_TITLE,SETTINGS,AYARLAR
+SET_SFX,Sound Effects,Ses Efektleri
+SET_VIBRATION,Vibration,Titreşim
+SET_LANGUAGE,Language,Dil
+SET_PRIVACY,Privacy,Gizlilik
+SET_SHOW,Show,Göster
+SET_HIDE,Hide,Gizle
+SET_PRIVACY_OPTIONS,Privacy Options,Gizlilik seçenekleri
+SET_OPEN,Open,Aç
+SET_PRIVACY_POLICY,Privacy Policy,Gizlilik politikası
+SET_AGE_INFO,Age Info,Yaş bilgisi
+SET_UPDATE,Update,Güncelle
+SET_VERSION,Squishy Merge · Version %s,Squishy Merge · Sürüm %s
+SET_PRIVACY_TEXT,"Squishy Merge uses no accounts, servers or analytics; your progress is saved only on this device. Google AdMob is used for rewarded, banner and interstitial (full-screen) ads; the ad SDK may process device data such as the advertising ID under Google's privacy policy. Your date of birth is not stored; the device keeps only your age group and the day you move to the next group (your birthday), and ad requests only get the setting that fits your age group. Optional in-app purchases may be offered; Google Play processes the payment. The game never sees your card details and keeps only what it needs to deliver your items.","Squishy Merge hesap, sunucu ve analitik kullanmaz; ilerlemen yalnızca bu cihazda saklanır. Ödüllü, banner ve geçiş (tam ekran) reklamları için Google AdMob kullanılır; reklam SDK'sı reklam kimliği gibi cihaz verilerini Google'ın gizlilik politikasına göre işleyebilir. Doğum tarihin saklanmaz; cihazda yalnızca yaş grubun ve bir sonraki gruba geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar eklenir. İsteğe bağlı uygulama içi satın almalar sunulabilir; ödemeyi Google Play işler. Oyun kart bilgini görmez, yalnızca ürünlerini teslim etmek için gerekeni saklar."
+ERR_LANGUAGE_SAVE,Couldn't save your language. Try again.,Dil kaydedilemedi. Tekrar dene.
+UI_CLAIMED,CLAIMED,ALINDI

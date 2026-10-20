@@ -145,6 +145,10 @@ const DEFAULT_DATA: Dictionary = {
 	## Titreşim (M8.5-15). Mobilde varsayılan AÇIK; eski kayıtlarda anahtar
 	## yok, DEFAULT_DATA üzerine yazıldığı için otomatik true kalıyor.
 	"haptics_enabled": true,
+	## Oyun dili (yerelleştirme, 2026-10-20 owner kararı — Localization): "en" / "tr". Eski kayıtta anahtar yok →
+	## DEFAULT_DATA "en" (telefon Türkçe olsa bile). Geçersiz değer okunurken `en`'e çevrilir (Localization.normalize),
+	## diske yazılmaz. Yalnız `set_language_checked` yazar (Ayarlar → Language / Dil).
+	"language": "en",
 	## İlk açılış / tutorial dikişi (M8.9-02; tutorial M8.10).
 	## YENİ kayıt: false — banner, interstitial, günlük ödül penceresi ve
 	## ödüllü reklam sunumu tutorial bitene kadar kapalı. ESKİ kayıt (anahtar
@@ -224,6 +228,8 @@ const DEFAULT_DATA: Dictionary = {
 
 func _ready() -> void:
 	load_game()
+	# Yerelleştirme: kayıtlı dil (yoksa / geçersizse "en") ekranlar kurulmadan önce uygulanır.
+	apply_saved_language()
 
 
 ## Kanonik kayıt geçerliyse o; değilse yarım kalan kayıt işleminin geçerli ara dosyası
@@ -1405,6 +1411,32 @@ func set_haptics_enabled(enabled: bool) -> void:
 	data["haptics_enabled"] = enabled
 	Haptics.set_enabled(enabled)
 	save_game()
+
+
+## Açılış: kayıtlı dili sinyalsiz uygular (telefonun dili BİLEREK okunmaz — ilk açılış "en"). Dönüş: uygulanan dil.
+func apply_saved_language() -> String:
+	return Localization.bootstrap(language())
+
+
+## Kayıtlı oyun dili, desteklenen bir koda çevrilmiş ("en" / "tr"; eksik / geçersiz → "en"). Okuma yazmaz.
+func language() -> String:
+	return Localization.normalize(data.get(Localization.SAVE_KEY, Localization.DEFAULT_LOCALE))
+
+
+## Dil tercihinin tek yazma noktası (Localization.change_language çağırır): denetimli kayıt (SaveFile.Outcome).
+## FAILED → bellekteki değer eski haline döner (bir sonraki ilgisiz kayıt da yazmaz; kalıcıymış gibi davranılmaz).
+## Dili UYGULAMAZ — uygulamak Localization'ın işi (kayıt kalıcıysa).
+func set_language_checked(code: String) -> int:
+	var had_key: bool = data.has(Localization.SAVE_KEY)
+	var before: Variant = data.get(Localization.SAVE_KEY)
+	data[Localization.SAVE_KEY] = Localization.normalize(code)
+	var outcome: int = save_game_checked()
+	if outcome == SaveFile.Outcome.FAILED:
+		if had_key:
+			data[Localization.SAVE_KEY] = before
+		else:
+			data.erase(Localization.SAVE_KEY)
+	return outcome
 
 
 # --- Onboarding dikişi (M8.9-02; tutorial M8.10) ---

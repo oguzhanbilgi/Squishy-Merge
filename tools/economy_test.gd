@@ -20,6 +20,8 @@ var _failed: int = 0
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez).
+	Localization.apply("tr", false)
 	await get_tree().process_frame
 	_scenario_prices()
 	_scenario_purchase_happy_path()

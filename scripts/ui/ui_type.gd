@@ -125,6 +125,7 @@ static func v3_label(text: String, role: StringName, on_dark: bool = false,
 	return v3(label, role, on_dark, size)
 
 
-## Türkçe büyük harf: Godot `to_upper` i → I yapar (İ olmalı) ve ı'yı bilmez.
+## Dile duyarlı büyük harf (yerelleştirme 2026-10-20): Türkçede Godot `to_upper` i → I yapar (İ olmalı) ve ı'yı
+## bilmez — elle çevrilir; İngilizcede düz `to_upper`. Ad tarihsel (çağıranlar değişmesin) → `Localization.upper`.
 static func upper_tr(text: String) -> String:
-	return text.replace("i", "İ").replace("ı", "I").to_upper()
+	return Localization.upper(text)
