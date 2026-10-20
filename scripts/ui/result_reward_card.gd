@@ -252,7 +252,9 @@ func setup(reward: ChestReward) -> void:
 	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_child(_tag)
 	if reward.is_skin_reward():
-		_name_label = UiKit.label(reward.skin.display_name, &"LabelSection")
+		# Yerelleştirme: parça adı uygulanan dilde (LOC-2 `SkinData.title()`; yoksa kayıtlı ad — dal bağımsız).
+		var skin_name: String = String(reward.skin.call("title")) if reward.skin.has_method("title") 			else reward.skin.display_name
+		_name_label = UiKit.label(skin_name, &"LabelSection")
 		_name_label.name = "SkinName"
 		_name_label.add_theme_font_size_override("font_size", NAME_FONT_SIZE)
 		_name_label.clip_text = true
