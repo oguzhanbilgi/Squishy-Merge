@@ -177,13 +177,15 @@ const REWARDED_MAX_AGE_SEC: float = INTERSTITIAL_MAX_AGE_SEC
 ## örtülmemiş sınırı (TASK/048 adı korunur; uygulama duraklatılmışken işlemez).
 const INTERSTITIAL_SHOW_CONFIRM_TIMEOUT: float = FULLSCREEN_UNCOVERED_LEASE_SEC
 
-## Oyuncuya görünen notlar (pencereler olduğu gibi gösterir).
-const NOTE_PREPARING: String = "Reklam hazırlanıyor…"
-const NOTE_UNAVAILABLE: String = "Reklam şu anda kullanılamıyor."
-const NOTE_SHOWING: String = "Reklam gösteriliyor…"
-const NOTE_NOT_EARNED: String = "Ödül için reklamın tamamını izlemen gerekiyor."
-const NOTE_SHOW_FAILED: String = "Reklam gösterilemedi, tekrar dene."
-const NOTE_NO_BACKEND: String = "Ödüllü reklam bu cihazda kullanılamıyor."
+## Oyuncuya görünen notların çeviri anahtarları (`localization/ads.csv`, EN varsayılan + TR). Pencereler metni
+## `rewarded_note()` / `notify_*_unavailable(mesaj)` üzerinden ÇEVRİLMİŞ alır; testler `Localization.t(NOTE_*)` ile
+## karşılaştırır.
+const NOTE_PREPARING: String = "AD_NOTE_PREPARING"
+const NOTE_UNAVAILABLE: String = "AD_NOTE_UNAVAILABLE"
+const NOTE_SHOWING: String = "AD_NOTE_SHOWING"
+const NOTE_NOT_EARNED: String = "AD_NOTE_NOT_EARNED"
+const NOTE_SHOW_FAILED: String = "AD_NOTE_SHOW_FAILED"
+const NOTE_NO_BACKEND: String = "AD_NOTE_NO_BACKEND"
 
 ## Talep üzerine rıza güncellemesini yenileme aralığı (sn).
 const CONSENT_ON_DEMAND_MIN_INTERVAL: float = 20.0
@@ -992,8 +994,14 @@ func is_rewarded_ready() -> bool:
 		and _ads_enabled() and _interstitial_state != InterstitialState.SHOWING and not _rewarded_expired())
 
 
-## CTA pasifken pencerede yazan sebep; hazırken boş.
+## CTA pasifken pencerede yazan sebep (uygulanan dilde); hazırken boş.
 func rewarded_note() -> String:
+	var key: String = rewarded_note_key()
+	return Localization.t(key) if not key.is_empty() else ""
+
+
+## `rewarded_note()`'un çeviri anahtarı (NOTE_*); hazırken boş.
+func rewarded_note_key() -> String:
 	if _backend == null:
 		return NOTE_NO_BACKEND
 	if not _age_ads_allowed():
@@ -1078,7 +1086,7 @@ func _show_rewarded(main: Node, kind: RewardedKind, type: int, token: int, day_k
 	if _request["active"] or _interstitial_state == InterstitialState.SHOWING:
 		# Aynı anda ikinci tam ekran reklam yok (devam + refill + günlük +
 		# geçiş reklamı birlikte olamaz).
-		_notify_unavailable(main, kind, NOTE_SHOWING)
+		_notify_unavailable(main, kind, Localization.t(NOTE_SHOWING))
 		return
 	if _rewarded_state == RewardedState.READY and _rewarded_expired():
 		# TASK/052: süresi dolmuş reklam gösterilmez (Google: reklamlar bir saatte sona erer) — at, tazele.
@@ -1330,7 +1338,7 @@ func _rewarded_closed(ad_id: String, recovered: String) -> void:
 		ctx = _request_context()
 		ctx["earned"] = _request["earned"]
 		if not _request["earned"] and not _request["cancelled"]:
-			_notify_unavailable(_request["main"], _request["kind"], NOTE_NOT_EARNED)
+			_notify_unavailable(_request["main"], _request["kind"], Localization.t(NOTE_NOT_EARNED))
 		_clear_request()
 	# Kapanan reklamın kimliği emekli (SDK ya da kurtarma): yinelenen / geç geri çağrıları eskidir.
 	_retire(_retired_rewarded_ids, ad_id)
@@ -1374,7 +1382,7 @@ func _rewarded_show_failed(ad_id: String, code: int, message: String, recovered:
 		ctx["code"] = code
 		ctx["message"] = message
 		if not _request["cancelled"]:
-			_notify_unavailable(_request["main"], _request["kind"], NOTE_SHOW_FAILED)
+			_notify_unavailable(_request["main"], _request["kind"], Localization.t(NOTE_SHOW_FAILED))
 		_clear_request()
 	# Gösterilemeyen reklamın kimliği emekli (SDK ya da kurtarma): yinelenen hata süren önyüklemeyi bozamaz.
 	_retire(_retired_rewarded_ids, ad_id)

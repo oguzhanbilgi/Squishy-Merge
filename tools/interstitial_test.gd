@@ -233,7 +233,7 @@ func _test_natural_break() -> void:
 		and fake.interstitial_shows == [i1] and m.interstitial_state() == MonetizationManager.InterstitialState.SHOWING
 		and counter.calls == 0 and m.break_pending())
 	_c("gösterim sürerken ödüllü hazır DEĞİL (tek tam ekran)", not m.is_rewarded_ready()
-		and m.rewarded_note() == MonetizationManager.NOTE_SHOWING)
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_SHOWING))
 	m._tick_active(30.0)
 	_c("gösterim sürerken saat sayılmaz, henüz sıfırlanmadı", is_equal_approx(m.active_elapsed_sec(), 300.0))
 	fake.emit_interstitial_showed(i1)
@@ -356,7 +356,7 @@ func _test_failures_and_races() -> void:
 	var r2: String = fake.complete_rewarded_load(true)
 	m.show_rewarded_revive(stub2)
 	_c("geçiş reklamı SHOWING iken ödüllü gösterim gönderilmez, Main'e 'gösteriliyor' notu", fake.rewarded_shows == [r1]
-		and stub2.unavailable == [MonetizationManager.NOTE_SHOWING] and r2 != "")
+		and stub2.unavailable == [Localization.t(MonetizationManager.NOTE_SHOWING)] and r2 != "")
 	fake.emit_interstitial_showed(m.interstitial_showing_id())
 	fake.emit_interstitial_dismissed(m.interstitial_showing_id())
 	await _settle(1)

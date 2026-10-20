@@ -47,6 +47,9 @@ func _c(name: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	# Yerelleştirme (2026-10-20): oyun EN varsayılan; bu suite Türkçe kopyayı doğrular → dil açıkça tr (kaydedilmez),
+	# LOC suite'leriyle aynı satır.
+	Localization.apply("tr", false)
 	DailyRewards.auto_popup_enabled = false
 	# Store V4: Mağaza plakaları `localization/store.csv` anahtarlarından — Türkçe metin sözleşmesi için çeviriler test
 	# içinde kaydedilir, dil tr (sonda en).

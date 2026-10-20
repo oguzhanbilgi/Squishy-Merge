@@ -590,7 +590,7 @@ func _rewarded_no_reward() -> void:
 	_c("I1: gösterildi, ödül yok, kapanış kayıp → girdi kanıtıyla kurtarma: devam 0 (sahte ödül yok), teklif AÇIK, not "
 		+ "'tamamını izle'",
 		rid != "" and not m.has_active_request() and board.revives_used() == 0 and _main._revive.visible
-		and board.is_fail_pending() and _main._revive.note_text() == MonetizationManager.NOTE_NOT_EARNED)
+		and board.is_fail_pending() and _main._revive.note_text() == Localization.t(MonetizationManager.NOTE_NOT_EARNED))
 	# I2: SDK gösterim çağrısına hiç cevap vermedi (uygulama örtülmedi) — "gösterilmedi".
 	await _boot()
 	m = _main._ads
@@ -606,7 +606,7 @@ func _rewarded_no_reward() -> void:
 	await _settle(2)
 	_c("I2: 'gösterilmedi' kurtarması: devam 0, teklif açık, not 'gösterilemedi', reklam önbellekten düştü, bekleme YOK",
 		not m.has_active_request() and board.revives_used() == 0 and _main._revive.visible
-		and _main._revive.note_text() == MonetizationManager.NOTE_SHOW_FAILED and _fake.rewarded_removed.has(rid)
+		and _main._revive.note_text() == Localization.t(MonetizationManager.NOTE_SHOW_FAILED) and _fake.rewarded_removed.has(rid)
 		and m.fullscreen_cooldown_sec() == 0.0)
 	# I3: günlük +150 Hamur (yönetici düzeyi, saplama Main): ödül yok → 0 Hamur.
 	var fake := FakeAdBackend.new()
@@ -624,7 +624,7 @@ func _rewarded_no_reward() -> void:
 	_c("I3: günlük +Hamur: gösterildi, ödül yok, kapanış kayıp → girdi kanıtıyla kurtarma: Hamur ödülü 0, not 'tamamını "
 		+ "izle'", did != ""
 		and stub.dough_grants == 0 and not mm.has_active_request()
-		and stub.unavailable_daily == [MonetizationManager.NOTE_NOT_EARNED])
+		and stub.unavailable_daily == [Localization.t(MonetizationManager.NOTE_NOT_EARNED)])
 	fake.emit_rewarded_earned(did)
 	await _settle(1)
 	_c("I3: kurtarmadan SONRA gelen geç 'ödül' yetkili değil: Hamur ödülü yine 0", stub.dough_grants == 0)
@@ -692,7 +692,7 @@ func _background_only() -> void:
 	await _wait(_grace_sec() + 0.1)
 	_c("J3: öne dönüş payından sonra talep kapandı — 'gösterilmedi' (önceki duraklatma reklamın kanıtı değil): Hamur "
 		+ "ödülü 0, not 'gösterilemedi', bekleme YOK, reklam önbellekten düştü", not mm.has_active_request()
-		and stub.dough_grants == 0 and stub.unavailable_daily == [MonetizationManager.NOTE_SHOW_FAILED]
+		and stub.dough_grants == 0 and stub.unavailable_daily == [Localization.t(MonetizationManager.NOTE_SHOW_FAILED)]
 		and mm.fullscreen_cooldown_sec() == 0.0 and fake.rewarded_removed.has(did))
 	stub.queue_free()
 	await _free(mm)
@@ -965,7 +965,7 @@ func _review_hardening() -> void:
 	await _settle(2)
 	_c("U2: gerçek öne dönüşte talep kapandı ('kapandı': resume_grace, 60 sn bekleme), devam yine 1, 'tamamını izle' "
 		+ "notu YOK", not m.has_active_request() and board.revives_used() == 1
-		and _main._revive.note_text() != MonetizationManager.NOTE_NOT_EARNED
+		and _main._revive.note_text() != Localization.t(MonetizationManager.NOTE_NOT_EARNED)
 		and str(AdEvents.last(&"rewarded_dismissed").get("recovered", "")) == "resume_grace"
 		and is_equal_approx(m.fullscreen_cooldown_sec(), MonetizationManager.FULLSCREEN_AD_COOLDOWN_SEC))
 	# U3: arka plandan dönüşte ilk karenin dev delta'sı aktif saate sızmaz.
@@ -1103,7 +1103,7 @@ func _review_hardening() -> void:
 	await _settle(1)
 	m.set("_rewarded_loaded_unix", Time.get_unix_time_from_system() - float(limit_ms) / 1000.0 - 100.0)
 	_c("U7: duvar saatine göre (cihaz uykusu — motor saati durdu) süresi dolan ödüllü de hazır DEĞİL", fresh != ""
-		and not m.is_rewarded_ready() and m.rewarded_note() == MonetizationManager.NOTE_PREPARING)
+		and not m.is_rewarded_ready() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_PREPARING))
 	board = await _start(3)
 	rloads = _fake.rewarded_loads
 	board._enter_fail_pending()

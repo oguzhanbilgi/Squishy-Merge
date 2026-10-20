@@ -496,7 +496,7 @@ func _test_main_integration() -> void:
 	main.open_daily_rewards()
 	await _settle(2)
 	_c("pencere açık, reklam henüz yüklenmedi -> reklamlı butonlar pasif + 'hazırlanıyor'", popup.visible
-		and popup.dough_button().disabled and popup.dough_note_text() == MonetizationManager.NOTE_PREPARING
+		and popup.dough_button().disabled and popup.dough_note_text() == Localization.t(MonetizationManager.NOTE_PREPARING)
 		and popup.dough_status_text() == Localization.t(popup.STATUS_PREPARING))
 	var ad1: String = fake.complete_rewarded_load(true)
 	await _settle(1)
@@ -579,7 +579,7 @@ func _test_main_integration() -> void:
 	await _settle(1)
 	fake.emit_rewarded_show_failed(ad4)
 	await _settle(2)
-	_c("gösterim hatası -> 'gösterilemedi' notu, kota 1, buton yeni reklamla açılır", popup.note_text() == MonetizationManager.NOTE_SHOW_FAILED
+	_c("gösterim hatası -> 'gösterilemedi' notu, kota 1, buton yeni reklamla açılır", popup.note_text() == Localization.t(MonetizationManager.NOTE_SHOW_FAILED)
 		and DailyRewards.ad_chests_remaining() == 1 and not popup.is_request_pending() and SaveManager.dough() == before)
 	# Ödülsüz kapanış.
 	var ad5: String = fake.complete_rewarded_load(true)
@@ -591,7 +591,7 @@ func _test_main_integration() -> void:
 	await _settle(1)
 	fake.emit_rewarded_dismissed(ad5)
 	await _settle(2)
-	_c("ödülsüz kapanış -> 'tamamını izle' notu, kota 1, Hamur aynı", popup.note_text() == MonetizationManager.NOTE_NOT_EARNED
+	_c("ödülsüz kapanış -> 'tamamını izle' notu, kota 1, Hamur aynı", popup.note_text() == Localization.t(MonetizationManager.NOTE_NOT_EARNED)
 		and DailyRewards.ad_chests_remaining() == 1 and SaveManager.dough() == before)
 	# Eski güne ait geç ödül: talep A gününde, ödül B gününde.
 	var ad6: String = fake.complete_rewarded_load(true)
@@ -916,7 +916,7 @@ func _test_auto_popup_and_onboarding() -> void:
 	_c("onboarding false: banner yuvası 0 (tam düzen), banner yüklenmedi", m.banner_slot_px() == 0.0
 		and UiKit.banner_slot() == 0.0 and fake.banner_loads == 0)
 	_c("onboarding false: ödüllü/geçiş reklamı yüklenmedi, hazır değil, not 'kullanılamıyor'", fake.rewarded_loads == 0
-		and fake.interstitial_loads == 0 and not m.is_rewarded_ready() and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE)
+		and fake.interstitial_loads == 0 and not m.is_rewarded_ready() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 	# M8.10: kapı artık `popup_due()`'nun KENDİSİNDE (Onboarding.daily_rewards_unlocked).
 	_c("onboarding false: otomatik günlük pencere yok (popup_due false)",
 		not main._daily_rewards.visible and not DailyRewards.popup_due())
@@ -934,7 +934,7 @@ func _test_auto_popup_and_onboarding() -> void:
 	main._board._enter_fail_pending()
 	await _settle(3)
 	_c("onboarding false: devam teklifinde DEVAM ET pasif + 'kullanılamıyor' (reklam sunulmaz)", main._revive.visible
-		and main._revive.continue_button().disabled and main._revive.note_text() == MonetizationManager.NOTE_UNAVAILABLE
+		and main._revive.continue_button().disabled and main._revive.note_text() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE)
 		and fake.rewarded_loads == 0)
 	main.decline_revive()
 	await _settle(2)

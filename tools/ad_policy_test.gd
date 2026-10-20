@@ -249,7 +249,7 @@ func _cooldown() -> void:
 	var r2: String = fake.complete_rewarded_load(true)
 	m.show_rewarded_revive(stub)
 	_c("P4: geçiş molası sürerken ödüllü gösterim gönderilmez ('Reklam gösteriliyor…'), tam ekran aktif", r2 != ""
-		and fake.rewarded_shows == [r1] and stub.unavailable[-1] == MonetizationManager.NOTE_SHOWING
+		and fake.rewarded_shows == [r1] and stub.unavailable[-1] == Localization.t(MonetizationManager.NOTE_SHOWING)
 		and m.fullscreen_ad_active())
 	var id: String = fake.interstitial_shows[-1]
 	fake.emit_interstitial_showed(id)

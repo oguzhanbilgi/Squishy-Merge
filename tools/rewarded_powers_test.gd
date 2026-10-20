@@ -402,7 +402,7 @@ func _end_to_end() -> void:
 	await _settle(2)
 	_c("ödülsüz kapanış: stok 0, kota 1/2 (tüketilmedi), pencere açık + 'tamamını izle' notu",
 		SaveManager.powerup_count(B) == 0 and RewardedPolicy.grants_today(B) == 1 and refill.visible
-		and refill.note_text() == MonetizationManager.NOTE_NOT_EARNED)
+		and refill.note_text() == Localization.t(MonetizationManager.NOTE_NOT_EARNED))
 	# 3) Gösterim hatası: 0 grant.
 	var ad3: String = fake.complete_rewarded_load(true)
 	await _settle(1)

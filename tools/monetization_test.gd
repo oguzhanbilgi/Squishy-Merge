@@ -296,7 +296,7 @@ func _test_consent_flow() -> void:
 	_c("açılış: CONSENT_CHECKING, update istendi, SDK BAŞLATILMADI", m.ads_state() == MonetizationManager.AdsState.CONSENT_CHECKING
 		and fake.consent_update_calls == 1 and fake.init_calls == 0 and fake.rewarded_loads == 0)
 	_c("rıza beklerken ödüllü hazır değil + 'hazırlanıyor' notu", not m.is_rewarded_ready()
-		and m.rewarded_note() == MonetizationManager.NOTE_PREPARING)
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_PREPARING))
 	fake.complete_consent_update(true)
 	_c("NOT_REQUIRED -> ADS_ALLOWED, SDK başlatıldı (bir kez), form yok", m.ads_state() == MonetizationManager.AdsState.ADS_ALLOWED
 		and m.ads_allowed() and fake.init_calls == 1 and fake.consent_form_loads == 0)
@@ -319,7 +319,7 @@ func _test_consent_flow() -> void:
 		and fake.consent_form_loads == 1 and fake.init_calls == 0)
 	fake.complete_form_load(true)
 	_c("form yüklendi -> gösterildi", fake.consent_form_shows == 1)
-	_c("form açıkken 'hazırlanıyor' (sonsuz bekleme yok, sahte hazır yok)", m.rewarded_note() == MonetizationManager.NOTE_PREPARING
+	_c("form açıkken 'hazırlanıyor' (sonsuz bekleme yok, sahte hazır yok)", m.rewarded_note() == Localization.t(MonetizationManager.NOTE_PREPARING)
 		and not m.is_rewarded_ready())
 	fake.dismiss_form(AdBackend.ConsentStatus.OBTAINED)
 	_c("form kapandı, OBTAINED -> ADS_ALLOWED, SDK başlatıldı", m.ads_state() == MonetizationManager.AdsState.ADS_ALLOWED
@@ -337,7 +337,7 @@ func _test_consent_flow() -> void:
 	fake.dismiss_form(-1, 4, "form error")
 	_c("form hatayla kapandı, hâlâ REQUIRED -> ADS_NOT_ALLOWED, SDK yok, yeniden deneme planlı",
 		m.ads_state() == MonetizationManager.AdsState.ADS_NOT_ALLOWED and fake.init_calls == 0 and m.has_pending_consent_retry())
-	_c("izin yokken not 'şu anda kullanılamıyor'", m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE and not m.is_rewarded_ready())
+	_c("izin yokken not 'şu anda kullanılamıyor'", m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE) and not m.is_rewarded_ready())
 	await _wait(MonetizationManager.CONSENT_RETRY_DELAYS[0])
 	_c("planlı rıza yeniden denemesi çalıştı (2. update)", fake.consent_update_calls == 2
 		and m.ads_state() == MonetizationManager.AdsState.CONSENT_CHECKING)
@@ -402,7 +402,7 @@ func _test_request_configuration_order() -> void:
 		bad.init_refusals == 1 and bad.init_calls == 0 and bad.request_configuration_applies == 1 and not mb.sdk_ready()
 		and bad.rewarded_loads == 0 and bad.interstitial_loads == 0 and bad.banner_loads == 0 and not mb.is_rewarded_ready())
 	_c("reddedilen SDK terminal durum: sdk_refused, not 'kullanılamıyor' (sonsuz 'hazırlanıyor' yok), geçiş sebebi sdk_refused değil consent karışmaz",
-		mb.sdk_refused() and mb.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE
+		mb.sdk_refused() and mb.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE)
 		and mb._interstitial_block_reason() in ["disabled", "not_eligible", "sdk_refused"])
 	mb.ensure_rewarded()
 	await _settle(2)
@@ -491,7 +491,7 @@ func _test_privacy_options() -> void:
 	fake.dismiss_privacy_form(AdBackend.ConsentStatus.REQUIRED)
 	_c("form sonrası canRequestAds false -> ADS_NOT_ALLOWED, banner GİZLENDİ, ödüllü hazır değil",
 		m.ads_state() == MonetizationManager.AdsState.ADS_NOT_ALLOWED and fake.banner_hides.size() == 1
-		and not m.is_rewarded_ready() and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE)
+		and not m.is_rewarded_ready() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 	_c("kullanıcı seçimi sonrası planlı rıza yeniden denemesi YOK (form ısrarı yok)", not m.has_pending_consent_retry())
 	_c("REQUIRED iken giriş noktası görünür kalır (kullanıcı fikrini değiştirebilir)", m.privacy_options_required())
 	# Fikrini değiştirdi: yeniden izin → reklam geri gelir, SDK yeniden başlatılmaz.
@@ -660,7 +660,7 @@ func _test_rewarded_preload_and_success() -> void:
 	var avail: Array[int] = [0]
 	m.rewarded_availability_changed.connect(func() -> void: avail[0] += 1)
 	_c("SDK hazır -> LOADING, not 'hazırlanıyor', hazır değil", m.rewarded_state() == MonetizationManager.RewardedState.LOADING
-		and m.rewarded_note() == MonetizationManager.NOTE_PREPARING and not m.is_rewarded_ready())
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_PREPARING) and not m.is_rewarded_ready())
 	var ad1: String = fake.complete_rewarded_load(true)
 	_c("yüklendi -> READY, hazır, not boş, sinyal", m.rewarded_state() == MonetizationManager.RewardedState.READY
 		and m.is_rewarded_ready() and m.rewarded_note() == "" and avail[0] >= 1)
@@ -671,7 +671,7 @@ func _test_rewarded_preload_and_success() -> void:
 	m.show_rewarded_revive(stub)
 	_c("talep: SHOWING, backend show(ad1) tam bir kez, hazır değil, not 'gösteriliyor'",
 		m.rewarded_state() == MonetizationManager.RewardedState.SHOWING and fake.rewarded_shows == [ad1]
-		and not m.is_rewarded_ready() and m.rewarded_note() == MonetizationManager.NOTE_SHOWING and m.has_active_request())
+		and not m.is_rewarded_ready() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_SHOWING) and m.has_active_request())
 	_c("olay: rewarded_requested placement=revive", _events_named(&"rewarded_requested").size() == 1
 		and _events_named(&"rewarded_requested")[0]["placement"] == "revive")
 	fake.emit_rewarded_showed(ad1)
@@ -727,7 +727,7 @@ func _test_rewarded_callback_safety() -> void:
 	m.show_rewarded_power(stub, int(PowerUp.Type.SHAKE), 11)
 	fake.emit_rewarded_dismissed(ad2)
 	_c("ödülsüz kapanış -> Main'e 'olmadı' (tamamını izle), stok yok", stub.power_grants.is_empty()
-		and stub.unavailable_power == [MonetizationManager.NOTE_NOT_EARNED])
+		and stub.unavailable_power == [Localization.t(MonetizationManager.NOTE_NOT_EARNED)])
 	fake.emit_rewarded_earned(ad2)
 	_c("kapanıştan SONRA gelen ödül HİÇBİR ŞEY vermez", stub.power_grants.is_empty())
 
@@ -769,9 +769,9 @@ func _test_rewarded_callback_safety() -> void:
 	m.show_rewarded_revive(stub)
 	m.show_rewarded_power(stub, int(PowerUp.Type.UPGRADE), 13)
 	_c("gösterim sırasında ikinci talep reddedilir ('gösteriliyor'), backend show 1 kez",
-		stub.unavailable_power[-1] == MonetizationManager.NOTE_SHOWING and fake.rewarded_shows.count(ad6) == 1)
+		stub.unavailable_power[-1] == Localization.t(MonetizationManager.NOTE_SHOWING) and fake.rewarded_shows.count(ad6) == 1)
 	m.show_rewarded_revive(stub)
-	_c("çift dokunuş: ikinci devam talebi de reddedilir", stub.unavailable_revive[-1] == MonetizationManager.NOTE_SHOWING
+	_c("çift dokunuş: ikinci devam talebi de reddedilir", stub.unavailable_revive[-1] == Localization.t(MonetizationManager.NOTE_SHOWING)
 		and fake.rewarded_shows.size() == 6)
 	fake.emit_rewarded_dismissed(ad6)
 
@@ -779,7 +779,7 @@ func _test_rewarded_callback_safety() -> void:
 	_c("kapanış sonrası yeni yükleme bekliyor (LOADING)", m.rewarded_state() == MonetizationManager.RewardedState.LOADING)
 	m.show_rewarded_revive(stub)
 	_c("yüklenmemişken talep -> backend show YOK, Main'e 'hazırlanıyor'", fake.rewarded_shows.size() == 6
-		and stub.unavailable_revive[-1] == MonetizationManager.NOTE_PREPARING and not m.has_active_request())
+		and stub.unavailable_revive[-1] == Localization.t(MonetizationManager.NOTE_PREPARING) and not m.has_active_request())
 	stub.queue_free()
 	await _free_manager(m)
 
@@ -796,7 +796,7 @@ func _test_rewarded_failures() -> void:
 	fake.complete_rewarded_load(false)
 	_c("no-fill -> FAILED, deneme 1, yeniden deneme planlı, not 'şu anda kullanılamıyor'",
 		m.rewarded_state() == MonetizationManager.RewardedState.FAILED and m.rewarded_attempts() == 1
-		and m.has_pending_rewarded_retry() and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE and not m.is_rewarded_ready())
+		and m.has_pending_rewarded_retry() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE) and not m.is_rewarded_ready())
 	_c("olay: rewarded_load_failed (code 3)", _events_named(&"rewarded_load_failed").size() == 1
 		and _events_named(&"rewarded_load_failed")[0]["code"] == 3)
 	_c("hata anında spam yok (hemen ikinci yükleme yok)", fake.rewarded_loads == 1)
@@ -823,7 +823,7 @@ func _test_rewarded_failures() -> void:
 	m.show_rewarded_revive(stub)
 	fake.emit_rewarded_show_failed(ad_ok)
 	_c("show hatası -> Main'e 'gösterilemedi', ödül yok, reklam önbellekten düştü, yeni yükleme",
-		stub.unavailable_revive == [MonetizationManager.NOTE_SHOW_FAILED] and stub.revives == 0
+		stub.unavailable_revive == [Localization.t(MonetizationManager.NOTE_SHOW_FAILED)] and stub.revives == 0
 		and fake.rewarded_removed == [ad_ok] and not m.has_active_request()
 		and m.rewarded_state() == MonetizationManager.RewardedState.LOADING)
 	_c("olay: rewarded_show_failed revive", _events_named(&"rewarded_show_failed").size() == 1
@@ -866,7 +866,7 @@ func _test_rewarded_lifecycle_edges() -> void:
 	_c("öne dönüşte hemen karar yok (kapanış sinyali bekleniyor)", m.rewarded_state() == MonetizationManager.RewardedState.SHOWING)
 	await _wait(MonetizationManager.SHOW_RESUME_GRACE)
 	_c("pay dolunca ödülsüz kapanış varsayıldı: talep kapandı, 'olmadı', yeni yükleme",
-		not m.has_active_request() and stub.unavailable_revive[-1] == MonetizationManager.NOTE_NOT_EARNED
+		not m.has_active_request() and stub.unavailable_revive[-1] == Localization.t(MonetizationManager.NOTE_NOT_EARNED)
 		and fake.rewarded_loads == 3 and stub.revives == 1)
 	# Öne dönüşte kapanış zamanında gelirse pay iptal.
 	var ad3: String = fake.complete_rewarded_load(true)
@@ -891,7 +891,7 @@ func _test_rewarded_lifecycle_edges() -> void:
 	_c("show_privacy_options", m.show_privacy_options())
 	fake.dismiss_privacy_form(AdBackend.ConsentStatus.REQUIRED)
 	_c("izin kalkınca yüklü reklam bile 'hazır' değil, not 'kullanılamıyor'", not m.is_rewarded_ready()
-		and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE)
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 	m.show_rewarded_revive(stub)
 	_c("izinsiz talep -> gösterim YOK", fake.rewarded_shows.size() == 3 and not m.has_active_request())
 	stub.queue_free()
@@ -1299,7 +1299,7 @@ func _test_main_integration() -> void:
 	await _settle(3)
 	_c("devam penceresi açık, reklam henüz yüklenmedi -> CTA PASİF + dürüst not (hazırlanıyor / kullanılamıyor)",
 		offer.visible and offer.continue_button().disabled
-		and (offer.note_text() == MonetizationManager.NOTE_PREPARING or offer.note_text() == MonetizationManager.NOTE_UNAVAILABLE))
+		and (offer.note_text() == Localization.t(MonetizationManager.NOTE_PREPARING) or offer.note_text() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE)))
 	var ad1: String = fake.complete_rewarded_load(true)
 	await _settle(1)
 	_c("reklam yüklendi -> pencere tazelendi: CTA AKTİF, not boş", not offer.continue_button().disabled
@@ -1334,7 +1334,7 @@ func _test_main_integration() -> void:
 	await _settle(2)
 	_c("ödülsüz kapanış: teklif açık, hak 1 (tüketilmedi), not 'tamamını izle', CTA yeni reklam gelene kadar pasif",
 		offer.visible and board.revives_used() == 1 and board.is_fail_pending()
-		and offer.note_text() == MonetizationManager.NOTE_NOT_EARNED and offer.continue_button().disabled)
+		and offer.note_text() == Localization.t(MonetizationManager.NOTE_NOT_EARNED) and offer.continue_button().disabled)
 	var ad3: String = fake.complete_rewarded_load(true)
 	await _settle(1)
 	_c("yeni reklam -> CTA yeniden aktif (tekrar dene)", not offer.continue_button().disabled)

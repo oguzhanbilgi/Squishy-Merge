@@ -653,6 +653,10 @@ func _stale(root: Node, locale: String) -> Array[String]:
 		var theirs: String = String(row[2] if locale == "en" else row[1]).c_unescape()
 		if theirs.contains("%") or theirs == mine or theirs.length() < 2:
 			continue
+		# Entegrasyon (dalga 4): Profil / sonuç rozetindeki "LV." iki dilde de onaylı sabit (PlayerLevelBadge.LV_TEXT,
+		# `# i18n-ok`); yalnız Ana Sayfa durum satırı Türkçede "SV." (HOME_STATUS_LEVEL) — rozet bayat sayılmaz.
+		if theirs == PlayerLevelBadge.LV_TEXT:
+			continue
 		map[theirs] = String(row[0])
 	var out: Array[String] = []
 	for text: String in _texts(root):

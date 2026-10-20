@@ -188,7 +188,7 @@ func _test_manager_closed_bands() -> void:
 		_c("%s: SDK'ya bakan getter'lar da (rıza durumu, canRequestAds, banner boyu) attach'siz HİÇ çağrılmadı %s"
 			% [name, str(fake.pre_attach_getters)], fake.pre_attach_getters.is_empty())
 		_c("%s: yuva 0, ödüllü hazır değil, not nötr 'kullanılamıyor'" % name, m.banner_slot_px() == 0.0
-			and not m.is_rewarded_ready() and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE)
+			and not m.is_rewarded_ready() and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 		m.set_surface(MonetizationManager.Surface.HOME)
 		m.ensure_rewarded()
 		m._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
@@ -347,7 +347,7 @@ func _test_band_changes() -> void:
 		and fake.treatment_refusals == 0 and fake.rating_refusals == 0 and fake.request_configuration_applies == 1)
 	_c("... banner GİZLENDİ, ödüllü / geçiş hazır sayılmaz, not 'kullanılamıyor', pencereler tazelendi",
 		fake.banner_hides == [banner] and not m.is_rewarded_ready() and not m.is_interstitial_ready()
-		and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE and availability[0] >= 1)
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE) and availability[0] >= 1)
 	var main_stub := Node.new()
 	add_child(main_stub)
 	m.show_rewarded_revive(main_stub)
@@ -417,7 +417,7 @@ func _test_read_back_fail_closed() -> void:
 	await _settle(1)
 	_c("SDK TEEN'i uygulamadı (geri okuma UNSPECIFIED) -> initialize YOK, sdk_refused, reklam yok",
 		bad.init_refusals == 1 and bad.init_calls == 0 and m.sdk_refused() and bad.rewarded_loads == 0
-		and m.rewarded_note() == MonetizationManager.NOTE_UNAVAILABLE)
+		and m.rewarded_note() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 	await _free(m)
 
 
@@ -657,7 +657,7 @@ func _test_main_first_run() -> void:
 	_main._board._enter_fail_pending()
 	await _settle(3)
 	_c("devam penceresi: DEVAM ET pasif + nötr 'kullanılamıyor' (yaş bilinmeden ödüllü yok)", _main._revive.visible
-		and _main._revive.continue_button().disabled and _main._revive.note_text() == MonetizationManager.NOTE_UNAVAILABLE)
+		and _main._revive.continue_button().disabled and _main._revive.note_text() == Localization.t(MonetizationManager.NOTE_UNAVAILABLE))
 	_main.decline_revive()
 	await _settle(2)
 	_main._result.hide_result()
