@@ -39,7 +39,15 @@ sevenler. Kısa oturumlarla (30–90 sn round) oynamayı tercih eden kullanıcı
   reklamıyla entegre edildi (docs/monetization/ADS_SYSTEM.md,
   DAILY_REWARDS.md). Üretim kimlikleri (3 birim) ve AdMob hesabı kurulumu ayrı
   adım. **App-open / rewarded interstitial / mediation YOK.**
-- Gerçek para **Güç Paketi** planlanıyor ama **HENÜZ KURULMADI** — Play
+- **OWNER KARARI (2026-10-20) — gerçek para mağazası + iki dil:** ilk Google Play sürümü 8 ücretli ürün sunar
+  (Başlangıç Paketi, Mini / Süper / Mega Güç Paketi, Küçük / Büyük / Dev Hamur Paketi, Reklamları Kaldır — tek kaynak
+  `scripts/game/billing/iap_catalog.gd`, sözleşme `docs/monetization/IAP_CONTRACT.md`); fiyat kodda YOK (Google Play'in
+  yerelleştirilmiş fiyatı), Play Console'da ürün oluşturma / fiyat / canlı billing ayrı owner onayı + gerçek test satın alma
+  kanıtı ister. Koleksiyon parçaları doğrudan ücretli SKU olarak satılmaz (satın alınan Hamur ile alınabilir). Oyun
+  **İngilizce varsayılan** (telefon Türkçe olsa bile ilk açılış `en`), **Türkçe ikinci dil** (Ayarlar → Language / Dil;
+  yeniden başlatmadan; tercih kalıcı). Aşağıdaki "Güç Paketi HENÜZ KURULMADI" ve Türkçe-öncelikli varsayımlar bu kararla
+  geçersiz; tarihsel olarak korunur.
+- *(Tarihsel, 2026-10-20 öncesi:)* Gerçek para **Güç Paketi** planlanıyor ama **HENÜZ KURULMADI** — Play
   Billing yok, fiyat/product ID yok. Koleksiyon parçaları (eski "skin") hiçbir
   zaman gerçek parayla satılmayacak. Bkz. GAME_DESIGN §5.7.
 - v1'de **oyun içi mağaza VAR**: Hamur ile koleksiyon parçası (Squishy) satın
@@ -55,8 +63,9 @@ alınacak — şimdi tahmin/vaat yok.
 
 ## Non-goals (v1 — bilinçli olarak YAPILMIYOR)
 - Çoklu kavanoz/tema seçeneği (tek sabit tema)
-- IAP / Play Billing **kurulumu** (tasarımı yapıldı, kod YOK — GAME_DESIGN
-  §5.7.4). ~~Reklam~~ → **M8.9'da v1'e alındı** (ödüllü devam + ödüllü
+- ~~IAP / Play Billing **kurulumu** (tasarımı yapıldı, kod YOK — GAME_DESIGN
+  §5.7.4).~~ → **owner kararıyla 2026-10-20'de v1'e alındı** (8 ürün; canlıya alma gerçek Play test satın alma
+  kanıtına bağlı). ~~Reklam~~ → **M8.9'da v1'e alındı** (ödüllü devam + ödüllü
   refill + günlük ödüllü sandık/Hamur + banner + geçiş reklamı, AdMob);
   **rewarded interstitial / app-open / mediation / analitik SDK non-goal**
 - ~~Haptic feedback (v1.1'e bırakıldı)~~ → **owner kararıyla M8.5-15'te

@@ -538,6 +538,15 @@ Sahip olunmayan koleksiyon parçaları (Squishy; iç ad "skin") Hamur ile satın
 alınır. Tek para birimi oyun içi Hamur. **TASK/044:** satın alınan parça
 koleksiyona girer (vitrine otomatik eklenmez; gameplay'i değiştirmez).
 
+> **OWNER KARARI (2026-10-20):** ilk sürüm 8 gerçek para ürünü sunar — Başlangıç Paketi (her güçten ×3 + 500 Hamur,
+> bir kez, 72 saat teklif), Mini / Süper / Mega Güç Paketi (her güçten ×3 / ×6 / ×12, tekrar alınabilir), Küçük / Büyük /
+> Dev Hamur Paketi (400 / 1.200 / 3.000 Hamur, tekrar alınabilir), Reklamları Kaldır (kalıcı: banner + otomatik geçiş
+> reklamı yok, oyuncunun başlattığı ödüllü reklam kalır). Tek kaynak `IapCatalog`; fiyat kodda YOK (Google Play fiyatı).
+> Koleksiyon parçaları hâlâ doğrudan gerçek parayla SATILMAZ (satın alınan Hamur ile alınabilir). Mevcut Hamur fiyatları,
+> parça fiyatları, günlük / sandık ödülleri ve reklam kotaları DEĞİŞMEDİ (ALT-A / ALT-D owner onayı bekliyor). Aşağıdaki
+> §5.7.4 taslağı tarihsel. Dil: İngilizce varsayılan, Türkçe ikinci dil (terim tablosu `docs/monetization/IAP_CONTRACT.md`
+> ve yerelleştirme kaynakları).
+
 > **GÜNCELLEME (owner, M8.5-05):** "Gerçek para / IAP YOK" ifadesi artık
 > yalnızca SKİNLER için geçerli — skinler hiçbir zaman gerçek parayla
 > satılmayacak. Güçler için gerçek para **Power Pack**'ler PLANLANDI ama
@@ -819,7 +828,7 @@ Stok gelir, çubuk güncellenir, oyuncu bir kez daha basar.
 > değil ve buton gösterilmiyor** — çalışmayan sahte bir satın alma butonu
 > göstermek yanlış olurdu (§5.7.4).
 
-#### 5.7.4 Gerçek para Power Pack — PENDING, sadece taslak
+#### 5.7.4 Gerçek para Power Pack — PENDING, sadece taslak *(tarihsel — 2026-10-20 owner kararıyla 8 ürünlük katalog, §5.6 notu)*
 
 **Google Play Billing KURULMADI. Product ID YOK. TL/USD fiyat YOK.**
 Aşağıdaki yalnızca içerik taslağı ve Hamur cinsinden değer ölçümü.
