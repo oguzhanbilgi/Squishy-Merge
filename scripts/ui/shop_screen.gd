@@ -15,9 +15,15 @@ extends CanvasLayer
 ##            altta rahat pay (+ cihaz alt güvenli alanı + banner yuvası + küresel gezinme kabuğu payı).
 ##   ZEMİN    candy-night dünya (ShellBackdrop) Home ayarında + kenar vignette.
 ##
-## Tek para birimi Hamur. Gerçek para ürünü / Başlangıç Paketi / reklam ürünü YOK (Phase 1A; billing yok — GAME_DESIGN
-## §5.7.4). Ödüllü güç refill'i Mağaza'da YOK (TASK/060: yalnız oyunda, stok 0). Fiyatlar burada hardcode DEĞİL: güçler
-## `PowerUpEconomy.DOUGH_PRICES`, parçalar `Shop.PRICES`.
+## Oyun içi para birimi Hamur. Ödüllü güç refill'i Mağaza'da YOK (TASK/060: yalnız oyunda, stok 0). Hamur fiyatları burada
+## hardcode DEĞİL: güçler `PowerUpEconomy.DOUGH_PRICES`, parçalar `Shop.PRICES`.
+##
+## STORE V4 (release sprint, owner 2026-10-20 — 8 gerçek para ürünü, `IapCatalog`): ücretli yarı `ShopStore` çocuğunda
+## (ÖZEL TEKLİF · güç paketleri · HAMUR · REKLAMLARI KALDIR). Main `set_billing(service)` ile sözleşme yüzeyli servisi verir
+## (IAP_CONTRACT §2). Servis yok / mağaza kullanılamıyor (bayrak KAPALI, bağlantı yok, Play fiyatı yok) → ücretli düğüm ve
+## kategori cipi HİÇ kurulmaz: Mağaza onaylı Shop V3'ün AYNISI (sözleşme §3). Metinler `localization/store.csv`
+## anahtarlarından (`StoreText.t`; İngilizce önce, Türkçe ikinci); dil değişince `NOTIFICATION_TRANSLATION_CHANGED` ile
+## yeniden yazılır.
 ##
 ## Satın alma: kart fiyat CTA'sı → V3 onay penceresi (`UiKit.confirm_shell`: büyük sanat, kısa mekanik, stok n → n+1,
 ## fiyat, bakiye önce → sonra, SATIN AL / VAZGEÇ / X) → KANONİK tek transaction (`PowerUpEconomy.purchase_checked` /
@@ -31,7 +37,8 @@ signal daily_rewards_requested
 ## TASK/057: ekran içi pencere (onay) açıldı / kapandı — Main gezinme kabuğunu gizler / gösterir + parmak yatışması.
 signal overlay_changed
 
-const TITLE: String = "MAĞAZA"
+## Metinler: `localization/store.csv` anahtarları (Store V4).
+const TITLE: String = "SHOP_TITLE"
 const SIDE_MARGIN: float = 24.0
 const POWER_COLUMN_GAP: float = 16.0
 const POWER_ROW_GAP: float = 16.0
@@ -63,28 +70,35 @@ const CONFIRM_BUBBLE: float = 44.0
 const CATEGORY_FREE: StringName = &"free"
 const CATEGORY_POWERS: StringName = &"powers"
 const CATEGORY_COLLECTION: StringName = &"collection"
-const FREE_TITLE: String = "ÜCRETSİZ"
-const POWERS_TITLE: String = "GÜÇLER"
-const SKINS_TITLE: String = "KOLEKSİYON"
+const FREE_TITLE: String = "SHOP_CAT_FREE"
+const POWERS_TITLE: String = "SHOP_CAT_POWERS"
+const SKINS_TITLE: String = "SHOP_CAT_COLLECTION"
 ## GÜNLÜK kartı (M8.9-02 → V3): tek kelime + durum cipi + AÇ.
-const DAILY_TITLE: String = "GÜNLÜK"
-const DAILY_BUTTON: String = "AÇ"
-const DAILY_STATUS_READY: String = "HAZIR"
-const DAILY_STATUS_LEFT: String = "%d KALDI"
-const DAILY_STATUS_DONE: String = "TAMAM"
+const DAILY_TITLE: String = "SHOP_DAILY_TITLE"
+const DAILY_BUTTON: String = "SHOP_DAILY_OPEN"
 ## Onay ve geri bildirim metinleri (satın alma / hata metni açık kalır — §29).
-const CONFIRM_BUY: String = "SATIN AL"
-const CONFIRM_CANCEL: String = "VAZGEÇ"
-const SKIN_PURPOSE: String = "Koleksiyonuna kalıcı eklenir."
-const STOCK_WORD: String = "STOK"
-const BALANCE_WORD: String = "BAKİYE"
-const TOAST_POWER_DONE: String = "%s +1"
-const TOAST_SKIN_DONE: String = "KOLEKSİYONA EKLENDİ"
-const TOAST_PENDING: String = "KAYIT BEKLİYOR"
-const TOAST_FAILED: String = "KAYDEDİLEMEDİ"
-const TOAST_SHORT: String = "HAMUR YETMİYOR · %d EKSİK"
-const TOAST_SHORT_LATE: String = "HAMUR YETMEDİ"
-const TOAST_UNAVAILABLE: String = "SATIN ALINAMADI"
+const CONFIRM_BUY: String = "SHOP_BUY"
+const CONFIRM_CANCEL: String = "SHOP_CANCEL"
+const SKIN_PURPOSE: String = "SHOP_SKIN_PURPOSE"
+const STOCK_WORD: String = "SHOP_STOCK"
+const BALANCE_WORD: String = "SHOP_BALANCE"
+const TOAST_POWER_DONE: String = "SHOP_TOAST_POWER_DONE"
+const TOAST_SKIN_DONE: String = "SHOP_TOAST_SKIN_DONE"
+const TOAST_PENDING: String = "SHOP_TOAST_PENDING"
+const TOAST_FAILED: String = "SHOP_TOAST_FAILED"
+const TOAST_SHORT: String = "SHOP_TOAST_SHORT"
+const TOAST_SHORT_LATE: String = "SHOP_TOAST_SHORT_LATE"
+const TOAST_UNAVAILABLE: String = "SHOP_TOAST_UNAVAILABLE"
+## GÜNLÜK durum cipi metinleri — çevrilmiş (dil anında); `_LEFT` "%d" yer tutuculu (çeviri yer tutucusuzsa yalnız sayı).
+var DAILY_STATUS_READY: String:
+	get:
+		return StoreText.t("SHOP_DAILY_READY")
+var DAILY_STATUS_LEFT: String:
+	get:
+		return StoreText.pattern("SHOP_DAILY_LEFT", "%d")
+var DAILY_STATUS_DONE: String:
+	get:
+		return StoreText.t("SHOP_DAILY_DONE")
 const CHEST_ART: Texture2D = preload("res://assets/visual/ui/chest_closed.png")
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
 const POWERS_ART: Texture2D = preload("res://assets/visual/ui/power_bomb.png")
@@ -122,6 +136,10 @@ var _confirm_price: Label
 var _confirm_balance: Label
 var _confirm_yes: SquishyButton
 var _confirm_no: SquishyButton
+var _confirm_stock_word: Label
+var _confirm_balance_word: Label
+## Store V4: gerçek para yarısı (ücretli bölümler yalnız mağaza kullanılabilirken kurulur).
+var _store: ShopStore
 var _toast: Control
 var _toast_plate: PanelContainer
 var _toast_label: Label
@@ -167,12 +185,17 @@ func _ready() -> void:
 	_header_block.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_header_block)
 	_build_categories()
-	_bar = ScreenTopBar.new(TITLE, false)
+	_bar = ScreenTopBar.new(_t(TITLE), false)
 	# TASK/057 Tur 2: üst satırda geri oku yok — Ana Sayfa'ya dönüş küresel gezinme kabuğunda + Android GERİ.
 	_root.add_child(_bar)
 	_build_content()
 	_build_confirm()
 	_build_toast()
+	# Store V4: ücretli yarı (görsel düğüm YOK — bölümler yalnız mağaza kullanılabilir olunca kurulur).
+	_store = ShopStore.new()
+	_store.setup(self, _content, _categories)
+	_store.overlay_changed.connect(func() -> void: overlay_changed.emit())
+	add_child(_store)
 	_confirm.visibility_changed.connect(func() -> void: overlay_changed.emit())
 	_root.resized.connect(_layout)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _sync_category())
@@ -209,10 +232,10 @@ func _tune_backdrop() -> void:
 
 func _build_categories() -> void:
 	_categories = ShopCategoryBar.new()
-	_categories.add_category(CATEGORY_FREE, FREE_TITLE, CHEST_ART)
-	_categories.add_category(CATEGORY_POWERS, POWERS_TITLE, POWERS_ART)
+	_categories.add_category(CATEGORY_FREE, _t(FREE_TITLE), CHEST_ART)
+	_categories.add_category(CATEGORY_POWERS, _t(POWERS_TITLE), POWERS_ART)
 	var squishy: SkinData = SkinLibrary.find(COLLECTION_ART_ID)
-	_categories.add_category(CATEGORY_COLLECTION, SKINS_TITLE,
+	_categories.add_category(CATEGORY_COLLECTION, _t(SKINS_TITLE),
 		squishy.preview_texture if squishy != null else DOUGH_ART)
 	_categories.category_selected.connect(func(key: StringName) -> void: scroll_to_section(key, true))
 	_root.add_child(_categories)
@@ -221,7 +244,7 @@ func _build_categories() -> void:
 func _build_content() -> void:
 	_content.add_theme_constant_override("separation", SECTION_GAP)
 	_build_free_section()
-	_powers_header = _section_marker("PowersHeader", POWERS_TITLE)
+	_powers_header = _section_marker("PowersHeader", _t(POWERS_TITLE))
 	_content.add_child(_powers_header)
 	var power_grid := _make_grid("PowerGrid", 2, POWER_COLUMN_GAP, POWER_ROW_GAP)
 	_content.add_child(power_grid)
@@ -240,7 +263,7 @@ func _build_content() -> void:
 	count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count_chip.add_theme_stylebox_override("panel", UiKit.v3_chip(Color(UiTokens.NAVY_PURPLE_DEEP, 0.55)))
 	count_chip.add_child(_collection_count)
-	_collection_header = _section_marker("SkinsHeader", SKINS_TITLE, count_chip)
+	_collection_header = _section_marker("SkinsHeader", _t(SKINS_TITLE), count_chip)
 	_content.add_child(_collection_header)
 	var by_rarity: Dictionary = {}
 	for entry in SkinEntry.all(false):
@@ -269,11 +292,11 @@ func _build_content() -> void:
 ## ÜCRETSİZ bölümü: tek GÜNLÜK özellik kartı (FeatureCard — Ana Sayfa GÜNLÜK karosuyla aynı aile: pembe kuyu, koyu hub
 ## yüzü). Kartın tamamı tek hedef; AÇ görsel CTA. Ödül burada verilmez; onboarding bitmeden bölüm gizli (`_refresh_daily`).
 func _build_free_section() -> void:
-	_free_header = _section_marker("FreeHeader", FREE_TITLE)
+	_free_header = _section_marker("FreeHeader", _t(FREE_TITLE))
 	_content.add_child(_free_header)
-	_daily_card = FeatureCard.new(DAILY_TITLE, "", UiTokens.PINK, CHEST_ART)
+	_daily_card = FeatureCard.new(_t(DAILY_TITLE), "", UiTokens.PINK, CHEST_ART)
 	_daily_card.name = "DailyCard"
-	_daily_card.set_cta(DAILY_BUTTON, SquishyButton.Kind.PRIMARY)
+	_daily_card.set_cta(_t(DAILY_BUTTON), SquishyButton.Kind.PRIMARY)
 	# ScrollContainer içinde (M8.6-06.3): basış kaydırmayı engellemez, kaydırma başlayınca basış görseli bırakılır.
 	_daily_card.set_scrollable(true)
 	GestureGuard.on_pressed(_daily_card, func() -> void: daily_rewards_requested.emit())
@@ -354,7 +377,7 @@ func _make_spacer(height: float) -> Control:
 ## kurdele = ürün adı; gövde = büyük sanat · kısa mekanik · (güçte) STOK n → n+1 · fiyat · BAKİYE önce → sonra. SATIN AL
 ## nane para birimi CTA'sı (Hamur ikonu). Karartma bırakışta kapatır, iptal kapatmaz (TASK/055).
 func _build_confirm() -> void:
-	_frame = UiKit.confirm_shell(CONFIRM_BUY, "", CONFIRM_BUY, CONFIRM_CANCEL, SquishyButton.Kind.CURRENCY, 560.0)
+	_frame = UiKit.confirm_shell(_t(CONFIRM_BUY), "", _t(CONFIRM_BUY), _t(CONFIRM_CANCEL), SquishyButton.Kind.CURRENCY, 560.0)
 	_confirm_anchor.add_child(_frame)
 	_confirm_ribbon_label = (_frame.get_meta(&"ribbon") as Control).get_meta(&"title_label")
 	var body: VBoxContainer = _frame.get_meta(&"body")
@@ -372,9 +395,9 @@ func _build_confirm() -> void:
 	_confirm_stock_row.add_theme_constant_override("separation", UiTokens.SPACE_SM + 2)
 	_confirm_stock_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_confirm_stock_row)
-	var stock_word := UiType.v3_label(STOCK_WORD, UiType.V3_SECONDARY, false, HORIZONTAL_ALIGNMENT_CENTER, 18)
-	stock_word.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
-	_confirm_stock_row.add_child(stock_word)
+	_confirm_stock_word = UiType.v3_label(_t(STOCK_WORD), UiType.V3_SECONDARY, false, HORIZONTAL_ALIGNMENT_CENTER, 18)
+	_confirm_stock_word.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
+	_confirm_stock_row.add_child(_confirm_stock_word)
 	_confirm_stock_from = _confirm_bubble(_confirm_stock_row, UiTokens.NAVY_PURPLE)
 	var arrow := UiKit.icon("arrow_next", 26.0, UiTokens.TEXT_SECONDARY)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -400,9 +423,9 @@ func _build_confirm() -> void:
 	balance_row.add_theme_constant_override("separation", UiTokens.SPACE_SM)
 	balance_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(balance_row)
-	var balance_word := UiType.v3_label(BALANCE_WORD, UiType.V3_SECONDARY, false, HORIZONTAL_ALIGNMENT_CENTER, 17)
-	balance_word.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
-	balance_row.add_child(balance_word)
+	_confirm_balance_word = UiType.v3_label(_t(BALANCE_WORD), UiType.V3_SECONDARY, false, HORIZONTAL_ALIGNMENT_CENTER, 17)
+	_confirm_balance_word.add_theme_color_override("font_color", UiTokens.TEXT_TERTIARY)
+	balance_row.add_child(_confirm_balance_word)
 	var small_dough := UiKit.art(DOUGH_ART, 24.0)
 	small_dough.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	small_dough.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -494,8 +517,9 @@ func _layout() -> void:
 		return
 	var safe_top: float = _safe_top()
 	_bar.layout(view.x, safe_top)
-	_categories.position = Vector2(SIDE_MARGIN, _bar.height() + CATEGORY_GAP_TOP)
-	_categories.size = Vector2(view.x - SIDE_MARGIN * 2.0, ShopCategoryBar.HEIGHT)
+	# Store V4: cipler sığarsa Shop V3 dikdörtgeni aynen; ücretli kategorilerle sığmazsa ekran boyu yatay kaydırılan şerit.
+	_categories.place(Rect2(SIDE_MARGIN, _bar.height() + CATEGORY_GAP_TOP, view.x - SIDE_MARGIN * 2.0,
+		ShopCategoryBar.HEIGHT), view.x)
 	_vignette.position = Vector2.ZERO
 	_vignette.size = view
 	var band_end: float = _category_bottom() + CATEGORY_BAND_BELOW
@@ -516,6 +540,8 @@ func _layout() -> void:
 	_margin.add_theme_constant_override("margin_bottom", int(BOTTOM_PADDING + UiKit.bottom_inset(view) + _nav_inset))
 	if _frame != null:
 		UiKit.modal_relayout(_frame)
+	if _store != null:
+		_store.relayout()
 
 
 # --- Tazeleme -----------------------------------------------------------------
@@ -611,10 +637,13 @@ func _section_header(key: StringName) -> Control:
 			return _powers_header
 		CATEGORY_COLLECTION:
 			return _collection_header
-	return null
+	# Store V4 ücretli bölümler (ÖZEL TEKLİF / HAMUR / REKLAMLARI KALDIR) — kurulmadıysa yok.
+	return _store.section_header(key) if _store != null else null
 
 
 func _refresh_states(pop_balance: bool) -> void:
+	if _store != null:
+		_store.refresh()
 	_refresh_daily()
 	for card in _power_cards:
 		card.refresh()
@@ -706,7 +735,7 @@ func _reject(card: Control, price: int) -> void:
 		card.reject()
 	AudioManager.play(&"ui_invalid")
 	Haptics.light()
-	_show_toast(TOAST_SHORT % maxi(price - SaveManager.dough(), 1), UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
+	_show_toast(StoreText.pattern(TOAST_SHORT, "%d") % maxi(price - SaveManager.dough(), 1), UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
 
 
 func _open_confirm(skin: SkinData) -> void:
@@ -714,7 +743,7 @@ func _open_confirm(skin: SkinData) -> void:
 	_pending_power = -1
 	_set_confirm_art_skin(skin)
 	_confirm_ribbon_label.text = UiType.upper_tr(skin.display_name)
-	_confirm_detail.text = SKIN_PURPOSE
+	_confirm_detail.text = _t(SKIN_PURPOSE)
 	_confirm_stock_row.visible = false
 	_show_confirm(Shop.price_of(skin))
 
@@ -808,8 +837,11 @@ func _close_confirm() -> void:
 	_confirm.visible = false
 
 
-## Geri tuşu: onay penceresi açıksa onu kapatır (true), değilse main.gd Ana Sayfa'ya döner (false).
+## Geri tuşu: onay penceresi (Store V4: gerçek para / durum penceresi önce) açıksa onu kapatır (true), değilse main.gd
+## Ana Sayfa'ya döner (false).
 func handle_back() -> bool:
+	if _store != null and _store.handle_back():
+		return true
 	if _confirm.visible:
 		_close_confirm()
 		return true
@@ -847,25 +879,25 @@ func _present_result(result: int, power: int, card: Control) -> void:
 			Haptics.medium()
 			if card != null and is_instance_valid(card) and card.has_method("celebrate"):
 				card.celebrate()
-			var message: String = TOAST_SKIN_DONE
+			var message: String = _t(TOAST_SKIN_DONE)
 			if power >= 0:
-				message = TOAST_POWER_DONE % UiType.upper_tr(PowerUp.display_name(power as PowerUp.Type))
+				message = StoreText.pattern(TOAST_POWER_DONE, "%s") % UiType.upper_tr(PowerUp.display_name(power as PowerUp.Type))
 			_show_toast(message, UiTokens.MINT, UiTokens.TEXT_ON_ACCENT, card)
 		SaveManager.PurchaseResult.PENDING:
 			# Satın alma bellekte ve kurtarma kopyasında — kaybolmaz; kanonik kayıt henüz yok: kutlama YOK.
 			AudioManager.play(&"ui_select")
-			_show_toast(TOAST_PENDING, UiTokens.GOLD, UiTokens.TEXT_ON_ACCENT, card, TOAST_TIME_LONG)
+			_show_toast(_t(TOAST_PENDING), UiTokens.GOLD, UiTokens.TEXT_ON_ACCENT, card, TOAST_TIME_LONG)
 		SaveManager.PurchaseResult.SAVE_FAILED:
 			AudioManager.play(&"ui_invalid")
 			Haptics.light()
-			_show_toast(TOAST_FAILED, UiTokens.PINK, UiTokens.TEXT_ON_DARK, card, TOAST_TIME_LONG)
+			_show_toast(_t(TOAST_FAILED), UiTokens.PINK, UiTokens.TEXT_ON_DARK, card, TOAST_TIME_LONG)
 		SaveManager.PurchaseResult.INSUFFICIENT:
 			# Araya başka bir harcama girdiyse (teorik) sessizce düşmesin.
 			AudioManager.play(&"ui_invalid")
-			_show_toast(TOAST_SHORT_LATE, UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
+			_show_toast(_t(TOAST_SHORT_LATE), UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
 		_:
 			AudioManager.play(&"ui_invalid")
-			_show_toast(TOAST_UNAVAILABLE, UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
+			_show_toast(_t(TOAST_UNAVAILABLE), UiTokens.PINK, UiTokens.TEXT_ON_DARK, card)
 
 
 ## Geri bildirim: yükselip sönen candy plaka. `card` verilirse plaka o kartın hemen altında belirir (göz ve parmak
@@ -906,6 +938,67 @@ func _hide_toast() -> void:
 	_toast.modulate.a = 0.0
 	if _toast.has_meta(&"toast_home"):
 		_toast.position = _toast.get_meta(&"toast_home")
+
+
+# --- Store V4 / dil -------------------------------------------------------------
+
+## Main (lead entegrasyonu): sözleşme yüzeyli billing servisi (gerçek servis ya da test çifti;
+## `StoreBillingPort.conforms`); null = mağaza yok. Servis kullanılamıyorken ücretli hiçbir şey kurulmaz / görünmez.
+func set_billing(service: Node) -> void:
+	_store.set_billing(service)
+	_sync_category()
+
+
+func store() -> ShopStore:
+	return _store
+
+
+## ShopStore geri bildirimi: aynı candy plaka (kartın altında / üstünde).
+func show_feedback(message: String, tint: Color, text_color: Color = UiTokens.TEXT_ON_DARK, card: Control = null,
+		time: float = TOAST_TIME) -> void:
+	_show_toast(message, tint, text_color, card, time)
+
+
+func hide_feedback() -> void:
+	_hide_toast()
+
+
+## Satın alma hak edildi (servis kaydetti): kartlar + Hamur pill'i kanonik modelden, isteğe bağlı pop.
+func refresh_balance(pop: bool) -> void:
+	_refresh_states(pop)
+
+
+func _t(key: String) -> String:
+	return StoreText.t(key)
+
+
+## Dil değişti: bütün sabit metinler anahtarlarından yeniden; durum metinleri `_refresh_states`'ten.
+func _retranslate() -> void:
+	_bar.set_title(_t(TITLE))
+	_categories.set_category_title(CATEGORY_FREE, _t(FREE_TITLE))
+	_categories.set_category_title(CATEGORY_POWERS, _t(POWERS_TITLE))
+	_categories.set_category_title(CATEGORY_COLLECTION, _t(SKINS_TITLE))
+	(_free_header.get_meta(&"title_label") as Label).text = _t(FREE_TITLE)
+	(_powers_header.get_meta(&"title_label") as Label).text = _t(POWERS_TITLE)
+	(_collection_header.get_meta(&"title_label") as Label).text = _t(SKINS_TITLE)
+	_daily_card.set_title(_t(DAILY_TITLE))
+	if _daily_card.cta() != null:
+		_daily_card.cta().set_title(_t(DAILY_BUTTON))
+	_confirm_yes.set_title(_t(CONFIRM_BUY))
+	_confirm_no.set_title(_t(CONFIRM_CANCEL))
+	_confirm_stock_word.text = _t(STOCK_WORD)
+	_confirm_balance_word.text = _t(BALANCE_WORD)
+	for card in _power_cards:
+		card.retranslate()
+	for card in _skin_cards:
+		card.retranslate()
+	_store.retranslate()
+	_refresh_states(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _store != null:
+		_retranslate()
 
 
 # --- Dokular (programatik, asset yok) ----------------------------------------
@@ -954,9 +1047,9 @@ func set_nav_inset(px: float) -> void:
 	_layout()
 
 
-## TASK/057: ekran içi pencere açık mı (onay) — açıkken gezinme kabuğu gizlenir.
+## TASK/057: ekran içi pencere açık mı (onay; Store V4 gerçek para / durum penceresi) — açıkken gezinme kabuğu gizlenir.
 func has_open_overlay() -> bool:
-	return _confirm != null and _confirm.visible
+	return (_confirm != null and _confirm.visible) or (_store != null and _store.is_dialog_open())
 
 
 func top_bar() -> ScreenTopBar:

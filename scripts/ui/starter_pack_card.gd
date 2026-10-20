@@ -14,6 +14,11 @@ extends Control
 ## bekliyor). TEXT-LIGHT: başlık + ikonlar + adet + süre + fiyat; açıklayıcı alt yazı yok.
 ## Durumlar: OFFER (CTA etkin) · BUSY (Play sayfası açık — CTA pasif, fiyat görünür) · PAYMENT_PENDING (bekleyen ödeme —
 ## CTA pasif "BEKLEMEDE", süre cipi yok: ödeme süreden bağımsız tamamlanır).
+##
+## Store V4 (release sprint, English-first): `set_localized(true)` (Mağaza ÖZEL TEKLİF bölümü; Ana Sayfa yuvası da
+## kullanmalı) → başlık / BEKLEMEDE / süre metni `localization/store.csv` anahtarlarından (IAP_STARTER_PACK_NAME,
+## IAP_STATE_PENDING, IAP_TIMER_DAYS) ve "TEK SEFERLİK" etiketi (IAP_TAG_ONE_TIME — bir kez alınabilir; değer / indirim
+## etiketi DEĞİL). Varsayılan (false) davranış aynen: eski sabit Türkçe metinler (starter_pack_test sözleşmesi).
 
 signal buy_pressed
 ## Kalan süre OFFER kipinde 0'a indi (bir kez) — çağıran kartı kaldırır.
@@ -39,6 +44,7 @@ var _tick: Timer
 var _price_text: String = ""
 var _mode: Mode = Mode.OFFER
 var _expired_sent: bool = false
+var _localized: bool = false
 
 
 func _init() -> void:
@@ -107,6 +113,16 @@ func price_text() -> String:
 	return _price_text
 
 
+## Store V4: metinler translation anahtarlarından + TEK SEFERLİK etiketi (bkz. dosya başı).
+func set_localized(value: bool) -> void:
+	_localized = value
+	_retranslate()
+
+
+func is_localized() -> bool:
+	return _localized
+
+
 func set_mode(value: Mode) -> void:
 	_mode = value
 	_apply()
@@ -160,7 +176,7 @@ func refresh_timer() -> void:
 		_chip.visible = false
 		return
 	var left: int = int(remaining_provider.call())
-	_chip_label.text = StarterPack.format_remaining(left)
+	_chip_label.text = StoreText.remaining(left) if _localized else StarterPack.format_remaining(left)
 	_chip.visible = true
 	_place()
 	if left <= 0 and _mode == Mode.OFFER and not _expired_sent:
@@ -182,7 +198,16 @@ func _apply() -> void:
 			cta.set_state(SquishyButton.State.DISABLED)
 		Mode.PAYMENT_PENDING:
 			cta.visible = true
-			cta.set_state(SquishyButton.State.DISABLED, PENDING_TEXT)
+			cta.set_state(SquishyButton.State.DISABLED,
+				StoreText.t("IAP_STATE_PENDING") if _localized else PENDING_TEXT)
+
+
+func _retranslate() -> void:
+	_offer.set_title(StoreText.t("IAP_STARTER_PACK_NAME") if _localized else TITLE)
+	_offer.set_value_tag(StoreText.t("IAP_TAG_ONE_TIME") if _localized else "")
+	_apply()
+	_sync_min()
+	refresh_timer()
 
 
 func _on_buy() -> void:
@@ -204,6 +229,8 @@ func _sync_tick() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:
 		_sync_tick.call_deferred()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and _localized and _offer != null:
+		_retranslate()
 
 
 ## En küçük boy OfferCard'ın kendi formülüyle (sütun + iç pay + dudak), sütunun TAZE ölçüsünden — OfferCard'ın

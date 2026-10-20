@@ -85,6 +85,11 @@ func _ready() -> void:
 			_only = a.trim_prefix("only=").split(",", false)
 		if a == "cta=a":
 			ShopPowerCard.buy_word = ""
+		# Store V4: Mağaza metni store.csv anahtarlarından; `lang=tr` onaylı Türkçe Shop V3 ile önce / sonra karşılaştırması.
+		if a.begins_with("lang="):
+			var store_locale: GDScript = load("res://tools/store_locale.gd")
+			store_locale.register()
+			store_locale.use(a.trim_prefix("lang="))
 	DisplayServer.window_set_size(_size)
 	await get_tree().process_frame
 	await get_tree().process_frame

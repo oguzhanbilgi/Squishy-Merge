@@ -25,7 +25,8 @@ const STAGE_HEIGHT: float = 150.0
 const PREVIEW_SIZE: float = 144.0
 const GLOW_SIZE: float = 176.0
 const NAME_SIZE: int = 21
-const OWNED_TEXT: String = "SAHİPSİN"
+## Store V4: translation anahtarı (`localization/store.csv`; "OWNED" / "SAHİPSİN").
+const OWNED_TEXT: String = "SHOP_OWNED"
 const WIGGLE_TIME: float = 0.22
 const SPARKLE_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 const GLOW_ALPHA: Dictionary = {
@@ -144,7 +145,7 @@ func _init() -> void:
 	_owned_icon = UiKit.icon("check", 24, UiTokens.TEXT_ON_ACCENT)
 	_owned_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	owned_row.add_child(_owned_icon)
-	_owned_label = UiType.v3_label(OWNED_TEXT, UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_CENTER, 18)
+	_owned_label = UiType.v3_label(StoreText.t(OWNED_TEXT), UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_CENTER, 18)
 	_owned_label.add_theme_color_override("font_color", UiTokens.TEXT_ON_ACCENT)
 	owned_row.add_child(_owned_label)
 	_owned_plate.visible = false
@@ -192,6 +193,15 @@ func setup(entry: SkinEntry) -> void:
 	_apply_entry(entry)
 
 
+## Dil değişti: ad + SAHİPSİN + eylem kelimesi yeniden.
+func retranslate() -> void:
+	var entry: SkinEntry = SkinEntry.find(_id)
+	if entry != null:
+		_name_label.text = entry.display_name
+	_owned_label.text = StoreText.t(OWNED_TEXT)
+	refresh()
+
+
 ## Durumu kanonik modelden yeniden okur (`SkinEntry.find`), kayda yazmaz.
 func refresh() -> void:
 	var entry: SkinEntry = SkinEntry.find(_id)
@@ -220,7 +230,7 @@ func _apply_entry(entry: SkinEntry) -> void:
 func set_affordable(affordable: bool) -> void:
 	_affordable = affordable
 	_buy.set_state(SquishyButton.State.NORMAL if affordable else SquishyButton.State.INSUFFICIENT)
-	_buy.set_lead(ShopPowerCard.buy_word if (affordable and _state == State.LOCKED) else "")
+	_buy.set_lead(ShopPowerCard.buy_word_label() if (affordable and _state == State.LOCKED) else "")
 
 
 ## Hamur yetmedi: kısa sallanma.

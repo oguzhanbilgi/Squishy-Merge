@@ -32,16 +32,17 @@ const FLASH_TIME: float = 0.5
 const SPARKLE_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 ## Mağaza fiyat CTA'larının küçük eylem kelimesi (TASK/062 Phase 1A.1, Varyant B — owner görsel kararına açık). Parça
 ## kartı da bunu kullanır. Yalnız Hamur yetiyorken görünür. Çekim aracı A/B karşılaştırması için boşaltabilir (static).
-const BUY_WORD: String = "AL"
+## Store V4: translation anahtarı (`localization/store.csv`; "BUY" / "AL"); `buy_word` boşsa kelime yok.
+const BUY_WORD: String = "SHOP_BUY_WORD"
 static var buy_word: String = BUY_WORD
 ## Gücün ne yaptığı — GERÇEK mekanik (PowerUpController / GameBoard), onay penceresinde tek satır: Bomba seçilen tek
 ## dumpling'i yok eder; Büyütücü seçileni bir üst tier'a çıkarır (tier 8 hariç); Sarsıntı bütün canlı parçalara impulse
-## uygular; Temizleyici tier 1..CLEAR_SMALL_MAX_TIER parçaları kaldırır.
+## uygular; Temizleyici tier 1..CLEAR_SMALL_MAX_TIER parçaları kaldırır. Metinler `localization/store.csv` anahtarları.
 const PURPOSES: Dictionary = {
-	PowerUp.Type.BOMB: "Seçtiğin dumpling'i yok eder.",
-	PowerUp.Type.UPGRADE: "Seçtiğin dumpling'i bir üst seviyeye çıkarır.",
-	PowerUp.Type.SHAKE: "Tahtayı sarsar, parçalar karışır.",
-	PowerUp.Type.CLEAR_SMALL: "1–%d. boy küçük dumpling'leri temizler.",
+	PowerUp.Type.BOMB: "SHOP_POWER_PURPOSE_BOMB",
+	PowerUp.Type.UPGRADE: "SHOP_POWER_PURPOSE_UPGRADE",
+	PowerUp.Type.SHAKE: "SHOP_POWER_PURPOSE_SHAKE",
+	PowerUp.Type.CLEAR_SMALL: "SHOP_POWER_PURPOSE_CLEAR",
 }
 
 var _type: PowerUp.Type = PowerUp.Type.BOMB
@@ -67,10 +68,17 @@ static func create(type: PowerUp.Type) -> ShopPowerCard:
 
 ## Kısa mekanik açıklama (onay penceresi). Temizleyici'nin boy sınırı kuraldan (sabit) gelir — metin sayı uydurmaz.
 static func purpose(type: PowerUp.Type) -> String:
-	var text: String = String(PURPOSES.get(type, ""))
+	var key: String = String(PURPOSES.get(type, ""))
+	if key.is_empty():
+		return ""
 	if type == PowerUp.Type.CLEAR_SMALL:
-		return text % PowerUp.CLEAR_SMALL_MAX_TIER
-	return text
+		return StoreText.pattern(key, "%d") % PowerUp.CLEAR_SMALL_MAX_TIER
+	return StoreText.t(key)
+
+
+## Fiyat CTA'sının küçük eylem kelimesi, çevrilmiş ("" = kelime yok; A/B çekiminde boşaltılır).
+static func buy_word_label() -> String:
+	return StoreText.t(buy_word) if not buy_word.is_empty() else ""
 
 
 func _init() -> void:
@@ -131,6 +139,12 @@ func setup(type: PowerUp.Type) -> void:
 	refresh()
 
 
+## Dil değişti: ad + eylem kelimesi yeniden.
+func retranslate() -> void:
+	_name_label.text = UiType.upper_tr(PowerUp.display_name(_type))
+	refresh()
+
+
 ## Stok ve Hamur durumunu kanonik modelden yeniden okur (kayda yazmaz).
 func refresh() -> void:
 	_stock = SaveManager.powerup_count(_type)
@@ -147,7 +161,7 @@ func refresh() -> void:
 func set_affordable(affordable: bool) -> void:
 	_affordable = affordable
 	_buy.set_state(SquishyButton.State.NORMAL if affordable else SquishyButton.State.INSUFFICIENT)
-	_buy.set_lead(buy_word if affordable else "")
+	_buy.set_lead(buy_word_label() if affordable else "")
 
 
 ## Hamur yetmedi: kart kısa sallanır (kilitli harita düğümüyle aynı dil).

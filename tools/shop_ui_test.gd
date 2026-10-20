@@ -14,8 +14,13 @@ extends Node
 ## fiyat CTA'sı üzerinden sürükleme (06.3: kaydırır, onay açılmaz, kayıt değişmez, basılı kalmaz; dokunuş tam bir onay);
 ## rotalar + Android geri; dört pencere + A36 payı; kayıt dosyası değişmez; kaynak hijyeni + sahte ürün / paket / reklam
 ## ürünü / gerçek para fiyatı yok.
+##
+## Store V4 (release sprint): Mağaza metinleri `localization/store.csv` anahtarlarından. Bu test onaylı Shop V3'ün TÜRKÇE
+## metnini doğrular: store.csv çevirileri test içinde kaydedilir (LOC yükleyicisi entegre olunca da zararsız) ve dil "tr"
+## yapılır; sonda "en"e dönülür. Main'e billing servisi verilmez (bayrak KAPALI yolu) → ücretli düğüm / metin YOK.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const STORE_LOCALE: GDScript = preload("res://tools/store_locale.gd")
 const VIEWS: Array[Vector2i] = [Vector2i(720, 1280), Vector2i(720, 1560),
 	Vector2i(540, 960), Vector2i(1080, 2340)]
 ## A36 punch-hole: 92 px fiziksel / 1.5 = 61 tuval px (M8.6-02 cihaz kapısı).
@@ -24,6 +29,9 @@ const RUNTIME_FILES: Array[String] = [
 	"res://scripts/ui/shop_screen.gd", "res://scripts/ui/shop_power_card.gd",
 	"res://scripts/ui/shop_skin_card.gd", "res://scripts/ui/shop_category_bar.gd", "res://scripts/ui/screen_top_bar.gd",
 	"res://scenes/ui/shop_screen.tscn", "res://assets/visual/ui_theme.tres",
+	"res://scripts/ui/shop_store.gd", "res://scripts/ui/store_product_card.gd", "res://scripts/ui/store_product_art.gd",
+	"res://scripts/ui/store_purchase_dialog.gd", "res://scripts/ui/store_billing_port.gd",
+	"res://scripts/ui/store_text.gd", "res://localization/store.csv",
 ]
 const FORBIDDEN: Array[String] = ["_visual_source", "layerlab_spike", "layerlab_casual_game", "unitypackage"]
 ## Sahte monetizasyon: gerçek para, indirim, gem, reklamsız, paket, abonelik (Phase 1A: Başlangıç Paketi / billing YOK).
@@ -70,6 +78,9 @@ func _ready() -> void:
 	Localization.apply("tr", false)
 	# Otomatik GÜNLÜK ÖDÜLLER penceresi (M8.9-02) bu harness'in konusu değil.
 	DailyRewards.auto_popup_enabled = false
+	# Store V4: onaylı Türkçe Shop V3 metni (store.csv "tr" sütunu).
+	_c("store.csv çevirileri kaydedildi (en + tr), dil tr", STORE_LOCALE.register() == 2)
+	STORE_LOCALE.use("tr")
 	await get_tree().process_frame
 	_saved = SaveManager.data.duplicate(true)
 	var save_path: String = SaveManager.SAVE_PATH
@@ -786,6 +797,11 @@ func _ready() -> void:
 		_count_class(shop, "ShopPowerCard") == 4 and _count_class(shop, "ShopSkinCard") == 20
 		and not shop_src.contains("Mini") and not shop_src.contains("Mega") and not all_text.contains("REKLAM")
 		and not all_text.contains("BAŞLANGIÇ"))
+	# Store V4 bayrak KAPALI yolu: billing servisi yok → ücretli yarı hiç kurulmadı, 3 kategori.
+	_c("Store V4 bayrak KAPALI: ücretli bölüm / kart / pencere / cip YOK (ShopStore kurulmadı, 3 kategori)",
+		not shop.store().is_built() and shop.store().paid_nodes().is_empty() and cats.keys().size() == 3
+		and _count_class(shop, "StoreProductCard") == 0 and _count_class(shop, "StarterPackCard") == 0
+		and _count_class(shop, "StorePurchaseDialog") == 0)
 	_c("Ana Sayfa teklif yuvası (TASK/062 sözleşmesi) Phase 1A'da BOŞ ve gizli", not _main._screens[0].offer_slot().visible
 		and _main._screens[0].offer_slot().get_child_count() == 0)
 
@@ -799,6 +815,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	SaveManager.data = _saved
 	_restore_save_file()
+	STORE_LOCALE.use("en")
 	_finished = true
 	print("=== SONUC: %d/%d kontrol, %d kaldi ===" % [_checks - _fails, _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)

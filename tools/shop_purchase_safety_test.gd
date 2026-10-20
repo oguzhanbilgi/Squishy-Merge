@@ -22,6 +22,7 @@ extends Node
 
 const SHOP_SCENE: PackedScene = preload("res://scenes/ui/shop_screen.tscn")
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const STORE_LOCALE: GDScript = preload("res://tools/store_locale.gd")
 const DIR: String = "user://qa_shop_purchase_safety"
 const PATH: String = DIR + "/save.json"
 const TMP: String = PATH + SaveFile.TEMP_SUFFIX
@@ -47,6 +48,10 @@ func _c(name: String, ok: bool) -> void:
 
 func _ready() -> void:
 	DailyRewards.auto_popup_enabled = false
+	# Store V4: Mağaza plakaları `localization/store.csv` anahtarlarından — Türkçe metin sözleşmesi için çeviriler test
+	# içinde kaydedilir, dil tr (sonda en).
+	_c("ön koşul: store.csv çevirileri kaydedildi (en + tr), dil tr", STORE_LOCALE.register() == 2)
+	STORE_LOCALE.use("tr")
 	await get_tree().process_frame
 	_saved_data = SaveManager.data.duplicate(true)
 	_owner_family = _owner_snapshot()
@@ -70,6 +75,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / hata enjeksiyonu geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt bayt aynı",
 		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not DirAccess.dir_exists_absolute(DIR) and _owner_snapshot() == _owner_family)
+	STORE_LOCALE.use("en")
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
