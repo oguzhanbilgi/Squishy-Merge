@@ -51,6 +51,10 @@ const BACK_GAP_MSEC: int = 320
 ## İkinci dokunuşun başlatan dokunuşun ScreenTouch bırakışından sonraki gerçek süre aralıkları (ms): sonraki kare, tipik
 ## parmak çift dokunuşu, pencerenin sonuna yakın.
 const SECOND_TAP_GAPS: Array[int] = [0, 100, 200]
+## Sınır payı (ms, birkaç kare): pencere İÇİ planlanan basış en geç pencere sonu − pay'da, pencere DIŞI basış en erken
+## pencere sonu + pay'da yapılır; kontroller ayrıca basışın GERÇEK dağıtım anını (window_input) Main'in o anki pencere
+## sonuyla (`_touch_settle_until`) karşılaştırır — yük altında bir basış sınırın öbür yanına kayarsa kontrol görünür düşer.
+const EDGE_MARGIN_MSEC: int = 80
 const ACTION_KEYS: Array[String] = ["resume", "restart", "exit", "result_retry", "result_exit", "settings_closed",
 	"level_chosen", "challenge_start"]
 
@@ -1284,12 +1288,21 @@ func _fill_timeline(tl: Dictionary) -> void:
 
 ## Başlatan dokunuşun ScreenTouch bırakışından `gap` ms sonra aynı noktaya ikinci dokunuş; `hold` > 0 ise basılı kalır ve
 ## pencere sonundan `hold` ms sonra kalkar. Dönüş: basış Main'de yutuldu mu (dizi kaydı).
+## Basış en geç pencere sonu − EDGE_MARGIN_MSEC'te yapılır (gap 200'de pratikte değişmez); yutulma yalnız basışın GERÇEK
+## dağıtım anı pencere sonundan önceyse sayılır (yük basışı pencere dışına iterse kontrol görünür düşer, sessizce geçmez).
 func _second_tap(tl: Dictionary, gap: int, hold: int = 0) -> bool:
 	var base: int = int(tl["touch_up"]) if int(tl["touch_up"]) >= 0 else Time.get_ticks_msec()
-	await _wait_until(base + gap)
+	await _wait_until(mini(base + gap, int(tl["until"]) - EDGE_MARGIN_MSEC))
+	var from: int = _inputs.size()
 	tl["down2"] = Time.get_ticks_msec()
 	await _finger(tl["point"], true)
-	var swallowed: bool = _main._settled_sequences.has(0)
+	var span: Vector2i = _press_span(from)
+	if span.x >= 0:
+		tl["down2"] = span.x
+	var inside: bool = span.y >= 0 and span.y < int(tl["until"])
+	if not inside:
+		print("    [zamanlama] ikinci basış pencere içinde DEĞİL: basış %d, pencere sonu %d" % [span.y, int(tl["until"])])
+	var swallowed: bool = inside and _main._settled_sequences.has(0)
 	if hold > 0:
 		await _wait_until(int(tl["until"]) + hold)
 	tl["up2"] = Time.get_ticks_msec()
@@ -1311,14 +1324,20 @@ func _first_valid(board: Variant, tag: String, tl: Dictionary = {}) -> void:
 	while is_instance_valid(board) and board._drop_cooldown > 0.0 and guard < 120:
 		await get_tree().process_frame
 		guard += 1
+	# Basış anındaki pencere sonu (soğuma döngüsü sırasında yeniden kurulduysa yenisine yeniden bekle — pencere dışı
+	# basış pencere sonu + EDGE_MARGIN_MSEC'ten önce yapılmaz).
+	await _wait_settled()
 	var before: int = _drops_on(board)
-	var at: int = Time.get_ticks_msec()
+	var until: int = _main._touch_settle_until
+	var from: int = _inputs.size()
 	await _tap(_board_point(board, 70.0))
 	await _physics(3)
+	# Ölçülen: basışın GERÇEK dağıtım anı (window_input, Main._input'tan önce; öykünen fare + ScreenTouch'ın ilki).
+	var at: int = _press_span(from).x
 	if not tl.is_empty():
 		tl["accept"] = at
-	_c("%s yatışmadan sonra (pencere sonu +%d ms) ilk bağımsız dokunuş TAM bir parça" % [tag, at - _main._touch_settle_until],
-		_drops_on(board) == before + 1 and _main._settled_sequences.is_empty())
+	_c("%s yatışmadan sonra (basış pencere sonu %+d ms) ilk bağımsız dokunuş TAM bir parça" % [tag, at - until],
+		at >= until and _drops_on(board) == before + 1 and _main._settled_sequences.is_empty())
 
 
 func _timeline(tag: String, tl: Dictionary) -> void:
@@ -1464,20 +1483,44 @@ func _back() -> void:
 	await _settle(1)
 
 
+## GERÇEK saat (Time.get_ticks_msec — Main'in yatışma saati) `target`'a ulaşana dek bekler; en az bir kare.
+## SceneTreeTimer süreyi KARE BAŞINDAN sayar: ağır bir karenin (board / Harita kurulumu) ortasında kurulan zamanlayıcı o
+## karenin zaten harcanmış süresini de düşer ve gerçek saate göre ERKEN biter (yük altında 100+ ms ölçüldü — pencere
+## içinde "yatışmadan sonra" dokunuşu). Zamanlayıcı yalnız kaba bekleme; bitiş kare kare gerçek saatle denetlenir.
 func _wait_until(target: int) -> void:
 	var left: int = target - Time.get_ticks_msec()
-	if left > 0:
-		await _wait(float(left) / 1000.0)
+	if left > 60:
+		await get_tree().create_timer(float(left - 40) / 1000.0).timeout
 	await get_tree().process_frame
+	while Time.get_ticks_msec() < target:
+		await get_tree().process_frame
 
 
-## Main'in yatışma penceresi bitene kadar (+80 ms) GERÇEK süre.
+## Main'in GERÇEK yatışma penceresi (`_touch_settle_until`) bitip üstüne EDGE_MARGIN_MSEC geçene dek; beklerken pencere
+## yeniden kurulursa yeni sonu bekler.
 func _wait_settled() -> void:
-	await _wait_until(_main._touch_settle_until + 80)
+	await _wait_until(_main._touch_settle_until + EDGE_MARGIN_MSEC)
+	while Time.get_ticks_msec() < _main._touch_settle_until + EDGE_MARGIN_MSEC:
+		await _wait_until(_main._touch_settle_until + EDGE_MARGIN_MSEC)
 
 
+## GERÇEK süre (bkz. `_wait_until`).
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await _wait_until(Time.get_ticks_msec() + int(seconds * 1000.0))
+
+
+## `from` dizininden sonraki parmak basışlarının (öykünen fare + ScreenTouch) gerçek dağıtım anları: x ilk, y son
+## (window_input — Main._input'tan önce, aynı boşaltma çağrısında); basış yoksa (-1, -1).
+func _press_span(from: int) -> Vector2i:
+	var span := Vector2i(-1, -1)
+	for i in range(from, _inputs.size()):
+		var entry: Dictionary = _inputs[i]
+		if not bool(entry["pressed"]):
+			continue
+		var msec: int = int(entry["msec"])
+		span.x = msec if span.x < 0 else mini(span.x, msec)
+		span.y = maxi(span.y, msec)
+	return span
 
 
 func _settle(frames: int) -> void:

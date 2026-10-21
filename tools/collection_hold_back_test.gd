@@ -66,6 +66,8 @@ const SECTIONS: int = 16
 const MON: String = "2026-09-28"
 const THU: String = "2026-10-01"
 const BACK_GAP_MSEC: int = 320
+## Girdi engelinin (yatışma / eylem kilidi) GERÇEK sonundan sonra ilk dokunuşa kadar pay (ms, birkaç kare).
+const SETTLE_MARGIN_MSEC: int = 80
 const OWNED: StringName = &"common_01"
 const OTHER: StringName = &"rare_02"
 const LOCKED: StringName = &"epic_01"
@@ -85,6 +87,13 @@ var _t0: int = 0
 var _last_back_msec: int = -100000
 ## `_main.nav_navigations` son `_mark` / `_open_fresh` anında (TASK/057 Tur 2).
 var _nav_mark: int = 0
+## Son parmak basışının dağıtımdan hemen önceki GERÇEK anı ve o anda Main'in yürürlükteki yatışma sonu (`_finger`).
+var _press_msec: int = -1
+var _press_until: int = -1
+## Taze dokunuşlar (`_tap` / `_down_cancel`): sayı, yatışma penceresi İÇİNDE dağıtılanlar, en küçük pay (basış − sonu).
+var _fresh_presses: int = 0
+var _fresh_in_window: int = 0
+var _fresh_min_margin: int = 1 << 30
 
 
 func _c(name: String, ok: bool) -> void:
@@ -131,6 +140,8 @@ func _ready() -> void:
 	await _daily_popup()
 	await _hidden_pressed()
 	_source_contract()
+	_c("zamanlama ön koşulu: %d taze dokunuşun (`_tap` / `_down_cancel`) basışı Main'in GERÇEK yatışma sonundan SONRA dağıtıldı (en küçük pay +%d ms)"
+		% [_fresh_presses, _fresh_min_margin], _fresh_presses > 0 and _fresh_in_window == 0)
 	_c("%d/%d bölüm sonuna kadar koştu (betik hatası yok)" % [_sections_done, SECTIONS], _sections_done == SECTIONS)
 
 	print("-- N: kayıt")
@@ -1221,6 +1232,7 @@ func _unhandled_key() -> void:
 ## DOWN → Android ACTION_CANCEL (canceled bırakış) — Godot'nun Android yolu gibi.
 func _down_cancel(pos: Vector2) -> void:
 	await _finger(pos, true)
+	_note_fresh_press()
 	var cancel := _touch_event(pos, false, 0)
 	cancel.canceled = true
 	_ev("finger0:cancel")
@@ -1232,7 +1244,19 @@ func _down_cancel(pos: Vector2) -> void:
 ## Gerçek dokunuş + karesi.
 func _tap(control: Control) -> void:
 	await _finger_tap(_center(control))
+	_note_fresh_press()
 	await _settle(3)
+
+
+## Taze dokunuşun basışı Main'in yürürlükteki yatışma penceresinin DIŞINDA mı dağıtıldı (basıştan hemen önceki gerçek an
+## ≥ pencere sonu — Main'in kendi denetim anı bundan erken olamaz). İçindeyse görünür kayıt + sondaki kontrol düşer.
+func _note_fresh_press() -> void:
+	_fresh_presses += 1
+	var margin: int = _press_msec - _press_until
+	_fresh_min_margin = mini(_fresh_min_margin, margin)
+	if margin < 0:
+		_fresh_in_window += 1
+		print("  [zamanlama] taze dokunuş yatışma penceresi İÇİNDE dağıtıldı (pencere sonu %+d ms)" % margin)
 
 
 func _teardown_main() -> void:
@@ -1273,6 +1297,9 @@ func _touch_event(pos: Vector2, pressed: bool, index: int) -> InputEventScreenTo
 ## Parmak olayı Input'a verilir ve HEMEN dağıtılır (tampon boşaltılır — sıra deterministik).
 func _finger(pos: Vector2, pressed: bool, index: int = 0) -> void:
 	_ev("finger%d:%s" % [index, "down" if pressed else "up"])
+	if pressed:
+		_press_until = int(_main.get("_touch_settle_until")) if _main != null and is_instance_valid(_main) else -1
+		_press_msec = Time.get_ticks_msec()
 	Input.parse_input_event(_touch_event(pos, pressed, index))
 	Input.flush_buffered_events()
 	await get_tree().process_frame
@@ -1300,14 +1327,43 @@ func _disk(key: String) -> Variant:
 	return (parsed as Dictionary).get(key) if parsed is Dictionary else null
 
 
+## Main'in GERÇEK parmak yatışması (`_touch_settle_until`, 300 ms) ve Koleksiyon'un eylem kilidi (`_action_lock_until`)
+## bitip üstüne SETTLE_MARGIN_MSEC (birkaç kare) geçene dek GERÇEK saatle bekler; beklerken biri yeniden kurulursa yeni
+## sonu bekler. (Eski hâl: "şimdiden 420 ms" SceneTreeTimer'ı — bkz. `_wait_until`; kurulum anından değil bekleme
+## anından sayıyordu.)
 func _wait_settled() -> void:
-	var settle_msec: int = int(load("res://scripts/main.gd").get_script_constant_map().get("TOUCH_SETTLE_MSEC", 300))
-	await _wait(float(settle_msec) / 1000.0 + 0.12)
+	await _wait_until(_settle_deadline() + SETTLE_MARGIN_MSEC)
+	while Time.get_ticks_msec() < _settle_deadline() + SETTLE_MARGIN_MSEC:
+		await _wait_until(_settle_deadline() + SETTLE_MARGIN_MSEC)
 	await _settle(1)
 
 
+## Şu an yürürlükteki en geç girdi engeli sonu (ms): Main yatışması ve albümün eylem kilidi.
+func _settle_deadline() -> int:
+	var until: int = -1
+	if _main != null and is_instance_valid(_main):
+		until = int(_main.get("_touch_settle_until"))
+		var album: CanvasLayer = _main._screens[2]
+		if album != null and is_instance_valid(album):
+			until = maxi(until, int(album.get("_action_lock_until")))
+	return until
+
+
+## GERÇEK saat (Time.get_ticks_msec — Main'in yatışma / GERİ debounce saati) `target`'a ulaşana dek; en az bir kare.
+## SceneTreeTimer süreyi KARE BAŞINDAN sayar: ağır bir karenin (ekran / detay kurulumu) ortasında kurulan zamanlayıcı o
+## karenin harcanmış süresini de düşer ve yük altında gerçek saate göre ERKEN biter → yatışma penceresindeki dokunuş
+## yutulur (ör. "D detay X: DOWN + CANCEL" basışı X'e ulaşmaz). Zamanlayıcı yalnız kaba bekleme; bitiş gerçek saatle.
+func _wait_until(target: int) -> void:
+	var left: int = target - Time.get_ticks_msec()
+	if left > 60:
+		await get_tree().create_timer(float(left - 40) / 1000.0).timeout
+	await get_tree().process_frame
+	while Time.get_ticks_msec() < target:
+		await get_tree().process_frame
+
+
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await _wait_until(Time.get_ticks_msec() + int(seconds * 1000.0))
 
 
 func _settle(frames: int) -> void:
