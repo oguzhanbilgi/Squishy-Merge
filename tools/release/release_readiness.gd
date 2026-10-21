@@ -136,7 +136,33 @@ const BILLING_PLUGIN_VERSION: String = "3.3.0"
 const BILLING_LIBRARY_DEPENDENCY: String = "com.android.billingclient:billing-ktx:9.1.0"
 ## IAP wave 4: owner record that real Play billing was verified on the A36 (test purchases). Paid store flag ON in code
 ## without a complete record → release / upload build BLOCKED (OWNER). Debug / QA builds unaffected.
+## RC P1-2: the record is BOUND to what was tested — SHA-256 pins of every billing-relevant file (BILLING_RECORD_DIR *.gd,
+## BILLING_RECORD_FILES, the six pinned plugin files), the Play licensing public key (SHA-256) and the versionCode. The
+## gate recomputes them; any difference → OWNER blocker (re-run the A36 proof, then tools/release/make_billing_record.gd).
 const BILLING_RELEASE_CFG: String = "res://scripts/game/billing/billing_release.cfg"
+const BILLING_RECORD_DIR: String = "res://scripts/game/billing"
+const BILLING_RECORD_FILES: Array[String] = ["res://scripts/game/starter_pack.gd", "res://scripts/autoload/save_manager.gd",
+	"res://scripts/autoload/save_file.gd"]
+const BILLING_RECORD_HEADER: String = """; Paid-store release record (IAP wave 4, bound to the tested build since RC P1-2) — read ONLY by the release gate
+; (tools/release/release_readiness.gd). A release / upload build is BLOCKED (OWNER) while any paid / billing flag is ON
+; and this record is not verified=true + evidence + the SAME versionCode, Play licensing key SHA-256 and file SHA-256 pins
+; as the build. Written ONLY by tools/release/make_billing_record.gd, run by the owner / lead AFTER the Samsung A36 Play
+; licence-tester proof (internal test track: buy / cancel / pending / restore / acknowledge / consume / remove-ads for all
+; 8 products). Any later change to a pinned file invalidates it. Debug / QA builds are not affected. No secrets here.
+"""
+## RC P1-1: runtime paid / billing switches and test seams. Shipped code (scripts/) must never assign them — tests do that
+## from tools/. Any assignment / dynamic access by name in scripts/ → CODE blocker (and the paid flag counts as ON).
+const PAID_SWITCHES: Array[String] = ["store_enabled", "billing_enabled", "offer_enabled", "billing_backend_override",
+	"clock_override_unix", "restore_policy"]
+const PAID_FLAG_SCAN_ROOT: String = "res://scripts"
+## Canonical declarations (path relative to the scan root): a changed initialiser could turn paid billing on.
+const PAID_FLAG_DECLARATIONS: Dictionary = {
+	"game/billing/iap_catalog.gd": ["static var store_enabled: bool = STORE_ENABLED_DEFAULT"],
+	"game/starter_pack.gd": ["static var billing_enabled: bool = BILLING_ENABLED_DEFAULT",
+		"static var offer_enabled: bool = OFFER_ENABLED_DEFAULT"],
+}
+## G1: a paid build must actually export the billing plugin (AAR + billing-ktx) — project.godot [editor_plugins].
+const BILLING_PLUGIN_CFG: String = "res://addons/GodotGooglePlayBilling/plugin.cfg"
 const BILLING_PLUGIN_FILES: Dictionary = {
 	"BillingClient.gd": "4f9c0c7c223e5c3b04493dca4abeecd5ccb3e439711c812438bc604eb95ab149",
 	"export_plugin.gd": "adeb55dc9b0894975f138f26303a5f9447caa92d74aee0afafb479c06e2648ee",
@@ -281,10 +307,26 @@ static func evaluate(inputs: Dictionary) -> Dictionary:
 		known_plugin_defects(String(inputs.get("plugin_release_aar_sha256", ""))))
 	for defect in defects:
 		_add(blockers, CATEGORY_CODE, String(defect))
-	# 6c) IAP wave 4: paid store flag ON in code requires the owner's billing verification record (A36 test purchases).
-	if bool(inputs.get("paid_billing_enabled", false)) and not bool(inputs.get("billing_release_verified", false)):
-		_add(blockers, CATEGORY_OWNER, "paid store / billing flag is ON but the owner billing verification record is missing "
-			+ "(scripts/game/billing/billing_release.cfg verified=true + evidence — A36 Play test-purchase proof)")
+	# 6c) IAP wave 4 + RC P1: shipped code must not switch paid billing at runtime (CODE); a paid flag ON (effective value:
+	#     defaults, loaded statics, any scan hit) needs the owner record bound to this build, the Play licensing public key
+	#     (no key → nothing can be verified / granted) and the billing plugin enabled for export (G1).
+	for problem in inputs.get("paid_flag_problems", []):
+		_add(blockers, CATEGORY_CODE, String(problem))
+	if bool(inputs.get("paid_billing_enabled", false)):
+		if not bool(inputs.get("billing_release_verified", false)):
+			var why: Array = inputs.get("billing_release_problems", [])
+			_add(blockers, CATEGORY_OWNER, "paid store / billing flag is ON but the owner billing verification record is missing "
+				+ "or does not match this build (scripts/game/billing/billing_release.cfg: verified=true + evidence + versionCode "
+				+ "+ key / file SHA-256 pins — A36 Play test-purchase proof, then tools/release/make_billing_record.gd)"
+				+ ("" if why.is_empty() else ": " + "; ".join(PackedStringArray(why.slice(0, 6)))
+					+ (" (+%d more)" % (why.size() - 6) if why.size() > 6 else "")))
+		if not bool(inputs.get("play_license_key_ok", false)):
+			_add(blockers, CATEGORY_OWNER, ("paid store / billing flag is ON but no valid Play licensing public key is configured "
+				+ "(project.godot %s, Base64 from Play Console → Monetization setup → Licensing) — purchases cannot be "
+				+ "verified, so none would be granted") % PurchaseVerifier.SETTING_PUBLIC_KEY)
+		if not bool(inputs.get("billing_plugin_enabled", false)):
+			_add(blockers, CATEGORY_CONFIG, ("paid store / billing flag is ON but the Google Play Billing plugin is not enabled "
+				+ "in project.godot [editor_plugins] (%s) — the AAR / billing-ktx would not be exported") % BILLING_PLUGIN_CFG)
 	# 6b) Google Play Billing eklentisi (TASK/062 Phase 1B): kuruluysa sabitlenmiş upstream 3.3.0 dosyaları.
 	for problem in inputs.get("billing_plugin_problems", []):
 		_add(blockers, CATEGORY_CODE, String(problem))
@@ -332,6 +374,9 @@ static func project_inputs(preset: Dictionary, build: String) -> Dictionary:
 	var facade: String = FileAccess.get_file_as_string(PATCHED_FACADE) if FileAccess.file_exists(PATCHED_FACADE) else ""
 	var aar_sha: String = FileAccess.get_sha256(PATCHED_RELEASE_AAR) if FileAccess.file_exists(PATCHED_RELEASE_AAR) else ""
 	var ad_config: AdConfig = AdConfig.load_file(AdConfig.CONFIG_PATH, AdConfig.BuildType.RELEASE)
+	var flag_problems: Array = paid_flag_problems(PAID_FLAG_SCAN_ROOT)
+	var record_problems: Array = billing_release_problems(BILLING_RELEASE_CFG,
+		int(ProjectSettings.get_setting(SETTING_VERSION_CODE, 0)), billing_record_pins(), play_key_sha256())
 	return {
 		"build": build,
 		"preset_name": String(preset.get("name", "")),
@@ -357,8 +402,12 @@ static func project_inputs(preset: Dictionary, build: String) -> Dictionary:
 		"plugin_release_aar_sha256": aar_sha,
 		"plugin_known_defects": known_plugin_defects(aar_sha),
 		"billing_plugin_problems": billing_plugin_problems(BILLING_PLUGIN_DIR),
-		"paid_billing_enabled": paid_billing_enabled_in_code(),
-		"billing_release_verified": billing_release_verified(BILLING_RELEASE_CFG),
+		"paid_flag_problems": flag_problems,
+		"paid_billing_enabled": paid_billing_enabled_in_code() or not flag_problems.is_empty(),
+		"billing_release_problems": record_problems,
+		"billing_release_verified": record_problems.is_empty(),
+		"play_license_key_ok": play_license_key_ok(),
+		"billing_plugin_enabled": billing_plugin_enabled(),
 		"plugin_facade_patched": facade.contains("func has_privacy_options_api()") and facade.contains("func show_privacy_options_form()"),
 		"plugin_facade_tfat": facade.contains("@export var age_restricted_treatment: AdmobConfig.AgeRestrictedTreatment")
 			and facade.contains(".set_age_restricted_treatment(age_restricted_treatment)")
@@ -444,21 +493,194 @@ static func ad_content_rating_problem(app_rating: String, routed: Variant) -> St
 	return ""
 
 
-## Paid store / billing flag as COMPILED (the defaults a release build ships with; runtime test switches are not seen).
+## RC P1-1: EFFECTIVE paid store / billing flag — the compiled defaults AND the loaded runtime statics (a changed
+## initialiser shows up here; `paid_flag_problems` also requires the canonical declarations and forbids assignments).
 static func paid_billing_enabled_in_code() -> bool:
-	return IapCatalog.STORE_ENABLED_DEFAULT or StarterPack.BILLING_ENABLED_DEFAULT
+	return IapCatalog.STORE_ENABLED_DEFAULT or StarterPack.BILLING_ENABLED_DEFAULT or StarterPack.OFFER_ENABLED_DEFAULT \
+		or IapCatalog.store_enabled or StarterPack.billing_enabled or StarterPack.offer_enabled or StarterPack.flags_on()
 
 
-## Owner billing verification record complete? [billing] verified=true AND a non-empty evidence reference. Missing /
-## unreadable file or any other value → false (fail-closed).
-static func billing_release_verified(path: String) -> bool:
+## RC P1-1: static scan of shipped code (`root`, recursive *.gd; comments ignored). CODE blocker texts for: any assignment
+## to / dynamic access by name of a PAID_SWITCHES static, game code writing the Play licensing key setting, and a missing /
+## changed canonical declaration (PAID_FLAG_DECLARATIONS). [] = clean.
+static func paid_flag_problems(root: String) -> Array:
+	var out: Array = []
+	var names: String = "|".join(PAID_SWITCHES)
+	var assign: RegEx = RegEx.create_from_string("\\b(" + names + ")\\s*[-+*/|&^]?=(?!=)")
+	var by_name: RegEx = RegEx.create_from_string("[\"'&](" + names + ")[\"']")
+	for path: String in _gd_files(root, true):
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			var code: String = _code_part(lines[i])
+			var rel: String = path.trim_prefix("res://")
+			var hit: RegExMatch = assign.search(_blank_strings(code))
+			if hit != null:
+				out.append("%s:%d assigns the paid / billing runtime switch '%s' in shipped code — only tools/ tests may; change the *_DEFAULT constant (+ owner billing record) instead" % [rel, i + 1, hit.get_string(1)])
+				continue
+			hit = by_name.search(code)
+			if hit != null:
+				out.append("%s:%d accesses the paid / billing runtime switch '%s' by name in shipped code (dynamic set / get)" % [rel, i + 1, hit.get_string(1)])
+				continue
+			if code.contains(PurchaseVerifier.SETTING_PUBLIC_KEY) and code.contains("set_setting"):
+				out.append("%s:%d writes the Play licensing key setting in shipped code (the key comes only from project.godot)" % [rel, i + 1])
+	for rel: String in PAID_FLAG_DECLARATIONS:
+		var path: String = root.path_join(rel)
+		var declared: PackedStringArray = PackedStringArray()
+		if FileAccess.file_exists(path):
+			for line: String in FileAccess.get_file_as_string(path).split("\n"):
+				declared.append(_code_part(line).strip_edges())
+		for decl: String in PAID_FLAG_DECLARATIONS[rel]:
+			if declared.count(decl) != 1:
+				out.append("%s: paid flag declaration changed or missing — expected exactly '%s' (flip the *_DEFAULT constant instead)"
+					% [path.trim_prefix("res://"), decl])
+	return out
+
+
+## RC P1-3: a parsable Play licensing public key is configured (project.godot) for the production package id.
+static func play_license_key_ok() -> bool:
+	return PurchaseVerifier.from_project().has_key()
+
+
+## SHA-256 of the configured Play licensing public key (whitespace removed), "" if none.
+static func play_key_sha256() -> String:
+	var key: String = PurchaseVerifier.configured_key().replace("\n", "").replace("\r", "").replace(" ", "").strip_edges()
+	return "" if key.is_empty() else key.sha256_text()
+
+
+## G1: the Google Play Billing plugin is enabled in project.godot [editor_plugins] (read only).
+static func billing_plugin_enabled() -> bool:
+	var enabled: Variant = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
+	return (enabled is PackedStringArray or enabled is Array) and BILLING_PLUGIN_CFG in enabled
+
+
+## RC P1-2: current SHA-256 of every billing-relevant file ({res path: sha256}; a missing file → "").
+static func billing_record_pins() -> Dictionary:
+	var out: Dictionary = {}
+	for path: String in _gd_files(BILLING_RECORD_DIR, false):
+		out[path] = FileAccess.get_sha256(path)
+	for path: String in BILLING_RECORD_FILES:
+		out[path] = FileAccess.get_sha256(path) if FileAccess.file_exists(path) else ""
+	for rel: String in BILLING_PLUGIN_FILES:
+		var path: String = BILLING_PLUGIN_DIR.path_join(rel)
+		out[path] = FileAccess.get_sha256(path) if FileAccess.file_exists(path) else ""
+	return out
+
+
+## RC P1-2: why the owner billing record at `path` does NOT cover this build ([] = verified and bound). Fail-closed:
+## missing / unreadable file, verified not the bool true, empty evidence, other versionCode, other / no key SHA-256, any
+## pinned file missing from the record, changed, or recorded but no longer pinned.
+static func billing_release_problems(path: String, version_code: int, pins: Dictionary, key_sha: String) -> Array:
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
-		return false
-	var evidence: Variant = cfg.get_value("billing", "evidence", "")
+		return ["record missing / unreadable"]
+	var out: Array = []
 	var verified: Variant = cfg.get_value("billing", "verified", false)
-	return (typeof(verified) == TYPE_BOOL and verified == true and typeof(evidence) == TYPE_STRING
-		and not String(evidence).strip_edges().is_empty())
+	if not (typeof(verified) == TYPE_BOOL and verified == true):
+		out.append("verified is not true")
+	var evidence: Variant = cfg.get_value("billing", "evidence", "")
+	if typeof(evidence) != TYPE_STRING or String(evidence).strip_edges().is_empty():
+		out.append("no evidence reference")
+	var recorded_code: Variant = cfg.get_value("billing", "version_code", 0)
+	if typeof(recorded_code) != TYPE_INT or int(recorded_code) < 1 or int(recorded_code) != version_code:
+		out.append("versionCode %s recorded, build is %d" % [str(recorded_code), version_code])
+	var recorded_key: Variant = cfg.get_value("billing", "public_key_sha256", "")
+	if key_sha.is_empty() or typeof(recorded_key) != TYPE_STRING or String(recorded_key) != key_sha:
+		out.append("Play licensing key differs from the verified one" if not key_sha.is_empty() else "no Play licensing key")
+	var files: Variant = cfg.get_value("billing", "files", {})
+	var recorded: Dictionary = files if files is Dictionary else {}
+	for file: String in pins:
+		if not recorded.has(file):
+			out.append("not pinned: " + file.trim_prefix("res://"))
+		elif String(recorded[file]) != String(pins[file]) or String(pins[file]).is_empty():
+			out.append("changed since verified: " + file.trim_prefix("res://"))
+	for file: Variant in recorded:
+		if not pins.has(String(file)):
+			out.append("pinned but no longer a billing file: " + String(file).trim_prefix("res://"))
+	return out
+
+
+## Owner billing record covers THIS project (versionCode, key, current pins)? Fail-closed.
+static func billing_release_verified(path: String) -> bool:
+	return billing_release_problems(path, int(ProjectSettings.get_setting(SETTING_VERSION_CODE, 0)), billing_record_pins(),
+		play_key_sha256()).is_empty()
+
+
+## RC P1-2: writes a VERIFIED owner record bound to `version_code`, `key_sha` and `pins` (tools/release/
+## make_billing_record.gd — run ONLY after the real A36 licence-tester proof). Refuses empty evidence / no key / code < 1.
+static func write_billing_record(path: String, evidence: String, version_code: int, pins: Dictionary, key_sha: String) -> Error:
+	if evidence.strip_edges().is_empty() or version_code < 1 or key_sha.is_empty() or pins.is_empty():
+		return ERR_INVALID_PARAMETER
+	var cfg := ConfigFile.new()
+	cfg.set_value("billing", "verified", true)
+	cfg.set_value("billing", "evidence", evidence.strip_edges())
+	cfg.set_value("billing", "version_code", version_code)
+	cfg.set_value("billing", "public_key_sha256", key_sha)
+	cfg.set_value("billing", "files", pins)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(BILLING_RECORD_HEADER + cfg.encode_to_text())
+	file.close()
+	return OK
+
+
+## *.gd files under `dir` (sorted; `recursive` into sub-folders). .uid / other files are ignored.
+static func _gd_files(dir: String, recursive: bool) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var access := DirAccess.open(dir)
+	if access == null:
+		return out
+	for file: String in access.get_files():
+		if file.get_extension() == "gd":
+			out.append(dir.path_join(file))
+	if recursive:
+		for sub: String in access.get_directories():
+			out.append_array(_gd_files(dir.path_join(sub), true))
+	out.sort()
+	return out
+
+
+## `code` with the CONTENTS of string literals replaced by '_' (quotes kept) — text inside strings is not an assignment.
+static func _blank_strings(code: String) -> String:
+	var out: String = ""
+	var quote: String = ""
+	var i: int = 0
+	while i < code.length():
+		var ch: String = code[i]
+		if quote.is_empty():
+			if ch == "\"" or ch == "'":
+				quote = ch
+			out += ch
+		elif ch == "\\":
+			out += "__"
+			i += 1
+		elif ch == quote:
+			quote = ""
+			out += ch
+		else:
+			out += "_"
+		i += 1
+	return out
+
+
+## The code part of one GDScript line (text from an unquoted '#' on is a comment).
+static func _code_part(line: String) -> String:
+	var quote: String = ""
+	var i: int = 0
+	while i < line.length():
+		var ch: String = line[i]
+		if not quote.is_empty():
+			if ch == "\\":
+				i += 2
+				continue
+			if ch == quote:
+				quote = ""
+		elif ch == "\"" or ch == "'":
+			quote = ch
+		elif ch == "#":
+			return line.substr(0, i)
+		i += 1
+	return line
 
 
 ## Google Play Billing eklenti klasörü (`dir`) sabitlenmiş upstream 3.3.0 mı? Klasör yoksa [] (billing kurulu değil).

@@ -10,8 +10,19 @@ extends BillingBackend
 ## onay `acknowledged` bayrağını günceller (Play gibi).
 ##
 ## Ürün ayrıntısındaki fiyat metni çağıranın verdiği TEST metnidir — üretimde hiçbir yerde kullanılmaz.
+##
+## İMZA (RC P1-3): yayılan her satın alma (complete_purchase / replay_update / emit_query / emit_updated) Play biçiminde
+## bir `original_json` ve SHA1withRSA `signature` ile imzalanır — anahtar çifti süreç içinde ÇALIŞMA ANINDA üretilir
+## (`test_key`, hiçbir yere yazılmaz / commit edilmez). Test, `test_public_key_base64()`'ü proje ayarına (yalnız bellekte)
+## koyar; üretim doğrulayıcısı yalnız proje ayarındaki anahtara güvenir. Zaten `signature` taşıyan sözlük (test bilerek
+## bozduysa) AYNEN yayılır; `sign_purchases = false` imzasız yayar.
 
 var available: bool = true
+## Yayılan satın almaları TEST anahtarıyla imzala.
+var sign_purchases: bool = true
+## İmzalı JSON'daki packageName ("" = project.godot squishy/release/android_package_id).
+var package_name: String = ""
+static var _test_key: CryptoKey = null
 var auto_connect: bool = false
 var auto_details: bool = false
 var auto_query: bool = false
@@ -120,8 +131,16 @@ func new_token() -> String:
 func complete_purchase(product_id: String, state: int, token: String = "") -> String:
 	var t: String = token if not token.is_empty() else new_token()
 	_upsert(BillingBackend.purchase(product_id, t, state, false))
-	purchases_updated.emit([BillingBackend.purchase(product_id, t, state, false)])
+	purchases_updated.emit([_out(BillingBackend.purchase(product_id, t, state, false))])
 	return t
+
+
+## Verilen satın alma listesini satın alma akışı güncellemesi olarak yayar (imzasızları imzalayarak).
+func emit_updated(list: Array) -> void:
+	var out: Array = []
+	for p: Dictionary in list:
+		out.append(_out(p))
+	purchases_updated.emit(out)
 
 
 ## Bekleyen ödemenin Play tarafında PURCHASED'a geçmesi (uygulama kapalıyken olur gibi: callback YOK).
@@ -141,14 +160,14 @@ func fail_purchase(code: int) -> void:
 func replay_update(token: String) -> void:
 	for p: Dictionary in owned:
 		if String(p["token"]) == token:
-			purchases_updated.emit([p.duplicate(true)])
+			purchases_updated.emit([_out(p)])
 			return
 
 
 func emit_query() -> void:
 	var out: Array = []
 	for p: Dictionary in owned:
-		out.append(p.duplicate(true))
+		out.append(_out(p))
 	purchases_queried.emit(out)
 
 
@@ -188,6 +207,47 @@ func refund(token: String) -> void:
 	for i in range(owned.size() - 1, -1, -1):
 		if String((owned[i] as Dictionary)["token"]) == token:
 			owned.remove_at(i)
+
+
+# --- TEST imzası ---------------------------------------------------------------------------------------------------------
+
+## Süreç başına bir kez üretilen TEST RSA-2048 anahtar çifti (yalnız bellekte).
+static func test_key() -> CryptoKey:
+	if _test_key == null:
+		_test_key = Crypto.new().generate_rsa(2048)
+	return _test_key
+
+
+## TEST açık anahtarı, Play Console biçiminde (Base64 SubjectPublicKeyInfo).
+static func test_public_key_base64() -> String:
+	return PurchaseVerifier.base64_of_pem(test_key().save_to_string(true))
+
+
+## `text` için TEST anahtarıyla SHA1withRSA imzası (Base64).
+static func sign_text(text: String) -> String:
+	return Marshalls.raw_to_base64(Crypto.new().sign(PurchaseVerifier.HASH, PurchaseVerifier.digest(text), test_key()))
+
+
+## Normal biçim satın almanın Play biçiminde imzalı kopyası (original_json + signature).
+static func signed(p: Dictionary, package: String = "") -> Dictionary:
+	var out: Dictionary = p.duplicate(true)
+	var ids: Array = p.get("product_ids", [])
+	var pkg: String = package if not package.is_empty() \
+		else String(ProjectSettings.get_setting(PurchaseVerifier.SETTING_PACKAGE_ID, ""))
+	var json: Dictionary = {"orderId": "TEST.ORDER", "packageName": pkg,
+		"productId": String(ids[0]) if not ids.is_empty() else "", "purchaseTime": 0,
+		"purchaseState": PurchaseVerifier.JSON_STATE_PENDING if int(p.get("state", 0)) == PurchaseState.PENDING else 0,
+		"purchaseToken": String(p.get("token", "")), "quantity": int(p.get("quantity", 1)),
+		"acknowledged": p.get("acknowledged", false) == true}
+	out["original_json"] = JSON.stringify(json)
+	out["signature"] = sign_text(String(out["original_json"]))
+	return out
+
+
+func _out(p: Dictionary) -> Dictionary:
+	if not sign_purchases or p.has("signature"):
+		return p.duplicate(true)
+	return signed(p, package_name)
 
 
 func _upsert(p: Dictionary) -> void:

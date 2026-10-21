@@ -18,6 +18,8 @@ const STORE_ENABLED_DEFAULT: bool = false
 ## Runtime flag (BILLING, wave 4): in production ALWAYS STORE_ENABLED_DEFAULT; only tests / TEST previews turn it on.
 ## On: BillingService is created (`create`) and the 8 products can be offered. Off: only the legacy Starter Pack flags
 ## (StarterPack.billing_enabled / offer_enabled) can start the service — both default OFF as well.
+## RC P1-1: the release gate reads this LOADED value too, requires this exact declaration and treats any assignment in
+## scripts/ as a CODE blocker — flip STORE_ENABLED_DEFAULT (+ owner billing record) instead.
 static var store_enabled: bool = STORE_ENABLED_DEFAULT
 
 const STARTER_PACK: String = "starter_pack_v1"

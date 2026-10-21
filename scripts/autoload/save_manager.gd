@@ -1259,8 +1259,8 @@ static func _purchase_holds(result: int) -> bool:
 #
 # Pencere: `starter_offer` bloğu (unix saniye + yalnız ileri giden yüksek su işareti). Hak: `iap` defteri (jeton SHA-256) ile
 # idempotent TEK işlem — Hamur satın almalarıyla AYNI kontrollü yazma ve geri alma (`_settle_purchase`). Okumalar YAZMAZ.
-# Özellik bayrağı kapalıyken (StarterPack.billing_enabled / offer_enabled false, varsayılan) gözlem hiçbir şey yazmaz ve
-# hiçbir yüzey bu bölümü çağırmaz.
+# Teklif bayrağı kapalıyken (StarterPack.flags_on() false: eski çift billing+offer KAPALI ve ücretli mağaza
+# IapCatalog.store_enabled KAPALI — varsayılan) gözlem hiçbir şey yazmaz ve hiçbir yüzey bu bölümü çağırmaz.
 
 ## Yükleme göçü — YALNIZ bellekte (diğer göçlerle aynı ilke). Blok varsa doğrulanır (bozuk → "ineligible", fail-closed);
 ## yoksa (Phase 1B öncesi kayıt) StarterPack.legacy_block(). Defter (`iap`) burada DEĞİŞTİRİLMEZ: yoksa DEFAULT_DATA'nın
@@ -1312,8 +1312,10 @@ func starter_offer_remaining(now: int) -> int:
 ## geçersizse HİÇBİR ŞEY yapmaz. Pencere başlamadıysa ve başlangıç olayı (StarterPack.start_trigger) gerçekleştiyse başlatır
 ## (TEK yazma). Aktif pencerede yüksek su işaretini ilerletir; yalnız adım (SEEN_PERSIST_STEP_SEC) aşıldıysa ya da pencere
 ## bu gözlemde bittiyse yazar — açılış / öne dönüş başına en çok bir yazma, normal gezinme yazmaz. Döner: yazma denendi mi.
+## Bayrak = StarterPack.flags_on() (RC P1-5): teklifi gösteren kuralla AYNI — yalnız ücretli mağaza bayrağı açıkken de
+## pencere başlar (eski çifte bakmak teklifi hiç başlatmıyordu).
 func observe_starter_offer(now: int) -> bool:
-	if not (StarterPack.billing_enabled and StarterPack.offer_enabled) or not StarterPack.is_valid_unix(now):
+	if not StarterPack.flags_on() or not StarterPack.is_valid_unix(now):
 		return false
 	var block: Dictionary = starter_offer_block()
 	if StarterPack.should_start(block, now, onboarding_completed()):

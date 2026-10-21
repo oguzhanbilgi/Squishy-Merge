@@ -12,6 +12,10 @@ extends Node
 ##   S11 reinstall · S12 restore · S13 refund · S14 other device · S15 re-buying (one-time blocked / consumable repeatable)
 ## Plus: flags OFF, price only from Play details, one flow app-wide, all 8 grant amounts, ledger pruning / cap, and the
 ## MonetizationManager no_ads gate (banner + automatic interstitial off, rewarded stays).
+## RC P1-3 / P1-4: every fake purchase is signed (SHA1withRSA) with a TEST RSA key pair generated at runtime (never
+## stored); its public half is put in the project setting IN MEMORY for this process only. Authenticity section: valid /
+## tampered / missing signature, binding (product / token / package / pending), quantity ≠ 1, and NO key → nothing offered
+## or granted. Plus RC P2-6 (re-query after a flow error) and P2-7 (OK + empty list → IDLE).
 
 const DIR: String = "user://qa_iap_billing"
 const PATH: String = DIR + "/save.json"
@@ -29,6 +33,7 @@ var _s: BillingService = null
 var _f: FakeBillingBackend = null
 var _updates: Array = []
 var _entitlement_signals: int = 0
+var _key_before: Variant = null
 
 
 func _c(name: String, ok: bool) -> void:
@@ -46,6 +51,11 @@ func _ready() -> void:
 	_c("pre: owner save path, no fault, paid store + starter flags OFF by default", SaveManager.save_path == SaveManager.SAVE_PATH
 		and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled and not IapCatalog.STORE_ENABLED_DEFAULT
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
+	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
+		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
+	_c("pre: no Play licensing key in the project (owner input pending) → production verifier has no key",
+		PurchaseVerifier.configured_key().is_empty() and not PurchaseVerifier.from_project().has_key())
+	_install_test_key()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_clean()
 	SaveManager.save_path = PATH
@@ -61,13 +71,15 @@ func _ready() -> void:
 		_scenarios(product)
 	_all_grants()
 	_ledger_bounds()
+	_authenticity()
+	_flow_errors()
 	await _no_ads_gate()
 
 	_teardown()
-	_c("end: save path / flags / clock / fault restored, test folder removed, owner save family byte-identical",
+	_c("end: save path / flags / clock / fault / key setting restored, test folder removed, owner save family byte-identical",
 		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled
 		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
-		and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -87,11 +99,17 @@ func _teardown() -> void:
 	StarterPack.offer_enabled = StarterPack.OFFER_ENABLED_DEFAULT
 	StarterPack.restore_policy = StarterPack.RESTORE_POLICY_DEFAULT
 	StarterPack.clock_override_unix = -1
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, _key_before)
 	SaveManager.save_path = SaveManager.SAVE_PATH
 	SaveManager.data = _saved_data
 	_clean()
 	if DirAccess.dir_exists_absolute(DIR):
 		DirAccess.remove_absolute(DIR)
+
+
+## Runtime TEST key (FakeBillingBackend.test_key — generated in this process, never stored) as the project key, in memory.
+func _install_test_key() -> void:
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
 
 
 # --- Flags / prices / one flow ------------------------------------------------------------------------------------------
@@ -209,9 +227,9 @@ func _scenarios(product: String) -> void:
 	_f.finish_acks()
 	_f.finish_consumes()
 	var bytes: PackedByteArray = _bytes()
-	_f.purchases_updated.emit([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
+	_f.emit_updated([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
 	_reboot_with_load()
-	_f.purchases_updated.emit([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
+	_f.emit_updated([BillingBackend.purchase(product, "s6", BillingBackend.PurchaseState.PURCHASED, true)])
 	_c("S7 %s same token again (session + after restart): DUPLICATE — no grant, no write, no extra ack / consume" % tag,
 		_granted_once(product) and _bytes() == bytes and _f.ack_calls.is_empty() and _f.consume_calls.is_empty())
 
@@ -424,6 +442,143 @@ func _ledger_bounds() -> void:
 			T0) == g.LEDGER_CORRUPT)
 
 
+# --- RC P1-3 / P1-4: authenticity --------------------------------------------------------------------------------------------
+
+func _authenticity() -> void:
+	print("-- RC P1-3 / P1-4: authenticity (SHA1withRSA signature + binding + quantity) — fail closed")
+	var P: int = BillingBackend.PurchaseState.PURCHASED
+	var D: String = IapCatalog.DOUGH_SMALL
+	var G: String = IapCatalog.DOUGH_GIANT
+	var vd: Dictionary = PurchaseVerifier.Verdict
+	var pub: String = FakeBillingBackend.test_public_key_base64()
+	var pkg: String = String(ProjectSettings.get_setting(PurchaseVerifier.SETTING_PACKAGE_ID, ""))
+	var v := PurchaseVerifier.new(pub, pkg)
+	_c("verifier: runtime TEST key parses from Play's Base64 SPKI form; empty / non-Base64 / truncated key → no key; no "
+		+ "package → no key", v.has_key() and not pkg.is_empty() and PurchaseVerifier.parse_public_key("") == null
+		and PurchaseVerifier.parse_public_key("not a key!") == null and PurchaseVerifier.parse_public_key(pub.substr(0, 40)) == null
+		and not PurchaseVerifier.new(pub, "").has_key() and not PurchaseVerifier.new("", pkg).has_key())
+	var other_key: CryptoKey = Crypto.new().generate_rsa(1024)
+	var cases: Array = []   # [label, claimed product, purchase dict, expected verdict]
+	var good: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-ok", P))
+	cases.append(["valid signature", D, good, vd.OK])
+	var upgraded: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-up", P))
+	upgraded["original_json"] = String(upgraded["original_json"]).replace(D, G)
+	upgraded["product_ids"] = [G]
+	cases.append(["tampered JSON (cheap pack edited into the giant one, original signature)", G, upgraded, vd.BAD_SIGNATURE])
+	var forged: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(G, "a-forge", P))
+	forged["signature"] = Marshalls.raw_to_base64(Crypto.new().sign(PurchaseVerifier.HASH,
+		PurchaseVerifier.digest(String(forged["original_json"])), other_key))
+	cases.append(["signed with another (attacker) key", G, forged, vd.BAD_SIGNATURE])
+	var no_sig: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-nosig", P))
+	no_sig["signature"] = ""
+	cases.append(["missing signature", D, no_sig, vd.NO_SIGNATURE])
+	var no_json: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-nojson", P))
+	no_json["original_json"] = ""
+	cases.append(["missing original_json", D, no_json, vd.NO_SIGNATURE])
+	var garbage: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-garb", P))
+	garbage["signature"] = "%%%not-base64%%%"
+	cases.append(["garbage signature", D, garbage, vd.BAD_SIGNATURE])
+	var other_product: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-prod", P))
+	other_product["product_ids"] = [G]
+	cases.append(["genuine signature, but for another product", G, other_product, vd.MISMATCH])
+	var other_token: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-tok", P))
+	other_token["token"] = "a-tok-replayed"
+	cases.append(["genuine signed JSON replayed with another token", D, other_token, vd.MISMATCH])
+	var other_pkg: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-pkg", P), "com.example.other")
+	cases.append(["genuine signature, but for another package", D, other_pkg, vd.MISMATCH])
+	var pending_json: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-pend", BillingBackend.PurchaseState.PENDING))
+	pending_json["state"] = P
+	cases.append(["signed JSON is PENDING (4), dictionary claims PURCHASED", D, pending_json, vd.MISMATCH])
+	var signed_q2: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-q2", P, false, 2))
+	cases.append(["quantity 2 (signed)", D, signed_q2, vd.QUANTITY])
+	var json_q2: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-q2j", P, false, 2))
+	json_q2["quantity"] = 1
+	cases.append(["signed JSON quantity 2, dictionary claims 1", D, json_q2, vd.QUANTITY])
+	var dict_q2: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(D, "a-q2d", P))
+	dict_q2["quantity"] = 2
+	cases.append(["dictionary quantity 2 (plugin), signed JSON 1", D, dict_q2, vd.QUANTITY])
+
+	var wrong: Array[String] = []
+	for item: Array in cases:
+		var label: String = item[0]
+		var product: String = item[1]
+		var p: Dictionary = item[2]
+		var expected: int = item[3]
+		_boot_fresh({})
+		var verdict: int = _s.authenticity(BillingService._normalize(p), product)
+		_f.owned = [p]
+		var launched: bool = _s.purchase(product)
+		_f.emit_updated([p])
+		_s.on_app_resumed()
+		_s.on_app_resumed()
+		var ok: bool
+		if expected == vd.OK:
+			ok = verdict == vd.OK and _granted_once(product) and _s.status(product) == BillingService.PurchaseStatus.GRANTED \
+				and _f.ack_calls == [String(p["token"])]
+		else:
+			ok = verdict == expected and _state() == BASE and _ledger_size() == 0 and _f.ack_calls.is_empty() \
+				and _f.consume_calls.is_empty() and _s.status(product) == BillingService.PurchaseStatus.FAILED \
+				and _count_updates(product, BillingService.PurchaseStatus.FAILED) == 1 and not _s.is_purchase_in_flight() \
+				and _s.can_purchase(product)
+		if not launched or not ok:
+			wrong.append("%s → %s" % [label, PurchaseVerifier.verdict_name(verdict)])
+	_c("service, flow callback + 2 resume queries: valid signature GRANTED + ack; tampered / foreign-key / missing / garbage "
+		+ "signature, product / token / package / PENDING binding, quantity ≠ 1 → FAILED once, NO grant / write / ack / "
+		+ "consume, buyable again (%d cases; wrong: %s)" % [cases.size(), str(wrong)], wrong.is_empty() and cases.size() == 13)
+
+	# Unsigned plugin data (sign_purchases off) on the normal flow → FAILED, nothing granted.
+	_boot_fresh({})
+	_f.sign_purchases = false
+	_s.purchase(C)
+	_f.complete_purchase(C, P, "a-unsigned")
+	_c("fake emits unsigned purchase (no original_json / signature) → FAILED, nothing granted / acknowledged",
+		_s.status(C) == BillingService.PurchaseStatus.FAILED and _state() == BASE and _f.ack_calls.is_empty())
+
+	# Missing / invalid key: nothing offered, nothing granted, refund misses not counted.
+	_boot_fresh({})
+	var with_key: bool = _s.purchases_verifiable() and _s.is_store_available() \
+		and _s.card_state() == BillingService.CardState.OFFER
+	for bad_key: String in ["", "@@ not base64 @@"]:
+		ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, bad_key)
+		var ads_hash: String = StarterPack.hash_token("nk-ads")
+		_boot_fresh({"iap": {"version": 1, "granted": [{"product": N, "token_sha256": ads_hash, "unix": T0}]}})
+		var hidden: bool = not _s.purchases_verifiable() and not _s.is_store_available() and _none_purchasable() \
+			and _s.card_state() == BillingService.CardState.HIDDEN and not _s.purchase(C) and _f.launch_calls.is_empty()
+		_f.owned = [BillingBackend.purchase(D, "nk-1", P)]
+		_s.reconcile()
+		_s.reconcile()
+		_s.reconcile()
+		var nothing: bool = _state() == BASE and _ledger_size() == 1 and _f.ack_calls.is_empty() \
+			and _f.consume_calls.is_empty() and _s.status(D) == BillingService.PurchaseStatus.FAILED
+		var kept: bool = SaveManager.iap_ads_removed() and int(_entry_hash(ads_hash).get("missing", 0)) == 0
+		_c("Play licensing key '%s': not verifiable → store unavailable, 0/8 purchasable, starter card HIDDEN, no launch; "
+			% ("(none)" if bad_key.is_empty() else "invalid") + "a genuinely signed Play purchase → FAILED, no grant / "
+			+ "ack / consume; no_ads NOT revoked by unverifiable queries", with_key and hidden and nothing and kept)
+	_install_test_key()
+	_drop()
+
+
+# --- RC P2-6 / P2-7: flow errors -----------------------------------------------------------------------------------------------
+
+func _flow_errors() -> void:
+	print("-- RC P2-6 / P2-7: flow error re-query, OK with empty list")
+	_boot_fresh({})
+	var queries: int = _f.query_calls
+	_s.purchase(C)
+	_f.fail_purchase(BillingBackend.Response.NETWORK_ERROR)
+	var requery: bool = _s.status(C) == BillingService.PurchaseStatus.FAILED and _f.query_calls == queries + 1
+	_s.purchase(C)
+	_f.fail_purchase(BillingBackend.Response.USER_CANCELED)
+	var cancel_no_query: bool = _f.query_calls == queries + 1
+	_c("P2-6 flow NETWORK_ERROR → FAILED + immediate purchases re-query (payment may have gone through); USER_CANCELED → no "
+		+ "re-query", requery and cancel_no_query)
+	_s.purchase(C)
+	_f.emit_updated([])
+	_c("P2-7 OK with an empty purchase list → flow closed, status IDLE (no stuck BUSY), purchasable again",
+		_s.status(C) == BillingService.PurchaseStatus.IDLE and not _s.is_purchase_in_flight() and _s.can_purchase(C))
+	_drop()
+
+
 # --- no_ads ad gate (MonetizationManager) ---------------------------------------------------------------------------------
 
 func _no_ads_gate() -> void:
@@ -529,6 +684,10 @@ func _ledger_size() -> int:
 
 func _entry(token: String) -> Dictionary:
 	return StarterPack.ledger_entry(SaveManager.iap_ledger(), StarterPack.hash_token(token))
+
+
+func _entry_hash(token_hash: String) -> Dictionary:
+	return StarterPack.ledger_entry(SaveManager.iap_ledger(), token_hash)
 
 
 func _on_play(token: String) -> bool:

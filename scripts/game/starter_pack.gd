@@ -4,8 +4,11 @@ extends RefCounted
 ## satın alma defteri için SAF model (kayıt bloklarının biçimi, doğrulaması ve türetilmiş durum). Kayda YAZMAZ — yazma
 ## SaveManager'da (`observe_starter_offer`, `grant_starter_pack_checked`); billing akışı BillingService'te.
 ##
-## ÖZELLİK BAYRAĞI: varsayılan KAPALI (`billing_enabled` / `offer_enabled` false). Kapalıyken oyunda hiçbir şey görünmez:
-## BillingService kurulmaz (`create` null), pencere başlamaz, `is_offer_visible` false, kayda tek bayt yazılmaz.
+## ÖZELLİK BAYRAĞI: varsayılan KAPALI (`billing_enabled` / `offer_enabled` false; ücretli mağaza `IapCatalog.store_enabled`
+## false). Teklif bayrağı = `flags_on()` (eski çift YA DA ücretli mağaza) — pencere başlatma da AYNI kuralı izler (RC P1-5).
+## Kapalıyken oyunda hiçbir şey görünmez: BillingService kurulmaz (`create` null), pencere başlamaz, `is_offer_visible`
+## false; kayda yalnız DEFAULT_DATA'nın etkisiz varsayılan blokları (`starter_offer` none, boş `iap` defteri) girer.
+## Bayraklar yalnız *_DEFAULT sabitiyle değişir: scripts/ içinde bu statiklere atama release kapısında CODE engelidir.
 ##
 ## KİLİTLİ İÇERİK (owner, Issue #1 §6): Bomba ×3 · Büyütücü ×3 · Sarsıntı ×3 · Temizleyici ×3 (12 güç) + 500 Hamur; bir kez
 ## satın alınır; yeni oyuncuya 72 saat; süre yeniden başlatmayla sıfırlanmaz; yinelenen callback / çift satın alma çift

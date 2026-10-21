@@ -14,6 +14,8 @@ extends Node
 ##   D  eşleme: bağlantı, ürün ayrıntısı (fiyat seçimi), satın alma sonuç kodları (CANCELLED / FAILED / ITEM_ALREADY_OWNED /
 ##      launch hatası), PENDING → PURCHASED, onay + hata + yeniden deneme, sorgu, geri yükleme, kopma; asla consume
 ##   E  export gerçekleri (yalnız kaynak / ayar okuması — export YAPILMAZ)
+## RC P1-3 / P1-4: eklenti biçimli satın almalar (Utils.kt anahtarları) süreç içinde üretilen TEST RSA anahtarıyla
+## imzalanır (original_json + signature); açık yarısı proje ayarına YALNIZ bellekte konur, sonda geri alınır.
 
 const FakeClient: GDScript = preload("res://tools/fake_billing_client.gd")
 const PLUGIN_DIR: String = "res://addons/GodotGooglePlayBilling"
@@ -32,6 +34,7 @@ var _owner_family: Dictionary = {}
 var _s: BillingService = null
 var _fc: Node = null
 var _outcomes: Array = []
+var _key_before: Variant = null
 
 
 func _c(name: String, ok: bool) -> void:
@@ -48,6 +51,9 @@ func _ready() -> void:
 	_owner_family = _owner_snapshot()
 	_c("ön koşul: sahibin kayıt yolu, bayraklar KAPALI", SaveManager.save_path == SaveManager.SAVE_PATH
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
+	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
+		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_clean()
 	SaveManager.save_path = PATH
@@ -67,7 +73,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / bayraklar / saat geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt bayt aynı",
 		SaveManager.save_path == SaveManager.SAVE_PATH and not StarterPack.billing_enabled and not StarterPack.offer_enabled
 		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
-		and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -85,6 +91,7 @@ func _teardown() -> void:
 	StarterPack.billing_enabled = StarterPack.BILLING_ENABLED_DEFAULT
 	StarterPack.offer_enabled = StarterPack.OFFER_ENABLED_DEFAULT
 	StarterPack.clock_override_unix = -1
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, _key_before)
 	SaveManager.save_path = SaveManager.SAVE_PATH
 	SaveManager.data = _saved_data
 	_clean()
@@ -314,12 +321,35 @@ func _mapping() -> void:
 	_fc.emit_signal("connect_error", 3, "billing unavailable")
 	_c("D disconnected / connect_error(3) → DISCONNECTED; öne dönüş start_connection'ı yeniden çağırır",
 		dropped and _s.state() == BillingService.State.DISCONNECTED and _fc.call("count", "start_connection") == 2)
-	var normalized: Array = PlayBillingBackend.normalize_purchases([_plugin_purchase("plug-9", 1, false)])
-	_c("D normal biçim yalnız {product_ids, token, state, acknowledged}: order_id / signature / original_json / "
-		+ "package_name TAŞINMAZ", normalized.size() == 1
-		and (normalized[0] as Dictionary).keys().size() == 4 and String((normalized[0] as Dictionary)["token"]) == "plug-9"
-		and int((normalized[0] as Dictionary)["state"]) == 1)
+	var raw9: Dictionary = _plugin_purchase("plug-9", 1, false)
+	raw9["quantity"] = 3
+	var normalized: Array = PlayBillingBackend.normalize_purchases([raw9])
+	var n9: Dictionary = normalized[0] if normalized.size() == 1 else {}
+	var keys: Array = n9.keys()
+	keys.sort()
+	_c("D normal biçim {product_ids, token, state, acknowledged, quantity, original_json, signature}: order_id / "
+		+ "package_name ayrı TAŞINMAZ; imzalı veri + imza + adet (3) eklentiden AYNEN", keys == ["acknowledged",
+		"original_json", "product_ids", "quantity", "signature", "state", "token"] and String(n9["token"]) == "plug-9"
+		and int(n9["state"]) == 1 and int(n9["quantity"]) == 3 and String(n9["original_json"]) == String(raw9["original_json"])
+		and String(n9["signature"]) == String(raw9["signature"]))
 	_c("D paket hiçbir yolda TÜKETİLMEDİ (consume_purchase 0)", _fc.call("count", "consume_purchase") == 0)
+	# RC P1-3 / P1-4 eklenti biçiminde: bozulmuş imzalı veri / imzasız / adet 2 → FAILED, hak / onay YOK.
+	_clean()
+	SaveManager.load_game()
+	_boot()
+	_fc.set("ready_flag", true)
+	_fc.emit_signal("connected")
+	var tampered: Dictionary = _plugin_purchase("plug-t", 1, false)
+	tampered["original_json"] = String(tampered["original_json"]).replace("\"quantity\":1", "\"quantity\":1,\"x\":1")
+	var unsigned: Dictionary = _plugin_purchase("plug-u", 1, false)
+	unsigned.erase("signature")
+	var multi: Dictionary = _plugin_purchase("plug-q", 1, false, StarterPack.PRODUCT_ID, 2)
+	var acks: int = _fc.call("count", "acknowledge_purchase")
+	_fc.emit_signal("query_purchases_response", {"response_code": 0, "debug_message": "", "purchases": [tampered, unsigned,
+		multi]})
+	_c("D eklenti biçimi: bozulmuş original_json / imza yok / quantity 2 → FAILED (restored), hak YOK, onay / tüketim isteği YOK",
+		_last() == [o.FAILED, true] and _count(o.FAILED) == 3 and _stocks() == [1, 1, 1, 1]
+		and _fc.call("count", "acknowledge_purchase") == acks and _fc.call("count", "consume_purchase") == 0)
 	# IAP dalgası 4: tüketilebilir paket — acknowledge_purchase → consume_purchase(_response) eşlemesi.
 	IapCatalog.store_enabled = true
 	_reset({})
@@ -330,8 +360,7 @@ func _mapping() -> void:
 		{"product_id": IapCatalog.POWER_MINI, "title": "TEST", "one_time_purchase_offer_details_list": [
 			{"formatted_price": PRICE, "offer_id": "", "price_amount_micros": 9990000, "price_currency_code": "TST"}]}]})
 	var bought: bool = _s.purchase(IapCatalog.POWER_MINI)
-	var mini: Dictionary = _plugin_purchase("plug-c", 1, false)
-	mini["product_ids"] = [IapCatalog.POWER_MINI]
+	var mini: Dictionary = _plugin_purchase("plug-c", 1, false, IapCatalog.POWER_MINI)
 	_fc.emit_signal("on_purchase_updated", {"response_code": 0, "debug_message": "", "purchases": [mini]})
 	var acked_first: bool = _fc.call("count", "acknowledge_purchase") == 1 and _fc.call("count", "consume_purchase") == 0
 	_fc.emit_signal("acknowledge_purchase_response", {"response_code": 0, "debug_message": "", "token": "plug-c"})
@@ -352,12 +381,15 @@ func _details() -> void:
 			{"formatted_price": PRICE, "offer_id": "", "price_amount_micros": 9990000, "price_currency_code": "TST"}]}]})
 
 
-## Eklentinin Utils.kt satın alma sözlüğü biçimi (anahtarlar 3.3.0 kaynağından); değerler TEST.
-func _plugin_purchase(token: String, state: int, acked: bool) -> Dictionary:
+## Eklentinin Utils.kt satın alma sözlüğü biçimi (anahtarlar 3.3.0 kaynağından); değerler TEST. `original_json` Play
+## biçiminde, `signature` süreç içi TEST anahtarıyla SHA1withRSA (FakeBillingBackend.signed).
+func _plugin_purchase(token: String, state: int, acked: bool, product: String = StarterPack.PRODUCT_ID,
+		quantity: int = 1) -> Dictionary:
+	var signed: Dictionary = FakeBillingBackend.signed(BillingBackend.purchase(product, token, state, acked, quantity))
 	return {"order_id": "TEST.ORDER", "purchase_token": token, "package_name": "com.obappstudio.squishymerge",
-		"purchase_state": state, "purchase_time": 0, "original_json": "{}", "is_acknowledged": acked,
-		"is_auto_renewing": false, "is_suspended": false, "quantity": 1, "signature": "TEST",
-		"product_ids": [StarterPack.PRODUCT_ID]}
+		"purchase_state": state, "purchase_time": 0, "original_json": String(signed["original_json"]),
+		"is_acknowledged": acked, "is_auto_renewing": false, "is_suspended": false, "quantity": quantity,
+		"signature": String(signed["signature"]), "product_ids": [product]}
 
 
 # --- E) Export gerçekleri ---------------------------------------------------------------------------------------------

@@ -17,6 +17,8 @@ extends Node
 ##   D no_ads                       Reklamları Kaldır satın alındı → banner kalkar (yuva 0), hazır geçiş reklamı atılır,
 ##                                 otomatik geçiş reklamı engelli (no_ads), ödüllü reklam hazır kalır
 ##   E yaşam döngüsü               öne dönüş → servis uzlaşır (queryPurchases); yeni Main açılışı kayıttaki hakla no_ads
+## RC P1-3: sahte satın almalar süreç içi TEST RSA anahtarıyla imzalı; açık yarısı proje ayarına YALNIZ bellekte konur
+## (sonda geri alınır).
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const DIR: String = "user://qa_iap_integration"
@@ -35,6 +37,7 @@ var _main_script: GDScript = load("res://scripts/main.gd")
 var _main: Node2D = null
 var _ads_fake: FakeAdBackend = null
 var _bill_fake: FakeBillingBackend = null
+var _key_before: Variant = null
 
 
 func _c(name: String, ok: bool) -> void:
@@ -55,6 +58,9 @@ func _ready() -> void:
 	_c("ön koşul: ücretli bayraklar KAPALI (varsayılan), geçersiz kılma yok", not IapCatalog.store_enabled
 		and not IapCatalog.STORE_ENABLED_DEFAULT and not StarterPack.billing_enabled and not StarterPack.offer_enabled
 		and _main_script.billing_backend_override == null and _main_script.ads_backend_override == null)
+	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
+		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
 	DirAccess.make_dir_recursive_absolute(DIR)
 	SaveManager.save_path = PATH
 	StarterPack.clock_override_unix = T0 + 60
@@ -77,7 +83,7 @@ func _ready() -> void:
 		SaveManager.save_path == _saved_path and not IapCatalog.store_enabled and not StarterPack.billing_enabled
 		and StarterPack.clock_override_unix == -1 and _main_script.billing_backend_override == null
 		and _main_script.ads_backend_override == null and not DirAccess.dir_exists_absolute(DIR)
-		and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("\nSONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -366,6 +372,7 @@ func _teardown() -> void:
 	StarterPack.billing_enabled = StarterPack.BILLING_ENABLED_DEFAULT
 	StarterPack.offer_enabled = StarterPack.OFFER_ENABLED_DEFAULT
 	StarterPack.clock_override_unix = -1
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, _key_before)
 	MonetizationManager.time_scale = 1.0
 	SaveFile.fault = SaveFile.Fault.NONE
 	SaveManager.save_path = _saved_path

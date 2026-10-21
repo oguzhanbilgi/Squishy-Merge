@@ -23,6 +23,8 @@ extends Node
 ##   M  akış ortasında yeniden başlatma (callback kayboldu / bekleyen ödeme) · süre bitse de ödenen verilir
 ##   N  kart: fiyat yokken CTA yok, adetler, süre metni, kipler, buy_pressed, expired
 ##   O  kaynak sözleşmesi: bu dalda hiçbir ekrana bağlı değil, kodda fiyat / jeton logu yok
+## RC P1-3: sahte satın almalar süreç içinde üretilen TEST RSA anahtarıyla imzalanır; açık yarısı proje ayarına YALNIZ
+## bellekte konur (sonda geri alınır). RC P1-5 (C): yalnız ücretli mağaza bayrağı açıkken YENİ kayıtta pencere başlar.
 
 const DIR: String = "user://qa_starter_pack"
 const PATH: String = DIR + "/save.json"
@@ -45,6 +47,7 @@ var _outcomes: Array = []
 var _granted_signals: int = 0
 ## Bu dosyadaki tüm sahte arka uçların consume çağrı toplamı (Başlangıç Paketi asla tüketilmez).
 var _consume_total: int = 0
+var _key_before: Variant = null
 
 
 func _c(name: String, ok: bool) -> void:
@@ -62,7 +65,10 @@ func _ready() -> void:
 	_c("ön koşul: kayıt yolu sahibin yolu, hata enjeksiyonu yok, bayraklar KAPALI (varsayılan)",
 		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled
-		and not StarterPack.BILLING_ENABLED_DEFAULT and not StarterPack.OFFER_ENABLED_DEFAULT)
+		and not StarterPack.BILLING_ENABLED_DEFAULT and not StarterPack.OFFER_ENABLED_DEFAULT and not IapCatalog.store_enabled)
+	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
+		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_clean()
 	SaveManager.save_path = PATH
@@ -94,6 +100,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / bayraklar / saat / hata enjeksiyonu geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt "
 		+ "bayt aynı", SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled and StarterPack.clock_override_unix == -1
+		and not IapCatalog.store_enabled and PurchaseVerifier.configured_key().is_empty()
 		and not DirAccess.dir_exists_absolute(DIR) and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
@@ -116,6 +123,8 @@ func _teardown() -> void:
 	StarterPack.legacy_policy = StarterPack.LEGACY_POLICY_DEFAULT
 	StarterPack.restore_policy = StarterPack.RESTORE_POLICY_DEFAULT
 	StarterPack.clock_override_unix = -1
+	IapCatalog.store_enabled = IapCatalog.STORE_ENABLED_DEFAULT
+	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, _key_before)
 	if SaveManager.starter_pack_granted.is_connected(_on_granted):
 		SaveManager.starter_pack_granted.disconnect(_on_granted)
 	SaveManager.save_path = SaveManager.SAVE_PATH
@@ -282,6 +291,33 @@ func _window() -> void:
 		and int((_disk()["iap"] as Dictionary).get("version", 0)) == 1 and (_disk()["iap"] as Dictionary).get("granted") == []
 		and SaveManager.starter_offer_state(T0) == StarterPack.State.NOT_STARTED)
 	_flags(false)
+	_store_flag_window()
+
+
+## RC P1-5: YALNIZ ücretli mağaza bayrağı (IapCatalog.store_enabled) açık, eski çift KAPALI — tohumlanmış blok YOK, YENİ kayıt
+## (dosya yok) → onboarding bitmeden başlamaz; bitince ilk gözlem pencereyi başlatır; kart teklifi aynı kuralla görünür.
+func _store_flag_window() -> void:
+	_flags(false)
+	IapCatalog.store_enabled = true
+	StarterPack.clock_override_unix = T0
+	_clean()
+	SaveManager.load_game()
+	var fresh: bool = String(SaveManager.starter_offer_block()["status"]) == "none" and not SaveManager.onboarding_completed() \
+		and not StarterPack.billing_enabled and not StarterPack.offer_enabled and StarterPack.flags_on()
+	var waits: bool = not SaveManager.observe_starter_offer(T0) and String(_disk_block()["status"]) == "none"
+	SaveManager.complete_onboarding("2026-10-14")
+	var started: bool = SaveManager.observe_starter_offer(T0) and _disk_block() == _block("active", T0, T0) \
+		and SaveManager.starter_offer_state(T0) == StarterPack.State.ACTIVE and SaveManager.starter_offer_remaining(T0) == W
+	_boot()
+	var card: bool = _s.card_state(T0 + 5) == BillingService.CardState.OFFER and _s.can_purchase(StarterPack.PRODUCT_ID)
+	_drop()
+	_c("C RC P1-5: yalnız ücretli mağaza bayrağı AÇIK (eski çift kapalı), YENİ kayıt / tohumsuz blok: onboarding öncesi "
+		+ "başlamaz; onboarding sonrası ilk gözlem pencereyi başlatır (disk active, kalan 72 s); kart OFFER + satın alınabilir",
+		fresh and waits and started and card)
+	IapCatalog.store_enabled = false
+	_reset({"starter_offer": StarterPack.default_block()})
+	_c("C bayrakların hepsi KAPALI → gözlem yine hiçbir şey yazmaz", not SaveManager.observe_starter_offer(T0)
+		and String(SaveManager.starter_offer_block()["status"]) == "none")
 
 
 # --- D) Saat ----------------------------------------------------------------------------------------------------------
@@ -770,10 +806,13 @@ func _sources() -> void:
 		and not card_code.contains("%"))
 	var service: String = _code_only(FileAccess.get_file_as_string("res://scripts/game/billing/billing_service.gd"))
 	var play: String = _code_only(FileAccess.get_file_as_string("res://scripts/game/billing/play_billing_backend.gd"))
-	_c("O jeton loglanmaz: servis / Play arka ucu / model kodunda print yok; Play arka ucu sipariş kimliği / imza / "
-		+ "original_json almaz", not service.contains("print(") and not play.contains("print(")
-		and not model_code.contains("print(") and not play.contains("\"order_id\"") and not play.contains("\"signature\"")
-		and not play.contains("\"original_json\""))
+	var verifier: String = _code_only(FileAccess.get_file_as_string("res://scripts/game/billing/purchase_verifier.gd"))
+	_c("O jeton loglanmaz: servis / Play arka ucu / doğrulayıcı / model kodunda print yok; Play arka ucu sipariş kimliğini "
+		+ "almaz, imza + original_json'u YALNIZ doğrulama için taşır (RC P1-3); doğrulayıcı kayda / dosyaya yazmaz",
+		not service.contains("print(") and not play.contains("print(") and not verifier.contains("print(")
+		and not model_code.contains("print(") and not play.contains("\"order_id\"") and play.contains("\"signature\"")
+		and play.contains("\"original_json\"") and not verifier.contains("SaveManager") and not verifier.contains("FileAccess")
+		and not verifier.contains("set_setting"))
 	_c("O servis / Play arka ucu sahte arka ucu bilmez; hak yalnız SaveManager.grant_iap_checked'ten (IAP dalgası 4: 8 ürün)",
 		not service.contains("FakeBillingBackend") and not play.contains("FakeBillingBackend")
 		and service.count("grant_iap_checked(") == 1 and not service.contains("save_game"))

@@ -35,10 +35,43 @@ rollback on SAVE_FAILED; acknowledge (non-consumable) / consume (consumable) ONL
 retry ack/consume on start + resume; same token never granted twice; restore re-grants non-consumable ENTITLEMENTS, and
 the starter pack ITEMS follow `StarterPack.RestorePolicy` (owner decision, default once per save).
 
+### 2.1 Purchase authenticity + quantity (RC billing P1-3 / P1-4, 2026-10-21)
+- Before ANY grant / acknowledge / consume, `BillingService` requires `quantity == 1` and `PurchaseVerifier` OK:
+  Google Play signature (`Purchase.getSignature()`, RSASSA-PKCS1-v1_5 with **SHA-1** = Java `SHA1withRSA`) over the
+  UTF-8 `originalJson`, verified with Godot `Crypto.verify` against the app's Play licensing PUBLIC key; the signed JSON
+  must name the production package (`squishy/release/android_package_id`), the purchase token, the product being granted,
+  must not be pending (JSON `purchaseState` 4) and must have quantity 1. Failure → status FAILED, nothing granted,
+  nothing acknowledged / consumed (Play refunds unacknowledged payments after 3 days). **OPEN:** the SHA-1 hash comes
+  from Google's Play Billing sample `Security.java`, not from a current official page quoted in this repo — confirmed
+  only by the A36 licence-tester purchase (a mismatch fails closed, it never grants).
+- Key source: project setting `squishy/billing/play_license_public_key` (Base64 from Play Console → Monetization setup →
+  Licensing; PUBLIC, not a secret) — **owner input, not set yet** (project.godot change request). No / bad key →
+  nothing is offered (store unavailable, starter card hidden), nothing is granted, and refund "misses" are not counted.
+- Play Console (owner checklist): **multi-quantity OFF on all 8 products** (a quantity ≠ 1 purchase is refused);
+  exactly one purchase option and no offers per product (P2-13).
+- Tests sign fake purchases with a TEST RSA key pair generated at runtime (never stored / committed) and put its public
+  half in the project setting in memory only.
+
 ## 3. Feature flag / store UI rule
 `IapCatalog.STORE_ENABLED_DEFAULT = false`. While billing is unavailable the paid sections (SPECIAL OFFER, paid
 POWER-UPS packs, DOUGH, REMOVE ADS) are HIDDEN — never a dead or fake buy button, never an invented price, no fake
 discount / old price / savings %. QA preview shots use the fake backend and are labelled TEST.
+The starter offer window follows the same effective flag as the offer (`StarterPack.flags_on()`: legacy pair OR paid
+store flag) — RC P1-5.
+
+### 3.1 Release gate for a paid build (RC billing P1-1 / P1-2 / G1)
+A release / upload build with ANY paid flag ON — effective value: `*_DEFAULT` constants AND the loaded statics
+(`IapCatalog.store_enabled`, `StarterPack.billing_enabled` / `offer_enabled`) — is BLOCKED unless ALL hold:
+1. CODE: no assignment / by-name access in `scripts/**/*.gd` to `store_enabled`, `billing_enabled`, `offer_enabled`,
+   `billing_backend_override`, `clock_override_unix`, `restore_policy`, no game-code write of the key setting, and the
+   three flag declarations are exactly `static var … = *_DEFAULT` (a hit also counts as "paid flag ON").
+2. OWNER: `scripts/game/billing/billing_release.cfg` verified=true + evidence + the build's versionCode + the key's SHA-256
+   + SHA-256 pins of every `scripts/game/billing/*.gd`, `starter_pack.gd`, `save_manager.gd`, `save_file.gd` and the 6
+   plugin files — written ONLY by `tools/release/make_billing_record.gd` (dry run by default; writes with
+   `--evidence=<ref> --confirm-a36-licence-tester-proof`) after the real A36 licence-tester proof. Any later change to a
+   pinned file, the key or the versionCode re-blocks.
+3. OWNER: a parsable Play licensing public key in project.godot (`squishy/billing/play_license_public_key`).
+4. CONFIG (G1): `res://addons/GodotGooglePlayBilling/plugin.cfg` enabled in project.godot `[editor_plugins]`.
 
 ## 4. Ads (BILLING owns the hook)
 `no_ads` → `MonetizationManager` stops banner + automatic interstitials; rewarded ads started by the player stay;

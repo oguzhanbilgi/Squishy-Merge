@@ -375,37 +375,174 @@ func _gate(overrides: Dictionary) -> Dictionary:
 ## IAP wave 4: paid store flag vs the owner billing verification record (release only; debug / QA unaffected).
 func _test_paid_billing_gate() -> void:
 	print("-- IAP wave 4: paid store flag requires the owner billing verification record")
+	var ready: Dictionary = {"paid_billing_enabled": true, "billing_release_verified": true, "play_license_key_ok": true,
+		"billing_plugin_enabled": true}
 	var off: Dictionary = _gate({"paid_billing_enabled": false, "billing_release_verified": false})
-	_c("paid flag OFF + no record -> no billing blocker (UPLOAD_CANDIDATE)", off["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
-	_c("paid flag ON + no record -> OWNER blocker", _blocked_by(_gate({"paid_billing_enabled": true,
-		"billing_release_verified": false}), "OWNER", "billing verification record"))
-	var on: Dictionary = _gate({"paid_billing_enabled": true, "billing_release_verified": true})
-	_c("paid flag ON + record -> no billing blocker (UPLOAD_CANDIDATE)", on["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
+	_c("paid flag OFF + no record / key / plugin -> no billing blocker (UPLOAD_CANDIDATE)",
+		off["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
+	_c("paid flag ON + no record -> OWNER blocker", _blocked_by(_gate(_with(ready, {"billing_release_verified": false})),
+		"OWNER", "billing verification record"))
+	_c("paid flag ON + record not matching this build -> OWNER blocker naming the mismatches",
+		_blocked_by(_gate(_with(ready, {"billing_release_verified": false, "billing_release_problems":
+			["changed since verified: scripts/game/billing/billing_service.gd"]})), "OWNER", "changed since verified"))
+	_c("RC P1-3: paid flag ON + record + plugin but NO valid Play licensing public key -> OWNER blocker",
+		_blocked_by(_gate(_with(ready, {"play_license_key_ok": false})), "OWNER", PurchaseVerifier.SETTING_PUBLIC_KEY))
+	_c("G1: paid flag ON + record + key but billing plugin NOT enabled in project.godot -> CONFIG blocker",
+		_blocked_by(_gate(_with(ready, {"billing_plugin_enabled": false})), "CONFIG", "[editor_plugins]"))
+	_c("RC P1-1: a runtime switch assignment found in scripts/ -> CODE blocker (even with record / key / plugin)",
+		_blocked_by(_gate(_with(ready, {"paid_flag_problems": ["scripts/x.gd:3 assigns ..."]})), "CODE", "scripts/x.gd:3"))
+	var on: Dictionary = _gate(ready)
+	_c("paid flag ON + bound record + key + plugin enabled -> no billing blocker (UPLOAD_CANDIDATE)",
+		on["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
 	var debug_inputs: Dictionary = _good_inputs()
 	debug_inputs["build"] = "debug"
 	debug_inputs["paid_billing_enabled"] = true
 	_c("debug / QA build with paid flag ON and no record -> not blocked (DEBUG)",
 		ReleaseReadiness.evaluate(debug_inputs)["status"] == ReleaseReadiness.STATUS_DEBUG)
-	var path: String = "user://qa_billing_release.cfg"
-	var cfg := ConfigFile.new()
-	cfg.set_value("billing", "verified", true)
-	cfg.set_value("billing", "evidence", "")
-	cfg.save(path)
-	var no_evidence: bool = ReleaseReadiness.billing_release_verified(path)
-	cfg.set_value("billing", "evidence", "build/release_sprint/a36/billing_proof.md")
-	cfg.save(path)
-	var complete: bool = ReleaseReadiness.billing_release_verified(path)
-	cfg.set_value("billing", "verified", "true")
-	cfg.save(path)
-	var string_true: bool = ReleaseReadiness.billing_release_verified(path)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	_c("record parser fail-closed: verified=true without evidence -> false; with evidence -> true; \"true\" string -> false; "
-		+ "missing file -> false", not no_evidence and complete and not string_true
-		and not ReleaseReadiness.billing_release_verified("user://no_such_billing_release.cfg"))
-	_c("this project today: paid flag OFF in code, record not verified, project_inputs carry both",
-		not ReleaseReadiness.paid_billing_enabled_in_code()
+	_test_billing_record_binding()
+	_test_paid_flag_scan()
+	var inputs: Dictionary = ReleaseReadiness.project_inputs({"name": "Android Release AAB", "options": {}}, "release")
+	_c("this project today: paid flag OFF (defaults AND loaded statics), scan clean, record NOT verified (template), no Play "
+		+ "licensing key, billing plugin not enabled; project_inputs carry all of them",
+		not ReleaseReadiness.paid_billing_enabled_in_code() and not bool(inputs["paid_billing_enabled"])
+		and (inputs["paid_flag_problems"] as Array).is_empty() and not bool(inputs["billing_release_verified"])
+		and not (inputs["billing_release_problems"] as Array).is_empty() and not bool(inputs["play_license_key_ok"])
+		and not bool(inputs["billing_plugin_enabled"]) and not ReleaseReadiness.play_license_key_ok()
 		and not ReleaseReadiness.billing_release_verified(ReleaseReadiness.BILLING_RELEASE_CFG)
 		and FileAccess.file_exists(ReleaseReadiness.BILLING_RELEASE_CFG))
+	var tool_script: Script = load("res://tools/release/make_billing_record.gd") as Script
+	var tool_src: String = FileAccess.get_file_as_string("res://tools/release/make_billing_record.gd")
+	_c("record tool parses; dry run unless --confirm-a36-licence-tester-proof; writes only via write_billing_record",
+		tool_script != null and tool_src.contains("\"--confirm-a36-licence-tester-proof\"")
+		and tool_src.contains("ReleaseReadiness.write_billing_record(") and tool_src.contains("DRY RUN"))
+
+
+## RC P1-2: the owner record is bound to versionCode + Play key SHA-256 + SHA-256 pins of every billing file.
+func _test_billing_record_binding() -> void:
+	var path: String = "user://qa_billing_release.cfg"
+	var pins: Dictionary = ReleaseReadiness.billing_record_pins()
+	var expected: Array[String] = ["res://scripts/game/billing/billing_service.gd", "res://scripts/game/billing/purchase_verifier.gd",
+		"res://scripts/game/billing/play_billing_backend.gd", "res://scripts/game/billing/iap_catalog.gd",
+		"res://scripts/game/starter_pack.gd", "res://scripts/autoload/save_manager.gd", "res://scripts/autoload/save_file.gd",
+		"res://addons/GodotGooglePlayBilling/BillingClient.gd",
+		"res://addons/GodotGooglePlayBilling/bin/release/GodotGooglePlayBilling-release.aar"]
+	var covered: bool = true
+	for file in expected:
+		covered = covered and pins.has(file) and String(pins[file]).length() == 64
+	var plugin_ok: bool = String(pins["res://addons/GodotGooglePlayBilling/BillingClient.gd"]) \
+		== String(ReleaseReadiness.BILLING_PLUGIN_FILES["BillingClient.gd"])
+	_c("pins: every billing/*.gd + starter_pack + save_manager + save_file + the 6 plugin files (SHA-256; record cfg not "
+		+ "pinned) (%d files)" % pins.size(), covered and plugin_ok and pins.size() >= 15
+		and not pins.has(ReleaseReadiness.BILLING_RELEASE_CFG))
+	var key_sha: String = "ab".repeat(32)
+	var refused: bool = ReleaseReadiness.write_billing_record(path, "", 7, pins, key_sha) == ERR_INVALID_PARAMETER \
+		and ReleaseReadiness.write_billing_record(path, "proof", 7, pins, "") == ERR_INVALID_PARAMETER \
+		and ReleaseReadiness.write_billing_record(path, "proof", 0, pins, key_sha) == ERR_INVALID_PARAMETER \
+		and not FileAccess.file_exists(path)
+	var written: bool = ReleaseReadiness.write_billing_record(path, "build/release_sprint/a36/billing_proof.md", 7, pins,
+		key_sha) == OK
+	var bound: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, key_sha)
+	var other_code: Array = ReleaseReadiness.billing_release_problems(path, 8, pins, key_sha)
+	var other_key: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, "cd".repeat(32))
+	var no_key: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, "")
+	var changed: Dictionary = pins.duplicate()
+	changed["res://scripts/game/billing/billing_service.gd"] = "00".repeat(32)
+	var changed_file: Array = ReleaseReadiness.billing_release_problems(path, 7, changed, key_sha)
+	var added: Dictionary = pins.duplicate()
+	added["res://scripts/game/billing/new_backdoor.gd"] = "11".repeat(32)
+	var new_file: Array = ReleaseReadiness.billing_release_problems(path, 7, added, key_sha)
+	var removed: Dictionary = pins.duplicate()
+	removed.erase("res://scripts/game/starter_pack.gd")
+	var gone_file: Array = ReleaseReadiness.billing_release_problems(path, 7, removed, key_sha)
+	var text: String = FileAccess.get_file_as_string(path)
+	_c("record writer refuses empty evidence / no key / versionCode < 1; written record has the header + verified + pins",
+		refused and written and text.begins_with("; Paid-store release record") and text.contains("verified=true")
+		and text.contains("billing_service.gd"))
+	_c("bound record verifies ONLY the same build: versionCode / key / changed file / new billing file / dropped file each "
+		+ "→ named problem", bound.is_empty() and str(other_code).contains("versionCode 7 recorded, build is 8")
+		and str(other_key).contains("key differs") and str(no_key).contains("no Play licensing key")
+		and str(changed_file).contains("changed since verified: scripts/game/billing/billing_service.gd")
+		and str(new_file).contains("not pinned: scripts/game/billing/new_backdoor.gd")
+		and str(gone_file).contains("no longer a billing file: scripts/game/starter_pack.gd"))
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("billing", "verified", "true")
+	cfg.save(path)
+	var string_true: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, key_sha)
+	cfg.set_value("billing", "verified", true)
+	cfg.set_value("billing", "evidence", "  ")
+	cfg.save(path)
+	var blank_evidence: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, key_sha)
+	cfg.set_value("billing", "evidence", "proof")
+	cfg.set_value("billing", "files", "not a dictionary")
+	cfg.save(path)
+	var bad_files: Array = ReleaseReadiness.billing_release_problems(path, 7, pins, key_sha)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_c("record parser fail-closed: \"true\" string / blank evidence / files not a dictionary / missing file → problems; the "
+		+ "old verified=true + evidence-only record no longer passes", str(string_true).contains("verified is not true")
+		and str(blank_evidence).contains("no evidence") and bad_files.size() >= pins.size()
+		and ReleaseReadiness.billing_release_problems("user://no_such_billing_release.cfg", 7, pins, key_sha)
+			== ["record missing / unreadable"]
+		and not ReleaseReadiness.billing_release_verified("user://no_such_billing_release.cfg"))
+	var template := ConfigFile.new()
+	_c("committed record is the UNVERIFIED template (verified=false, no evidence / version / key / pins)",
+		template.load(ReleaseReadiness.BILLING_RELEASE_CFG) == OK and template.get_value("billing", "verified") == false
+		and String(template.get_value("billing", "evidence")).is_empty() and int(template.get_value("billing", "version_code")) == 0
+		and (template.get_value("billing", "files") as Dictionary).is_empty())
+
+
+## RC P1-1: static scan of shipped code for runtime paid-switch writes + canonical flag declarations.
+func _test_paid_flag_scan() -> void:
+	var root: String = "user://qa_flag_scan"
+	DirAccess.make_dir_recursive_absolute(root + "/game/billing")
+	DirAccess.make_dir_recursive_absolute(root + "/ui/deep")
+	var clean_catalog: String = FileAccess.get_file_as_string("res://scripts/game/billing/iap_catalog.gd")
+	var clean_starter: String = FileAccess.get_file_as_string("res://scripts/game/starter_pack.gd")
+	_write(root + "/game/billing/iap_catalog.gd", clean_catalog)
+	_write(root + "/game/starter_pack.gd", clean_starter)
+	_write(root + "/ui/ok.gd", "extends Node\n## IapCatalog.store_enabled = true (comment only)\nfunc f() -> void:\n"
+		+ "\tif IapCatalog.store_enabled == false or StarterPack.billing_enabled != true:\n\t\tprint(\"store_enabled = on\")\n")
+	var clean: Array = ReleaseReadiness.paid_flag_problems(root)
+	_write(root + "/ui/deep/bad.gd", "extends Node\nfunc f() -> void:\n\tIapCatalog.store_enabled = true\n"
+		+ "\tStarterPack.offer_enabled=OS.has_feature(\"android\")\n\tStarterPack.billing_enabled |= true\n"
+		+ "\tIapCatalog.set(\"store_enabled\", true)\n\tStarterPack.restore_policy = 1\n"
+		+ "\tProjectSettings.set_setting(\"squishy/billing/play_license_public_key\", \"x\")\n")
+	_write(root + "/game/billing/iap_catalog.gd", clean_catalog.replace(
+		"static var store_enabled: bool = STORE_ENABLED_DEFAULT", "static var store_enabled: bool = OS.has_feature(\"android\")"))
+	var dirty: Array = ReleaseReadiness.paid_flag_problems(root)
+	var text: String = str(dirty)
+	_c("scan: comments, comparisons and string contents are NOT hits (clean tree → [])", clean.is_empty())
+	_c("scan: assignment (=, no spaces, |=), dynamic set by name, restore_policy seam, key setting write, changed "
+		+ "store_enabled initialiser → 7 CODE problems with file:line (%d)" % dirty.size(), dirty.size() == 7
+		and text.contains("ui/deep/bad.gd:3") and text.contains("ui/deep/bad.gd:4") and text.contains("ui/deep/bad.gd:5")
+		and text.contains("ui/deep/bad.gd:6") and text.contains("ui/deep/bad.gd:7") and text.contains("ui/deep/bad.gd:8")
+		and text.contains("iap_catalog.gd: paid flag declaration changed"))
+	_c("scan: the real scripts/ tree is clean", ReleaseReadiness.paid_flag_problems(ReleaseReadiness.PAID_FLAG_SCAN_ROOT).is_empty())
+	_rm_tree(root)
+
+
+func _with(base: Dictionary, extra: Dictionary) -> Dictionary:
+	var out: Dictionary = base.duplicate()
+	for key: String in extra:
+		out[key] = extra[key]
+	return out
+
+
+func _write(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _rm_tree(dir: String) -> void:
+	var access := DirAccess.open(dir)
+	if access == null:
+		return
+	for file in access.get_files():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir.path_join(file)))
+	for sub in access.get_directories():
+		_rm_tree(dir.path_join(sub))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
 
 
 static func _blocked_by(result: Dictionary, category: String, needle: String) -> bool:

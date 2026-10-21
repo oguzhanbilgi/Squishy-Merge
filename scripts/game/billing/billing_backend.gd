@@ -8,7 +8,9 @@ extends RefCounted
 ## Sözleşme:
 ##   - Bütün sinyaller ana (oyun) iş parçacığında gelir.
 ##   - Satın alma sözlüğü NORMAL biçimdedir (`purchase(...)`): {product_ids: Array[String], token: String,
-##     state: PurchaseState, acknowledged: bool}. Sipariş kimliği / ham imza taşınmaz (gizlilik; gerek yok).
+##     state: PurchaseState, acknowledged: bool, quantity: int} + (RC P1-3) Play'in imzalı verisi `original_json` ve
+##     `signature` (PurchaseVerifier doğrular). Bunlar YALNIZ bellekte, doğrulama için taşınır — loglanmaz / kaydedilmez.
+##     Sipariş kimliği / paket adı ayrı alan olarak taşınmaz (imzalı JSON'un içindedir).
 ##   - Ürün ayrıntısı NORMAL biçimdedir (`product_detail(...)`): {product_id, title, formatted_price, price_micros,
 ##     currency_code}. `formatted_price` Play'in yerelleştirilmiş fiyat metnidir — kodda fiyat YOK.
 ##   - Yanıt kodları Google Play Billing Library `BillingResponseCode` değerleridir (aşağıdaki enum).
@@ -102,9 +104,11 @@ func consume(_token: String) -> void:
 
 # --- Normal biçim yardımcıları (arka uçlar ve testler) ------------------------------------------------------------------
 
-static func purchase(product_id: String, token: String, state: int, acknowledged: bool = false) -> Dictionary:
+## İmzasız normal biçim (imza / original_json yok — FakeBillingBackend yayarken TEST anahtarıyla imzalar).
+static func purchase(product_id: String, token: String, state: int, acknowledged: bool = false,
+		quantity: int = 1) -> Dictionary:
 	var ids: Array[String] = [product_id]
-	return {"product_ids": ids, "token": token, "state": state, "acknowledged": acknowledged}
+	return {"product_ids": ids, "token": token, "state": state, "acknowledged": acknowledged, "quantity": quantity}
 
 
 static func product_detail(product_id: String, formatted_price: String, title: String = "",

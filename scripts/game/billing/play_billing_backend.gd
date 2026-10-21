@@ -21,7 +21,8 @@ extends BillingBackend
 ##   ürün       {product_id, title, one_time_purchase_offer_details_list: [{formatted_price, price_amount_micros,
 ##              price_currency_code, offer_id, ...}]}
 ## Eklenti sürümü değişirse bu dosya ve PLUGIN_DOWNLOAD_REQUEST yeniden doğrulanmalı (A36 test kanalı kapısı).
-## Jeton / sipariş kimliği / imza / original_json LOGLANMAZ ve dışarı taşınmaz (yalnız normal biçim).
+## Jeton / sipariş kimliği / imza / original_json LOGLANMAZ ve kaydedilmez. RC P1-3/P1-4: `original_json` + `signature` +
+## `quantity` normal biçimle BillingService'e (yalnız bellekte) gider — PurchaseVerifier imzayı ve adedi doğrular.
 
 const SINGLETON_NAME: String = "GodotGooglePlayBilling"
 const CLIENT_CLASS: String = "BillingClient"
@@ -206,7 +207,9 @@ static func normalize_detail(raw: Dictionary) -> Dictionary:
 		String(raw.get("title", "")), int(chosen.get("price_amount_micros", 0)), String(chosen.get("price_currency_code", "")))
 
 
-## Eklentinin satın alma listesi → normal biçim (yalnız gerekli alanlar; sipariş kimliği / imza / original_json alınmaz).
+## Eklentinin satın alma listesi → normal biçim (yalnız gerekli alanlar). Sipariş kimliği / paket adı ayrı alınmaz;
+## imzalı veri (`original_json`) + `signature` + `quantity` doğrulama için taşınır (eksik adet = 1 — Play'in varsayılanı;
+## sayı olmayan adet = 0 → hak reddedilir). İmza / imzalı veri metin değilse "" (doğrulama başarısız, fail-closed).
 static func normalize_purchases(list: Variant) -> Array:
 	var out: Array = []
 	if not (list is Array):
@@ -220,9 +223,15 @@ static func normalize_purchases(list: Variant) -> Array:
 		if raw_ids is Array or raw_ids is PackedStringArray:
 			for id: Variant in raw_ids:
 				ids.append(String(id))
+		var quantity_raw: Variant = raw.get("quantity", 1)
+		var quantity: int = int(quantity_raw) if (typeof(quantity_raw) == TYPE_INT or typeof(quantity_raw) == TYPE_FLOAT) else 0
+		var signed_data: Variant = raw.get("original_json", "")
+		var signature: Variant = raw.get("signature", "")
 		out.append({"product_ids": ids, "token": String(raw.get("purchase_token", "")),
 			"state": int(raw.get("purchase_state", PurchaseState.UNSPECIFIED)),
-			"acknowledged": raw.get("is_acknowledged", false) == true})
+			"acknowledged": raw.get("is_acknowledged", false) == true, "quantity": quantity,
+			"original_json": String(signed_data) if typeof(signed_data) == TYPE_STRING else "",
+			"signature": String(signature) if typeof(signature) == TYPE_STRING else ""})
 	return out
 
 
