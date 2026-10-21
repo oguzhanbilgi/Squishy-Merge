@@ -6,6 +6,9 @@ Godot 4.6.3-stable / GDScript. Android hedefli.
 ## Durum
 Aktif geliştirme — bkz. `PROJECT_CONTEXT.md` (güncel durum) ve
 `GAME_DESIGN.md` (oyun tasarımı spec'i).
+Dil: İngilizce (varsayılan) + Türkçe. Gelir: Google AdMob reklamları + 8 isteğe bağlı Google Play
+uygulama içi ürünü (fiyatlar yalnız Google Play'den; ücretli mağaza gerçek Play test satın alma kanıtına
+kadar kapalı — `docs/monetization/IAP_CONTRACT.md`).
 
 ## Geliştirme ortamı
 - Godot 4.6.3-stable — **projeyi başka bir Godot sürümüyle açma**, `project.godot`'u sessizce 4.7'ye çevirir (ayrıntı: `CLAUDE.md`)

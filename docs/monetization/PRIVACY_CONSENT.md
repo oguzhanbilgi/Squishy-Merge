@@ -196,6 +196,10 @@ durum görüyor (`monetization_test` "ABD eyalet mesajı").
   geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar
   eklenir." — owner / hukuk incelemesinde, AGE_BAND_ROUTING §9.7. Ayarlar'da ayrıca
   "Yaş bilgisi → Güncelle" satırı, yalnız TEEN / ADULT'ta.)*
+  *(Sonra: RC1 / IAP + yerelleştirme, 2026-10-20 — "uygulama içi satın alma yok" ifadesi TARİHSEL. Metin artık
+  `localization/core.csv` `SET_PRIVACY_TEXT` anahtarında, İngilizce varsayılan + Türkçe; "satın alma yok" yerine
+  isteğe bağlı uygulama içi satın almaların sunulabileceğini, ödemeyi Google Play'in işlediğini, oyunun kart bilgisini
+  görmediğini ve yalnız ürünü teslim etmek için gerekeni sakladığını söylüyor. Owner / hukuk incelemesi yine geçerli.)*
 - **"Gizlilik seçenekleri" satırı** (`lock`): yalnız
   `MonetizationManager.privacy_options_required()` true iken görünür — M9-01:
   UMP `getPrivacyOptionsRequirementStatus() == REQUIRED`. "Aç" →
@@ -217,6 +221,7 @@ durum görüyor (`monetization_test` "ABD eyalet mesajı").
 | Gerçek reklam birimleri (App ID + 3 birim) | owner, AdMob konsolu | ADS_SYSTEM §8 |
 | Gizlilik politikası URL'i | owner barındırır (Play: konsolda VE uygulama içinde) | checklist §B, §5 |
 | Play Data safety | owner, Play Console | [../DATA_SAFETY_INVENTORY.md](../DATA_SAFETY_INVENTORY.md) |
+| Uygulama içi satın alma (RC1, 8 ürün, bayrak KAPALI) | gizlilik politikası Google Play ödemesini, cihazdaki satın alma defterini ve Reklamları Kaldır'ı anlatmalı; Data safety "Satın alma geçmişi" cevabı OPEN (owner). Reklamları Kaldır UMP / rıza akışını DEĞİŞTİRMEZ (ödüllü reklamlar kalır) | [../DATA_SAFETY_INVENTORY.md](../DATA_SAFETY_INVENTORY.md) §5a · [IAP_CONTRACT.md](IAP_CONTRACT.md) §4 · checklist #30–#35 |
 
 ## 7. Cihaz doğrulama durumu
 

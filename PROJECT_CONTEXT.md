@@ -89,6 +89,19 @@ alınacak — şimdi tahmin/vaat yok.
 [Current release blockers](#current-release-blockers) +
 [Next action](#next-action); aşağıdaki "Milestone tarihçesi" değil.
 
+- **RC1 release-doc eşitlemesi (2026-10-21; yalnız doküman, `task/rc-release-docs`, taban `0b4131e` =
+  `sprint/integration-wave4`, main'de DEĞİL — main hâlâ `b48899b`):** owner kararı (2026-10-20) uygulandı ve
+  entegrasyon dalında: **8 uygulama içi ürün** (`starter_pack_v1`, `power_mini_v1`, `power_super_v1`, `power_mega_v1`,
+  `dough_small_v1`, `dough_large_v1`, `dough_giant_v1`, `remove_ads_lifetime_v1`; `IapCatalog`, sözleşme
+  [IAP_CONTRACT.md](docs/monetization/IAP_CONTRACT.md)) + `BillingService` + Mağaza V4 + `no_ads`, **ücretli mağaza
+  bayrağı KAPALI** (gerçek Play lisans-test kanıtına kadar); fiyatlar yalnız Google Play'den; Reklamları Kaldır = banner
+  yok + otomatik geçiş yok, isteğe bağlı ödüllü reklamlar kalır; resmî Play Billing eklentisi 3.3.0 repoda ve kapıda
+  SHA-sabitli ama `project.godot`'ta etkin değil (owner onayı). Oyun **İngilizce varsayılan + Türkçe**. GAME_DESIGN kilitli
+  ekonomi sayıları DEĞİŞMEDİ (ALT-A / ALT-D / ALT-A+D onaylı DEĞİL). Bu bölümdeki daha eski "Phase 1B / Billing
+  UYGULANMADI", "ürün dili Türkçe" ifadeleri yazıldıkları anın kaydıdır (tarihsel). Release denetimi: repo dışı
+  `build/release_sprint/rcdoc/RELEASE_AUDIT.md`; IAP release maddeleri
+  [ANDROID_RELEASE_CHECKLIST.md](docs/ANDROID_RELEASE_CHECKLIST.md) #30–#35.
+
 - **Product Vision V3 — AKTİF** ([GitHub Issue #1](https://github.com/oguzhanbilgi/Squishy-Merge/issues/1) — UI/UX
   yenileme, ödüllü güçler, görevler, başlangıç paketi, harita ve meydan okuma yol haritası; ürün planının kalıcı
   kaydı). İlerleme: **TASK/057 TAMAM + MAIN** · **TASK/058 Ana Sayfa V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Ana Sayfa V3) · **TASK/059 Harita V3 TAMAM + MAIN** (owner görsel onayı APPROVED — yalnız Harita V3) · **TASK/060 Gameplay HUD V3 + Ödüllü Güçler TAMAM + MAIN** (owner görsel + elle Samsung A36 onayı APPROVED — yalnız TASK/060) · **TASK/061 Günlük & Görevler V3 TAMAM + MAIN** (owner görsel onayı APPROVED + elle Samsung A36 testi PASS + kayıt güvenliği sertleştirmesi — yalnız TASK/061) · **TASK/062 Phase 1A Mağaza V3 + satın alma kayıt güvenliği APPROVED / COMPLETE** (owner görsel onayı + Samsung A36 elle 7 / 7 PASS; yerel dalda commit, push YOK, **main entegrasyonu PENDING**; Phase 1B Başlangıç Paketi / Billing UYGULANMADI) · sonraki
@@ -271,7 +284,8 @@ alınacak — şimdi tahmin/vaat yok.
   (Godot export'u `Root/Backdrop` çapalarını sıfırlıyordu → cihazda Mağaza / Koleksiyon / Profil düz gri; üç ekranın
   `_ready()`'sinde tam ekran çapa); son tam masaüstü kapısı 61 / 61 temiz, 8 163 kontrol, 0 FAIL, 0 SCRIPT ERROR, bot 2 / 2;
   QA062 veri korunarak güncellendi, gerçek A36'da üç ekran gece kasabası. Push YOK; Phase 1B (Başlangıç Paketi + Billing)
-  UYGULANMADI; Release PAUSED. Ayrıntı: PROJECT_STATUS §4.42, UI_VISUAL_SYSTEM §33.10–33.11. *(Aşağısı dal aşaması metni,
+  UYGULANMADI; Release PAUSED. *(Sonra, 2026-10-21: Phase 1B + 8 ürünlük billing entegrasyon dalında, bayrak KAPALI —
+  yukarıdaki RC1 maddesi.)* Ayrıntı: PROJECT_STATUS §4.42, UI_VISUAL_SYSTEM §33.10–33.11. *(Aşağısı dal aşaması metni,
   tarihsel.)* **TASK/062 Phase 1A + 1A.1 — Mağaza V3 + satın alma kayıt güvenliği — IMPLEMENTED, OWNER REVIEW PENDING
   (dalda, main'de DEĞİL)** (Phase 1A 2026-10-13; owner incelemesi sonrası Phase 1A.1 cila 2026-10-14 — hafif bölüm işaretleri,
   satılık parçada kilit yok, fiyat CTA'sında küçük "AL", stok 0 lacivert, oyun içi refill PENDING'de "KAYIT BEKLİYOR";
@@ -452,7 +466,8 @@ alınacak — şimdi tahmin/vaat yok.
   kısaltılmadı, girdi davranışı değişmedi. Gözlenen son sevkiyat puntoları: T2 / T5 / T7 19 px, diğer hedef adları 20
   px — tüm adlar tam. **Ürün dili gerçeği:** hedef kartının gerçek ürün dili Türkçe ve cihazda doğrulandı; EN metin
   sığdırma yalnız-test vekili (Godot çeviri hattından test kataloğu), RTL yalnız-test yerleşim vekili — bunlar
-  yerleşim sağlamlığını gösterir, sevkiyat dili desteği iddiası DEĞİL (üründe EN / AR kopya yok). **Doğrulama
+  yerleşim sağlamlığını gösterir, sevkiyat dili desteği iddiası DEĞİL (üründe EN / AR kopya yok). *(Sonra: owner kararı
+  2026-10-20 — ürün İngilizce varsayılan + Türkçe; EN kopya artık sevkiyat dili, AR / RTL hâlâ yok.)* **Doğrulama
   (entegrasyondan ÖNCE):** `target_card_text_fit_test` 328 / 328, 0 SCRIPT ERROR; taban farkı: kanonik `a8bf454` 141
   açık FAIL → son aday 0 FAIL; mutasyon 20 varyant — 19 / 19 uygulanabilir mutant açık FAIL ile öldü, 1 eşdeğer
   (satır yüksekliği yuvarlaması — Baloo2-Bold 16–20 px yükseklikleri tam sayı), her geri koyma bayt-aynı; inceleme 4
@@ -1126,11 +1141,21 @@ Bugün açık olan maddelerin tamamı — adımlar ve ayrıntı:
     kimlik doğrulaması (son bilinen durum: açılmadı / bekliyor), uygulama kaydı,
     512×512 ikon, 1024×500 feature graphic, ekran görüntüleri, mağaza metinleri,
     Data safety, IARC, hedef kitle formu (karar: madde 2) + reklam beyanı,
-    kapalı test kanalı.
+    kapalı test kanalı. *(RC1: varsayılan mağaza dili İngilizce (en-US) + Türkçe; IARC'ta dijital satın alma
+    sorusu ücretli ürünler yayına girecekse "Evet".)*
+11. **Uygulama içi satın alma (RC1, owner kararı 2026-10-20)** — ilk kapalı test için ENGEL DEĞİL (bayrak KAPALI
+    yüklenebilir). Ücretli mağazayı açmak için sırayla: payments profili → billing eklentisinin `project.godot`'ta
+    etkinleştirilmesi (owner onaylı tek satır) → BILLING izinli build iç teste → Play Console'da 8 ürün + fiyat → lisans
+    test kullanıcıları → Samsung A36'da gerçek test satın almaları → `scripts/game/billing/billing_release.cfg`
+    `verified=true` + kanıt → bayrak AÇIK build (versionCode +1). Bayrak koddan açılıp kayıt eksikse kapı OWNER engeli
+    verir. Data safety "Satın alma geçmişi" cevabı OPEN (DATA_SAFETY_INVENTORY §5a). Checklist #30–#35.
 
 Release kapısı 1–9'u denetler (bugün OWNER 10 · CONFIG 0 — madde 1 ve 2
 kapandı, madde 3 ayrı `UYUM:` satırı; TASK/040'ın CODE satırı TASK/041'de kapandı,
-aşağıda); 10 kodla denetlenemez. *(TASK/043 dalında: 3a ve 3b de denetlenir; madde 3
+aşağıda); 10 kodla denetlenemez. *(RC1, 2026-10-21: madde 11'in yalnız iki kod tarafı kapıda — billing
+eklentisi dosyalarının SHA-256 sabitlemesi (fark → CODE) ve bayrak AÇIK + eksik `billing_release.cfg` (→ OWNER); bayrak
+KAPALI'yken satır yok. Son tam kapı çıktısı `ac4b533`'te CODE 0 · CONFIG 0 · OWNER 10; `0b4131e` worktree'sinde kapı
+yerel `export_presets.cfg` olmadığı için preset okuyamadı — RC kapısı presetli checkout'ta yeniden koşulmalı.)* *(TASK/043 dalında: 3a ve 3b de denetlenir; madde 3
 owner kaydıyla kalktı → OWNER 10.)*
 
 **CODE blockers: 0** (TASK/041, main'de 2026-09-27; TASK/042 main'e alındıktan sonra da 0).
@@ -1200,6 +1225,12 @@ kuralı da bu sözleşmede.)*
 7. Play Store varlıkları / Play Console alanları (IARC, Data safety, hedef kitle, reklam beyanı)
 8. İlk gerçek imzalı üretim AAB'si (yalnız `tools/release/release_android.sh check` UPLOAD_CANDIDATE dedikten
    sonra)
+9. **RC1 (2026-10-21) — uygulama içi satın alma, ilk kapalı testten SONRA da olabilir:** payments profili → billing
+   eklentisini `project.godot`'ta etkinleştirme onayı → Play Console'da 8 ürün + fiyat (yalnız Play) → lisans test
+   kullanıcıları → Samsung A36 gerçek test satın almaları → `billing_release.cfg` kaydı → bayrak AÇIK build. Ayrıca:
+   mağaza girişi varsayılan dili İngilizce (en-US) + Türkçe; IARC / Data safety / gizlilik politikasında IAP farkı
+   (checklist #30–#35). Owner Play / AdMob adım sırası: repo dışı `build/release_sprint/rcdoc/RELEASE_AUDIT.md`.
+   Ekonomi önerisi ALT-A+D onaylı DEĞİL — kilitli sayılar aynen.
 
 **Paralel ürün işi — TASK/044 Player Meta V1:** ✅ **TAMAM, main'de** (owner onayıyla
 ff-only `327dd60 → 239f2e7`, 2026-09-28). **Samsung A36 yerel kapısı GEÇTİ (2026-09-28,
@@ -1464,7 +1495,9 @@ main entegrasyonu; Phase 1B (Başlangıç Paketi + Billing) owner kararlarıyla.
 gerçek A36 kapısı (1A.2) + Android export zemin düzeltmesi (1A.3 / 1A.4) tamamlandı, owner elle A36 7 / 7 PASS
 (2026-10-18); Phase 1A yerel dalda commit edildi (push YOK, main DEĞİŞMEDİ).
 **Şimdiki adım:** owner kararı — TASK/062 Phase 1A **main entegrasyonu** (ayrı onay; push / merge yapılmadı) ve
-**Phase 1B** (Başlangıç Paketi + Play Billing; UYGULANMADI, owner kararları gerekli). Sonraki sahiplik:
+**Phase 1B** (Başlangıç Paketi + Play Billing; UYGULANMADI, owner kararları gerekli). *(Sonra, 2026-10-21:
+Phase 1B, 8 ürünlük billing ve EN / TR yerelleştirme `sprint/integration-wave4`'te (`0b4131e`), bayrak KAPALI; main
+entegrasyonu ayrı owner onayı — yukarıdaki madde 9 ve Current state RC1 maddesi.)* Sonraki sahiplik:
 TASK/062 Mağaza / Başlangıç Paketi (+ ertelenen ekonomi değerlendirmesi: reklam kaynaklı
 Hamur enflasyonu — PENDING) · TASK/063
 Meydan Okuma · TASK/064 kalan cila (Koleksiyon / Profil / Ayarlar; banner'sız kabuk payı notu dahil). Açık doküman takibi

@@ -6,6 +6,11 @@
 > **UNVERIFIED** işaretli. Formu owner Play Console'da doldurur
 > ([ANDROID_RELEASE_CHECKLIST.md](ANDROID_RELEASE_CHECKLIST.md) §D). Hiçbir şey
 > gönderilmedi.
+>
+> **RC1 (2026-10-21) — uygulama içi satın alma farkı:** owner kararıyla (2026-10-20) ilk sürüm 8 ücretli ürün
+> içerebilir ve oyun **İngilizce varsayılan + Türkçe** dillidir. Billing kodu entegrasyon dalında, ücretli mağaza
+> bayrağı **KAPALI** (gerçek Play lisans-test kullanıcısı kanıtına kadar). Aşağıdaki "satın alma YOK" satırları
+> 2026-10-20 öncesi durumdur (tarihsel); güncel envanter **§5a**.
 
 ## 1. Özet
 
@@ -17,7 +22,8 @@
 | Analitik | **YOK** | — | §5 |
 | Hesap / giriş / sunucu / bulut kayıt | **YOK** | — | §5 |
 | Crash raporlama SDK'sı | **YOK** | — | §5 |
-| Uygulama içi satın alma / Billing | **YOK** | — | §5 |
+| ~~Uygulama içi satın alma / Billing~~ | ~~**YOK**~~ *(tarihsel, 2026-10-20 öncesi)* | — | §5 |
+| Uygulama içi satın alma / Google Play Billing (8 ürün; bayrak KAPALI) | Ödeme verisi Google Play'de; oyun yalnız ack / consume çağrısını Play billing servisine yapar, kendi sunucusu YOK | Google Play | §5a |
 
 ## 2. Oyunun kendi verisi (kod gerçeği)
 
@@ -127,8 +133,34 @@
 - Crash raporlama SDK'sı YOK (Play Console "Android vitals" Google Play'in
   kendi verisidir, uygulamanın topladığı veri değildir).
 - Hesap / giriş / sunucu / bulut kayıt / skor tablosu YOK.
-- Uygulama içi satın alma / Play Billing YOK (Güç Paketi hâlâ yalnız tasarım).
+- ~~Uygulama içi satın alma / Play Billing YOK (Güç Paketi hâlâ yalnız tasarım).~~ *(Tarihsel, 2026-10-20 öncesi —
+  güncel durum §5a.)*
 - Konum, kişiler, kamera, mikrofon, dosya depolama erişimi YOK.
+
+## 5a. Uygulama içi satın alma — Google Play Billing (RC1, 2026-10-21; kod gerçeği)
+
+- **Ürünler (owner kararı 2026-10-20, tek kaynak `scripts/game/billing/iap_catalog.gd`, sözleşme
+  [monetization/IAP_CONTRACT.md](monetization/IAP_CONTRACT.md)):** `starter_pack_v1`, `power_mini_v1`, `power_super_v1`,
+  `power_mega_v1`, `dough_small_v1`, `dough_large_v1`, `dough_giant_v1`, `remove_ads_lifetime_v1`. Kodda fiyat YOK —
+  gösterilen fiyat yalnız Google Play'in yerelleştirilmiş fiyatı; fiyat yüklenmezse ürün gösterilmez.
+- **Bayrak:** `IapCatalog.STORE_ENABLED_DEFAULT = false` ve `StarterPack.BILLING_ENABLED_DEFAULT = false` → bugünkü
+  build'de `BillingService` hiç kurulmaz, Play'e bağlanılmaz, ücretli bölümler gizli. Bayrak gerçek Play lisans-test
+  kullanıcısı kanıtı (`scripts/game/billing/billing_release.cfg` `verified=true` + kanıt) olmadan açılırsa release kapısı
+  OWNER engeli verir.
+- **Eklenti:** resmî `godot-google-play-billing` 3.3.0 (Play Billing Library 9.1.0) `addons/GodotGooglePlayBilling/`
+  altında, değiştirilmemiş (kapı 6 dosyanın SHA-256'sını sabitler). `project.godot [editor_plugins]`'te **etkin değil** →
+  AAR / `billing-ktx` / `com.android.vending.BILLING` izni bugünkü build'e girmez; etkinleştirmek ayrı owner onayı.
+- **Bayrak açıkken cihazda kalan (yalnız oyun kaydında, cihazdan çıkmaz):** satın alma defteri `iap.granted` — ürün
+  kimliği, purchase token'ın **SHA-256 karması** (ham token saklanmaz), zaman damgası, ack / consume / iade durumu;
+  Başlangıç Paketi teklif penceresi; `no_ads` hakkı (Reklamları Kaldır). Sunucu / hesap / analitik YOK.
+- **Cihazdan çıkan:** ödeme, kart ve fatura verisi oyuna hiç gelmez — Google Play'in ödeme sayfası kendi şartlarıyla
+  işler. Oyun yalnız Play billing servisine ürün sorgusu, satın alma başlatma, acknowledge / consume çağrısı yapar.
+- **Reklamları Kaldır:** banner + otomatik geçiş reklamı kapanır; oyuncunun başlattığı ödüllü reklamlar, UMP ve yaş
+  bandı yönlendirmesi aynen kalır → GMA SDK verisi (§3) satın alan oyuncuda da toplanabilir.
+- **Data safety cevabı:** önerilen cevaplar repo dışı `build/release_sprint/release/DATA_SAFETY_ANSWERS.md` §3'te
+  (sunucu yokken "Satın alma geçmişi = Hayır" önerisi); resmî metinle kesinleşmedi → **OPEN, owner kararı**.
+  Uygulama içi gizlilik özeti (`localization/core.csv` `SET_PRIVACY_TEXT`, EN + TR) isteğe bağlı satın almayı ve Google
+  Play'in ödemeyi işlediğini zaten söylüyor.
 
 ## 6. Play "Data safety" formu — owner için girdi haritası (CEVAP DEĞİL)
 
@@ -144,3 +176,4 @@
 | Reklam kimliği beyanı | uygulama reklam kimliğini kullanıyor (GMA, `AD_ID` izni) | Play "Advertising ID" formu — ürün kitlesi 13+ (2026-09-25): `AD_ID` izni bugün kalıyor (yalnız çocuklara yönelik kitlede çıkarılırdı, AUDIENCE_DECISION §3); 13–17 genç reklam işlemi / yargı bölgesi uyumu AÇIK (§2.2) ve reklam kimliği kullanımını etkileyebilir; formun cevabı owner'ın |
 | "Contains ads" | **Evet** (banner, ödüllü, geçiş) | Play "Ads" beyanı |
 | Hesap oluşturma | Yok | — |
+| Uygulama içi satın alma (RC1, §5a) | ödeme verisi Google Play'de; oyun yalnız cihazda defter (token karması) tutar, sunucu yok; bayrak KAPALI | "Finansal bilgi / Satın alma geçmişi" cevabı **OPEN — owner** (öneri: repo dışı `DATA_SAFETY_ANSWERS.md` §3); doğrulama sunucusu eklenirse yeniden değerlendirilir |

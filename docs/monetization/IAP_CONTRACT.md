@@ -5,6 +5,14 @@ code half). Every agent branches from it. Owner decisions: 8 paid products (tabl
 NOT allowed in this wave: main merge, push, Play Console product creation, production billing ON, real purchases, paid
 backend, production AdMob ids, AAB upload, owner save changes, touching other QA apps.
 
+> **RC1 status (2026-10-21, docs only):** contract implemented on `sprint/integration-wave4` (`0b4131e`; not on main).
+> Store flag OFF (`STORE_ENABLED_DEFAULT = false`, `StarterPack.BILLING_ENABLED_DEFAULT = false`); billing plugin 3.3.0
+> present + SHA-pinned by the release gate but NOT enabled in `project.godot [editor_plugins]` (owner-approved one-line
+> change). Prices come only from Google Play. Going live needs the owner's Play steps (payments profile, 8 products,
+> licence testers, real A36 test purchases) and then `scripts/game/billing/billing_release.cfg` `verified=true` +
+> evidence — see `docs/ANDROID_RELEASE_CHECKLIST.md` #30–#35. GAME_DESIGN locked economy numbers are unchanged
+> (ALT-A / ALT-D are NOT approved).
+
 ## 1. Catalog (single source: `IapCatalog`)
 8 products, no prices in code. NON_CONSUMABLE: `starter_pack_v1` (3× each power + 500 Dough, 72 h offer, once ever),
 `remove_ads_lifetime_v1` (entitlement `no_ads`). CONSUMABLE: `power_mini_v1` 3× each, `power_super_v1` 6× each,

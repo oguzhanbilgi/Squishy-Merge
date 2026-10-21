@@ -173,7 +173,9 @@ yaş ekranı ──> türetilmiş bant kaydedilir (tek yazma), ham tarih atılı
   saklanan geçiş günü de gösterilmez).
 - 720×1280 (en kısa tuval), 320 / 360 / 390 dp oranları (640×1422, 720×1600, 780×1688), A36
   (1080×2340) ve 540×960'ta pencere ekranda, tuşlar / alanlar / DEVAM panelde, gövde
-  kaydırılmıyor (`age_gate_test`). Dil yalnız Türkçe; oyunda RTL yok.
+  kaydırılmıyor (`age_gate_test`). Dil yalnız Türkçe; oyunda RTL yok. *(Sonra: owner kararı 2026-10-20 — oyun
+  İngilizce varsayılan + Türkçe; yaş ekranı metinleri `AGE_` anahtarlarıyla iki dilde. "Yalnız Türkçe" TARİHSEL; RTL
+  yine yok. Yaş bandı yönlendirmesi dilden bağımsız, DEĞİŞMEDİ.)*
 
 ### 3.1 TASK/046.1 yeniden tasarım (GÜNCEL — yukarıdaki §3 TASK/043 tarihçesi)
 

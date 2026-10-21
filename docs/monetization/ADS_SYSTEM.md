@@ -93,10 +93,12 @@
 | Banner (uyarlanabilir sabit, alt) | ✅ Ana Sayfa / Harita / Mağaza / Koleksiyon / oyun (M8.9-02 ile Harita + oyun eklendi; cihazda henüz değil) | sonuç ekranında GİZLİ; onboarding bitmeden yuva yok |
 | Geçiş (interstitial) reklamı (M8.9-02) | ✅ bağlı, test birimi, cihazda henüz değil | ~~900 sn AKTİF süre~~ → **TASK/052: önceki gerçek gösterimden bu yana ≥ 2 kesinleşen NORMAL round VE ≥ 300 sn AKTİF süre** (`AdPolicy`, §18) → uygun; YALNIZ round bitişi molasında, sonuçtan önce; 60 sn tam ekran beklemesi (DAILY_REWARDS §8) |
 | Rewarded interstitial / app-open / native / mediation | ❌ bilerek YOK | — (app-open TASK/052'de değerlendirildi, ertelendi — §18.4) |
-| IAP / Billing, analitik sağlayıcı, üretim kimlikleri | ❌ bu milestone'da yok | sonraki adımlar |
+| ~~IAP / Billing~~, analitik sağlayıcı, üretim kimlikleri | ❌ bu milestone'da yok *(M8.9 anı; IAP kısmı tarihsel — aşağıdaki RC1 satırı)* | sonraki adımlar |
+| **Reklamları Kaldır** (`remove_ads_lifetime_v1`, `no_ads` hakkı — RC1, owner kararı 2026-10-20) | ✅ kodda (`MonetizationManager.set_ads_removed`), ücretli mağaza bayrağı KAPALI; gerçek Play test satın alması YOK | hak varken **banner yok** (yükleme / gösterim yok, yuva 0) + **otomatik geçiş reklamı yok** (hazır olan atılır); oyuncunun başlattığı **ödüllü reklamlar kalır**; UMP / rıza ve yaş bandı yönlendirmesi DEĞİŞMEZ; hak geri yüklemede türetilir, iade / geri alma sonrası kalkar ([IAP_CONTRACT.md](IAP_CONTRACT.md) §4) |
 
 Hamur satın alma yolu (`PowerUpEconomy.purchase`) reklamdan tamamen bağımsız
-kaldı; skinler asla reklam/paraya bağlı değil.
+kaldı; skinler asla reklam/paraya bağlı değil. *(RC1, 2026-10-20 owner kararı: koleksiyon parçaları yine doğrudan
+ücretli ürün DEĞİL; 8 ücretli ürün ve fiyatın yalnız Google Play'den gelmesi — [IAP_CONTRACT.md](IAP_CONTRACT.md).)*
 
 > **TASK/047 Günlük meydan okuma (MEYDAN OKUMA — GAME_DESIGN §5.11):** yeni reklam yerleşimi
 > DEĞİL. Meydan okuma round'unun bitişi (başarı / kayıp) round-sonu geçiş reklamı denemesini
