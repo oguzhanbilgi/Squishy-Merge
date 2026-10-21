@@ -94,6 +94,7 @@ const INTERNAL_ONLY: PackedStringArray = [
 	"res://scripts/game/billing/billing_backend.gd",
 	"res://scripts/game/billing/fake_billing_backend.gd",
 	"res://scripts/game/billing/play_billing_backend.gd",
+	"res://scripts/game/billing/purchase_verifier.gd",
 	"res://scripts/game/starter_pack.gd",
 	"res://scripts/i18n/localization.gd",
 ]
