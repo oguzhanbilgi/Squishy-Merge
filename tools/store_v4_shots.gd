@@ -20,6 +20,8 @@ extends Node
 ##   13_failed          PURCHASE FAILED window
 ##   14_owned           Remove Ads owned (✓ OWNED, lifetime)
 ##   15_offer_pending   Starter Pack payment pending (card state)
+##   16_not_saved       NOT SAVED YET window        17_already_owned  ALREADY OWNED window
+##   18_unavailable     STORE UNAVAILABLE window    19_toast_starter  longest grant toast (Starter Pack)
 ##
 ##   godot --resolution GxY --path . res://tools/store_v4_shots.tscn -- <out> [GxY] [banner|a36] [lang=en|tr] [only=01,…]
 ## Exit: 0 ok · 3 size error · 4 headless · 5 PNG error · 6 no frame.
@@ -242,6 +244,24 @@ func _run_states() -> void:
 		_close_dialog()
 		await _settle()
 		await _capture("15_offer_pending")
+	# RC-LOC: the remaining purchase-state windows (text fit review; opened directly — same window the screen shows).
+	for spec: Array in [["16", "16_not_saved", StorePurchaseDialog.Status.SAVE_FAILED],
+			["17", "17_already_owned", StorePurchaseDialog.Status.OWNED],
+			["18", "18_unavailable", StorePurchaseDialog.Status.UNAVAILABLE]]:
+		if _wants(String(spec[0])):
+			_shop().store().dialog().open_status(int(spec[2]))
+			await _settle()
+			await _capture(String(spec[1]))
+			_close_dialog()
+			await _settle()
+	if _wants("19"):
+		# Longest grant toast (STARTER PACK ADDED / BAŞLANGIÇ PAKETİ EKLENDİ) over the offer card, as the store shows it.
+		await _scroll_to(&"offer")
+		_shop().show_feedback(StoreText.t("IAP_TOAST_STARTER"), UiTokens.MINT, UiTokens.TEXT_ON_ACCENT,
+			_shop().store().offer_card())
+		await _settle()
+		await _capture("19_toast_starter")
+		_shop().hide_feedback()
 
 
 func _write_fixture() -> void:

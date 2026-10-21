@@ -13,6 +13,9 @@ extends Node
 ##   D yükleme          her CSV'nin en + tr çevirisi kayıtlı; her anahtar CSV'deki metne çözülür (yeniden içe aktarma
 ##                      gerekmiyor)
 ##   E reklam notları   MonetizationManager.NOTE_* anahtar; en / tr farklı, Türkçe metin onaylı kopya
+##   F ham anahtar yok  `scripts/` içindeki her anahtar biçimli literal ("SHOP_BUY", "TUT_..."; bilinen önek) bir CSV'de
+##                      var; dinamik aileler (8 ücretli ürün ad / açıklama, her parça adı, nadirlik, tier, başarım,
+##                      unvan) iki dilde de anahtarın kendisine düşmüyor — ekranda ham anahtar görünmez
 
 const CSV_DIR: String = "res://localization/"
 const HEADER: PackedStringArray = ["keys", "en", "tr"]
@@ -55,6 +58,7 @@ func _ready() -> void:
 	_c_ownership(files)
 	_d_loaded(files)
 	_e_ad_notes()
+	_f_no_raw_keys(files)
 	Localization.apply(locale_before, false)
 	print("\nSONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -158,6 +162,75 @@ func _e_ad_notes() -> void:
 	_c("E: arka uçsuz yönetici notu uygulanan dilde (en '%s' / tr '%s')" % [en_note, tr_note],
 		en_note == Localization.text_in("en", MonetizationManager.NOTE_NO_BACKEND)
 		and tr_note == String(AD_NOTES_TR["AD_NOTE_NO_BACKEND"]))
+
+
+# --- F) Ham anahtar yok --------------------------------------------------------------------------
+
+func _f_no_raw_keys(files: Dictionary) -> void:
+	print("-- F: koddaki her anahtar CSV'de, dinamik aileler çözülüyor")
+	var known: Dictionary = {}
+	var prefixes: Dictionary = {}
+	for name: String in files:
+		for row: Array in files[name]["rows"]:
+			known[String(row[0])] = true
+			prefixes[String(row[0]).get_slice("_", 0) + "_"] = true
+	var re_key: RegEx = RegEx.create_from_string("\"([A-Z][A-Z0-9]*_[A-Z0-9_]*[A-Z0-9])\"")
+	var paths: PackedStringArray = []
+	_gd_files("res://scripts/", paths)
+	var missing: Array[String] = []
+	var seen: int = 0
+	for path: String in paths:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("#"):
+				continue
+			for m: RegExMatch in re_key.search_all(lines[i]):
+				var key: String = m.get_string(1)
+				if not prefixes.has(key.get_slice("_", 0) + "_"):
+					continue
+				seen += 1
+				if not known.has(key):
+					missing.append("%s:%d %s" % [path.get_file(), i + 1, key])
+	_c("F: pozitif kontrol: desen anahtarı bulur, bilinmeyeni yakalar", re_key.search("t(\"SHOP_BUY\")") != null
+		and not known.has("SHOP_NOT_A_KEY_X") and known.has("SHOP_BUY"))
+	_c("F: koddaki %d anahtar literalinin hepsi bir CSV'de %s" % [seen, str(missing.slice(0, 8))],
+		seen > 200 and missing.is_empty())
+	var raw: Array[String] = []
+	for locale: String in ["en", "tr"]:
+		Localization.apply(locale, false)
+		var texts: Dictionary = {}
+		for id: String in IapCatalog.ids():
+			texts["%s name" % id] = StoreText.product_name(id)
+			texts["%s desc" % id] = StoreText.product_desc(id)
+		for skin: SkinData in SkinLibrary.all():
+			texts[String(skin.id)] = skin.title() if Localization.has_key(skin.name_key()) else skin.name_key()
+		for rarity: int in [SkinData.Rarity.COMMON, SkinData.Rarity.RARE, SkinData.Rarity.EPIC, SkinData.Rarity.LEGENDARY]:
+			texts["rarity %d" % rarity] = SkinData.rarity_display_name(rarity as SkinData.Rarity)
+		for tier in range(1, TierConfig.TIERS.size() + 1):
+			texts["tier %d" % tier] = TierConfig.tier_name(tier)
+		for id: StringName in AchievementCatalog.ids():
+			texts["ach %s" % id] = AchievementCatalog.achievement_name(id)
+			texts["ach %s desc" % id] = AchievementCatalog.achievement_description(id)
+		for entry: Dictionary in AchievementCatalog.TITLES:
+			texts["title %s" % entry["id"]] = AchievementCatalog.title_name(entry["id"])
+		for label: String in texts:
+			var text: String = String(texts[label])
+			if text.is_empty() or known.has(text) or RegEx.create_from_string("^[A-Z][A-Z0-9]*_[A-Z0-9_]+$").search(text) != null:
+				raw.append("%s:%s=%s" % [locale, label, text])
+	_c("F: 8 ürün (ad + açıklama), %d parça, 4 nadirlik, %d tier, başarım + unvan adları iki dilde çevrili (ham anahtar yok) %s"
+		% [SkinLibrary.all().size(), TierConfig.TIERS.size(), str(raw.slice(0, 8))],
+		IapCatalog.ids().size() == 8 and raw.is_empty())
+
+
+func _gd_files(dir_path: String, out: PackedStringArray) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for file: String in dir.get_files():
+		if file.ends_with(".gd"):
+			out.append(dir_path.path_join(file))
+	for sub: String in dir.get_directories():
+		_gd_files(dir_path.path_join(sub), out)
 
 
 # --- Denetleyici ---------------------------------------------------------------------------------

@@ -279,7 +279,7 @@ static func flags_on() -> bool:
 static func format_remaining(sec: int) -> String:
 	var s: int = maxi(sec, 0)
 	if s > 86400:
-		return "%dG %dS" % [s / 86400, (s % 86400) / 3600]
+		return "%dG %dS" % [s / 86400, (s % 86400) / 3600]  # i18n-ok eski Türkçe biçim (üretim StoreText.remaining kullanır)
 	return "%02d:%02d:%02d" % [s / 3600, (s % 3600) / 60, s % 60]
 
 

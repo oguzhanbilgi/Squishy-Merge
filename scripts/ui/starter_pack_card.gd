@@ -26,8 +26,8 @@ signal expired
 
 enum Mode { OFFER, BUSY, PAYMENT_PENDING }
 
-const TITLE: String = "BAŞLANGIÇ PAKETİ"
-const PENDING_TEXT: String = "BEKLEMEDE"
+const TITLE: String = "BAŞLANGIÇ PAKETİ"  # i18n-ok eski Türkçe sabit (starter_pack_test); üretim set_localized(true)
+const PENDING_TEXT: String = "BEKLEMEDE"  # i18n-ok eski Türkçe sabit (starter_pack_test); üretim set_localized(true)
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
 const CLOCK_BOX: float = 24.0
 const TICK_SEC: float = 1.0

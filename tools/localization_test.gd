@@ -67,6 +67,35 @@ const MIGRATED: PackedStringArray = [
 	"res://scripts/ui/settings_panel.gd",
 	"res://scripts/ui/ui_toggle.gd",
 	"res://scripts/main.gd",
+	# RC (release sprint): Mağaza / Store V4 + sonuç şeridi — çeviri store.csv / core.csv'den.
+	"res://scripts/ui/shop_screen.gd",
+	"res://scripts/ui/shop_store.gd",
+	"res://scripts/ui/shop_power_card.gd",
+	"res://scripts/ui/shop_skin_card.gd",
+	"res://scripts/ui/shop_category_bar.gd",
+	"res://scripts/ui/starter_pack_card.gd",
+	"res://scripts/ui/store_purchase_dialog.gd",
+	"res://scripts/ui/store_product_card.gd",
+	"res://scripts/ui/store_product_art.gd",
+	"res://scripts/ui/store_text.gd",
+	"res://scripts/ui/ui_icons.gd",
+]
+## Oyuncuya metin göstermeyen dosyalar: tarayıcı adayları yalnız teşhis / iç kimlik (reklam yapılandırması sorun listesi,
+## kayıt kaynağı adı, yaş bandı adları, eklenti / sınıf adları, sahte arka uç hata metinleri). TÜM `scripts/` taramasında
+## bunların DIŞINDA aday kalmamalı (yeni bir ekran çevrilmemiş metinle gelirse yakalanır).
+const INTERNAL_ONLY: PackedStringArray = [
+	"res://scripts/ads/ad_backend.gd",
+	"res://scripts/ads/ad_config.gd",
+	"res://scripts/ads/admob_backend.gd",
+	"res://scripts/ads/monetization_manager.gd",
+	"res://scripts/autoload/save_file.gd",
+	"res://scripts/autoload/save_manager.gd",
+	"res://scripts/game/age_gate.gd",
+	"res://scripts/game/billing/billing_backend.gd",
+	"res://scripts/game/billing/fake_billing_backend.gd",
+	"res://scripts/game/billing/play_billing_backend.gd",
+	"res://scripts/game/starter_pack.gd",
+	"res://scripts/i18n/localization.gd",
 ]
 ## Tarayıcının kapsamı (yalnız oyun kodu; araçlar / eklentiler değil).
 const SCAN_ROOTS: PackedStringArray = ["res://scripts/"]
@@ -477,6 +506,24 @@ func _g_glyphs() -> void:
 				absent[String.chr(code)] = true
 	_c("G: çeviri metinlerinin %d farklı karakterinin hepsi her tema fontunda %s" % [chars.size(), str(absent.keys())],
 		absent.is_empty())
+	# Kodun doğrudan kullandığı fontlar (UiKit.FONT_* → V3 etiketleri, Mağaza / Store) + klasördeki her font dosyası: tema
+	# dışı bir font Türkçe harf / çeviri karakteri eksikse kutucuk (tofu) çıkar.
+	var files: Array[Font] = [UiKit.FONT_DISPLAY, UiKit.FONT_TITLE, UiKit.FONT_NUM, UiKit.FONT_BODY]
+	var font_dir: DirAccess = DirAccess.open("res://assets/fonts/")
+	if font_dir != null:
+		for file: String in font_dir.get_files():
+			var name: String = file.trim_suffix(".import")
+			if (name.ends_with(".ttf") or name.ends_with(".otf")) and not _has_font(files, load("res://assets/fonts/" + name)):
+				files.append(load("res://assets/fonts/" + name))
+	for i in TURKISH_CHARS.length():
+		chars[TURKISH_CHARS.unicode_at(i)] = true
+	var file_absent: Array[String] = []
+	for font: Font in files:
+		for code: int in chars:
+			if not font.has_char(code):
+				file_absent.append("%s:%s" % [_font_name(font), String.chr(code)])
+	_c("G: kodun kullandığı %d font dosyasının hepsinde Türkçe harfler + %d çeviri karakteri %s"
+		% [files.size(), chars.size(), str(file_absent.slice(0, 8))], files.size() >= 4 and file_absent.is_empty())
 	_sections_done += 1
 
 
@@ -523,9 +570,20 @@ func _h_runtime_ui() -> void:
 	await _wait(0.5)
 	_c("H: oyun İngilizce açıldı (Türkçe telefon, temiz dil)", Localization.current() == "en")
 	_c("H: açık ekranda bayat Türkçe metin yok (en) %s" % str(_stale_texts("en").slice(0, 6)), _stale_texts("en").is_empty())
+	_c("H: en'de görünür metinde Türkçe harf yok (dil adı 'Türkçe' hariç) %s" % str(_turkish_texts().slice(0, 6)),
+		_turkish_texts().is_empty())
 	_main.open_settings()
 	await _wait_settled()
 	var settings: CanvasLayer = _main._settings
+	var privacy_en: String = String(settings.get("_privacy_text").text)
+	_c("H: gizlilik metni (en) satın almaları dürüstçe söyler: 'Optional in-app purchases may be offered', 'Google Play'"
+		+ ", 'uygulama içi satın alma yok' iddiası YOK", privacy_en.contains("Optional in-app purchases may be offered")
+		and privacy_en.contains("Google Play") and not privacy_en.to_lower().contains("no in-app purchase")
+		and not privacy_en.to_lower().contains("no purchases"))
+	var privacy_tr: String = Localization.text_in("tr", "SET_PRIVACY_TEXT")
+	_c("H: gizlilik metni (tr) aynı: 'İsteğe bağlı uygulama içi satın almalar sunulabilir', 'Google Play'",
+		privacy_tr.contains("İsteğe bağlı uygulama içi satın almalar sunulabilir") and privacy_tr.contains("Google Play")
+		and not privacy_tr.contains("satın alma yok"))
 	var heading: Label = settings.frame().get_meta(&"heading")
 	var row: HBoxContainer = settings.language_row()
 	_c("H: Ayarlar açık, başlık SETTINGS, Language satırı (English | Türkçe) görünür", settings.visible
@@ -554,6 +612,8 @@ func _h_runtime_ui() -> void:
 	_c("H: açık pencere + arkadaki ekranlarda bayat İngilizce metin yok %s" % str(_stale_texts("tr").slice(0, 6)),
 		_stale_texts("tr").is_empty())
 	_c("H: Ayarlar Türkçede de pencere içinde (taşma yok)", _inside(row, settings.frame()))
+	_c("H: Türkçe harf denetleyicisi pozitif kontrol: tr'de 'AYARLAR' dışı Türkçe metin bulur (%d)" % _turkish_texts().size(),
+		_turkish_texts().size() >= 3)
 	# Kayıt hatası: dil aynı kalır, uyarı görünür.
 	await _wait_settled()
 	var before: PackedByteArray = _bytes()
@@ -592,6 +652,8 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 		== ["HOME", "SHOP", "MAP", "COLLECTION", "PROFILE"])
 	_c("H2: Ana Sayfa İngilizce (PLAY, NEXT, LEVEL 5)", home.get("_play").title() == "PLAY"
 		and home.level_caption_text() == "NEXT" and home.get("_level_title").text == "LEVEL 5")
+	_c("H2: kabuk + Ana Sayfa (en) görünür metinde Türkçe harf yok %s" % str(_turkish_texts().slice(0, 6)),
+		_turkish_texts().is_empty())
 	var dough_before: String = str(SaveManager.dough())
 	_main.open_settings()
 	await _wait_settled()
@@ -636,6 +698,8 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 		hud.score_caption.text == "SCORE" and hud.goal_caption.text == "GOAL" and hud.goal_label.text == "Big Dumpling"
 		and hud.score_label.text == "0")
 	_c("H3: oyun içi bayat Türkçe yok %s" % str(_stale_texts("en").slice(0, 6)), _stale_texts("en").is_empty())
+	_c("H3: HUD + Mola + Ayarlar (en) görünür metinde Türkçe harf yok %s" % str(_turkish_texts().slice(0, 6)),
+		_turkish_texts().is_empty())
 	_c("H3: güç adları İngilizce (Bomb / Upgrade / Shake / Sweep)", [PowerUp.display_name(PowerUp.Type.BOMB),
 		PowerUp.display_name(PowerUp.Type.UPGRADE), PowerUp.display_name(PowerUp.Type.SHAKE),
 		PowerUp.display_name(PowerUp.Type.CLEAR_SMALL)] == ["Bomb", "Upgrade", "Shake", "Sweep"])
@@ -643,6 +707,69 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 	await _frames(2)
 	_main.abandon_run()
 	await _frames(4)
+	await _h_shop_and_result()
+
+
+## Veri kaynaklı adlar uygulanan dilde: Mağaza parça onay kurdelesi (`SkinData.title()`, .tres'teki Türkçe `display_name`
+## değil) ve sonuç şeridindeki başarım adı (`AchievementCatalog.achievement_name`, katalogdaki kilitli Türkçe kaynak
+## değil). Dil yalnız bellekte değişir (kayıt H'de zaten en).
+func _h_shop_and_result() -> void:
+	_main._show_tab(3, false)
+	await _frames(4)
+	var shop: CanvasLayer = _main._screens[3]
+	_c("H4: Mağaza (en) görünür metinde Türkçe harf yok %s" % str(_turkish_texts().slice(0, 6)), _turkish_texts().is_empty())
+	shop._open_confirm(SkinLibrary.find(&"rare_03"))
+	await _frames(2)
+	_c("H4: parça onay kurdelesi (en) 'MUSHROOM' (kaynak 'Mantar' sızmadı) '%s'" % shop.confirm_title_text(),
+		shop.is_confirm_open() and shop.confirm_title_text() == "MUSHROOM")
+	_c("H4: parça onayı açıkken (en) Türkçe harf yok %s" % str(_turkish_texts().slice(0, 6)), _turkish_texts().is_empty())
+	shop._close_confirm()
+	await _frames(2)
+	Localization.apply("tr")
+	await _frames(2)
+	shop._open_confirm(SkinLibrary.find(&"rare_03"))
+	await _frames(2)
+	_c("H4: parça onay kurdelesi (tr) 'MANTAR' '%s'" % shop.confirm_title_text(), shop.confirm_title_text() == "MANTAR")
+	shop._close_confirm()
+	await _frames(2)
+	var strip := ResultProgressStrip.new()
+	add_child(strip)
+	var summary: Dictionary = {"xp_gained": 0, "xp_before": 0, "levels_gained": 0, "level_after": 1,
+		"new_achievements": [&"first_merge"], "missions": {}}
+	strip.present(summary)
+	var tr_text: String = strip.achievement_text()
+	Localization.apply("en")
+	strip.present(summary)
+	var en_text: String = strip.achievement_text()
+	_c("H4: sonuç şeridi başarım adı uygulanan dilde (en '%s' / tr '%s')" % [en_text, tr_text],
+		en_text == "Achievement unlocked: First Squish" and tr_text == "Başarım açıldı: İlk Squish")
+	strip.queue_free()
+	_main._show_tab(0, false)
+	await _frames(3)
+
+
+## Görünür metinlerden Türkçeye özgü harf (ç ğ ı İ ö ş ü …) içerenler — İngilizce açıkken bulunmamalı. Bilinçli istisna:
+## dil adı "Türkçe" (Ayarlar → Language; her dil kendi adıyla).
+func _turkish_texts() -> Array[String]:
+	var out: Array[String] = []
+	_collect_turkish(get_tree().root, out)
+	return out
+
+
+func _collect_turkish(node: Node, out: Array[String]) -> void:
+	if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
+		return
+	if node is CanvasLayer and not (node as CanvasLayer).visible:
+		return
+	if node is Label or node is Button or node is RichTextLabel:
+		var text: String = String(node.get("text"))
+		if text != Localization.language_name("tr"):
+			for i in TURKISH_CHARS.length():
+				if text.contains(TURKISH_CHARS[i]):
+					out.append("%s=%s" % [node.name, text.left(40)])
+					break
+	for child: Node in node.get_children():
+		_collect_turkish(child, out)
 
 
 func _nav_labels(nav: GlobalNav) -> Array:
@@ -710,6 +837,12 @@ func _i_scanner() -> void:
 		var hits: Array[String] = per_file.get(path, [] as Array[String])
 		_c("I: taşınmış dosyada çeviriden geçmeyen kullanıcı metni yok: %s %s" % [path.get_file(), str(hits.slice(0, 4))],
 			hits.is_empty())
+	var outside: Array[String] = []
+	for path: String in paths:
+		if not INTERNAL_ONLY.has(path):
+			outside.append("%s %s" % [path.get_file(), str((per_file[path] as Array).slice(0, 2))])
+	_c("I: TÜM scripts/ taramasında iç (teşhis / kimlik) dosyalar dışında aday yok (%d dosya taranmış) %s"
+		% [files.size(), str(outside.slice(0, 6))], outside.is_empty() and files.size() > 100)
 	_c("I: tarayıcı gerçekten metin buluyor (pozitif kontrol: 'Merhaba dünya' satırı)",
 		_scan_line("\tlabel.text = \"Merhaba dünya\"").size() == 1 and _scan_line("\tx.name = \"Row\"").is_empty()
 		and _scan_line("\tlabel.text = Localization.t(\"HOME_PLAY\")").is_empty())

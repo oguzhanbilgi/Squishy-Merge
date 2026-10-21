@@ -116,7 +116,7 @@ func _build() -> void:
 	var power_grid: Control = _content.get_node("PowerGrid")
 	var skins_header: Control = _content.get_node("SkinsHeader")
 	# SPECIAL OFFER after FREE.
-	_offer_header = _marker("OfferHeader", "SHOP_CAT_OFFER")
+	_offer_header = _marker("OfferHeader", "SHOP_CAT_OFFER")  # i18n-ok düğüm adı
 	_offer_card = StarterPackCard.new()
 	_offer_card.name = "StarterOffer"
 	_offer_card.set_localized(true)
@@ -125,24 +125,24 @@ func _build() -> void:
 		return int(_billing.remaining_sec()) if is_available() else 0
 	_offer_card.buy_pressed.connect(func() -> void: _request(IapCatalog.STARTER_PACK))
 	_offer_card.expired.connect(refresh)
-	_offer_spacer = _spacer("OfferSpacer")
+	_offer_spacer = _spacer("OfferSpacer")  # i18n-ok düğüm adı
 	_insert_after(free_spacer, [_offer_header, _offer_card, _offer_spacer])
 	# POWER-UPS packs right under the Dough power grid.
-	_packs_header = _sub_header("PacksHeader", "SHOP_PACKS")
-	_packs_grid = _grid("PackGrid")
+	_packs_header = _sub_header("PacksHeader", "SHOP_PACKS")  # i18n-ok düğüm adı
+	_packs_grid = _grid("PackGrid")  # i18n-ok düğüm adı
 	for product: Dictionary in IapCatalog.in_category(IapCatalog.Category.POWER_UPS):
 		_packs_grid.add_child(_card(String(product["id"]), false))
 	_insert_after(power_grid, [_packs_header, _packs_grid])
 	# DOUGH before COLLECTION.
-	_dough_header = _marker("DoughHeader", "SHOP_CAT_DOUGH")
-	_dough_grid = _grid("DoughGrid")
+	_dough_header = _marker("DoughHeader", "SHOP_CAT_DOUGH")  # i18n-ok düğüm adı
+	_dough_grid = _grid("DoughGrid")  # i18n-ok düğüm adı
 	for product: Dictionary in IapCatalog.in_category(IapCatalog.Category.DOUGH):
 		_dough_grid.add_child(_card(String(product["id"]), false))
-	_dough_spacer = _spacer("DoughSpacer")
+	_dough_spacer = _spacer("DoughSpacer")  # i18n-ok düğüm adı
 	_insert_before(skins_header, [_dough_header, _dough_grid, _dough_spacer])
 	# REMOVE ADS at the end (after the collection).
-	_ads_spacer = _spacer("AdsSpacer")
-	_ads_header = _marker("AdsHeader", "SHOP_CAT_REMOVE_ADS")
+	_ads_spacer = _spacer("AdsSpacer")  # i18n-ok düğüm adı
+	_ads_header = _marker("AdsHeader", "SHOP_CAT_REMOVE_ADS")  # i18n-ok düğüm adı
 	_content.add_child(_ads_spacer)
 	_content.add_child(_ads_header)
 	_content.add_child(_card(IapCatalog.REMOVE_ADS, true))

@@ -31,7 +31,7 @@ const INLINE_HEIGHT: int = 26
 static func inline(texture: Texture2D, height: int = INLINE_HEIGHT) -> String:
 	var size: Vector2 = texture.get_size()
 	var width: int = maxi(1, int(round(float(height) * size.x / size.y)))
-	return "[img=%dx%d]%s[/img]" % [width, height, texture.resource_path]
+	return "[img=%dx%d]%s[/img]" % [width, height, texture.resource_path]  # i18n-ok BBCode biçimi
 
 
 ## İkon + ince boşluk + yazı. Boşluk normal bir space değil: BBCode'da

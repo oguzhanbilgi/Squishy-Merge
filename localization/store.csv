@@ -63,7 +63,7 @@ IAP_SAVE_FAILED_TITLE,NOT SAVED YET,HENÜZ KAYDEDİLMEDİ
 IAP_SAVE_FAILED_BODY,"Your purchase is safe. It will be added automatically, or the next time you open the game.","Satın alman güvende. Otomatik olarak ya da oyunu bir sonraki açışında eklenir."
 IAP_OWNED_TITLE,ALREADY OWNED,ZATEN SAHİPSİN
 IAP_OWNED_BODY,You already own this item.,Bu ürüne zaten sahipsin.
-IAP_UNAVAILABLE_TITLE,STORE UNAVAILABLE,MAĞAZA KULLANILAMIYOR
+IAP_UNAVAILABLE_TITLE,STORE UNAVAILABLE,MAĞAZA KAPALI
 IAP_UNAVAILABLE_BODY,Please try again later.,Lütfen daha sonra tekrar dene.
 IAP_TOAST_STARTER,STARTER PACK ADDED,BAŞLANGIÇ PAKETİ EKLENDİ
 IAP_TOAST_POWERS,POWER-UPS ADDED,GÜÇLER EKLENDİ

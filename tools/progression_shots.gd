@@ -17,7 +17,7 @@ extends Node
 ##                 22 çok seviye (+ başarımlar)
 ##
 ## Kullanım:
-##   godot --resolution GxY --path . res://tools/progression_shots.tscn -- <çıktı> [GxY] [safe=61] [only=P|A|T|R]
+##   godot --resolution GxY --path . res://tools/progression_shots.tscn -- <çıktı> [GxY] [safe=61] [only=P|A|T|R] [lang=en|tr]
 ## `--resolution` ŞART (TASK/044 dersi): pencere yöneticisiz X (xvfb) çalışma anındaki
 ## `window_set_size`'ı yok sayar. Araç her karenin piksel boyutunu DOĞRULAR; tutmazsa
 ## "BOYUT HATASI" basar ve çıkış kodu 3 olur (5 PNG yazılamadı, 6 hiç kare yok, 4
@@ -50,6 +50,7 @@ func _ready() -> void:
 		get_tree().quit(4)
 		return
 	DailyRewards.auto_popup_enabled = false
+	preload("res://tools/shot_lang.gd").apply_from_args()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_out_dir = args[0] if args.size() >= 1 else ProjectSettings.globalize_path("user://progression_shots")
 	DirAccess.make_dir_recursive_absolute(_out_dir)

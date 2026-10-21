@@ -160,7 +160,7 @@ func present(summary: Dictionary) -> void:
 	_achievement.visible = not fresh.is_empty()
 	_achievement.modulate.a = 0.0
 	if fresh.size() == 1:
-		_achievement_label.text = Localization.t(ONE_ACHIEVEMENT, [String(AchievementCatalog.find(fresh[0]).get("name", ""))])
+		_achievement_label.text = Localization.t(ONE_ACHIEVEMENT, [AchievementCatalog.achievement_name(StringName(fresh[0]))])
 	elif fresh.size() > 1:
 		_achievement_label.text = Localization.t(MANY_ACHIEVEMENTS, [fresh.size()])
 	# TASK/046: bu round'da tamamlanan görevler (Main: SaveManager.record_mission_round sonucu).

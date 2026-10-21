@@ -244,9 +244,9 @@ func _build_categories() -> void:
 func _build_content() -> void:
 	_content.add_theme_constant_override("separation", SECTION_GAP)
 	_build_free_section()
-	_powers_header = _section_marker("PowersHeader", _t(POWERS_TITLE))
+	_powers_header = _section_marker("PowersHeader", _t(POWERS_TITLE))  # i18n-ok düğüm adı
 	_content.add_child(_powers_header)
-	var power_grid := _make_grid("PowerGrid", 2, POWER_COLUMN_GAP, POWER_ROW_GAP)
+	var power_grid := _make_grid("PowerGrid", 2, POWER_COLUMN_GAP, POWER_ROW_GAP)  # i18n-ok düğüm adı
 	_content.add_child(power_grid)
 	for type in PowerUp.all():
 		var card := ShopPowerCard.create(type)
@@ -263,7 +263,7 @@ func _build_content() -> void:
 	count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count_chip.add_theme_stylebox_override("panel", UiKit.v3_chip(Color(UiTokens.NAVY_PURPLE_DEEP, 0.55)))
 	count_chip.add_child(_collection_count)
-	_collection_header = _section_marker("SkinsHeader", _t(SKINS_TITLE), count_chip)
+	_collection_header = _section_marker("SkinsHeader", _t(SKINS_TITLE), count_chip)  # i18n-ok düğüm adı
 	_content.add_child(_collection_header)
 	var by_rarity: Dictionary = {}
 	for entry in SkinEntry.all(false):
@@ -277,7 +277,7 @@ func _build_content() -> void:
 		var header: HBoxContainer = _make_rarity_header(int(rarity))
 		_content.add_child(header)
 		_rarity_headers[int(rarity)] = header
-		var grid := _make_grid("SkinGrid_%s" % SkinData.rarity_display_upper(rarity), SKIN_COLUMNS, SKIN_COLUMN_GAP,
+		var grid := _make_grid("SkinGrid_%s" % SkinData.rarity_display_upper(rarity), SKIN_COLUMNS, SKIN_COLUMN_GAP,  # i18n-ok düğüm adı
 			SKIN_ROW_GAP)
 		_content.add_child(grid)
 		_skin_grids[int(rarity)] = grid
@@ -292,7 +292,7 @@ func _build_content() -> void:
 ## ÜCRETSİZ bölümü: tek GÜNLÜK özellik kartı (FeatureCard — Ana Sayfa GÜNLÜK karosuyla aynı aile: pembe kuyu, koyu hub
 ## yüzü). Kartın tamamı tek hedef; AÇ görsel CTA. Ödül burada verilmez; onboarding bitmeden bölüm gizli (`_refresh_daily`).
 func _build_free_section() -> void:
-	_free_header = _section_marker("FreeHeader", _t(FREE_TITLE))
+	_free_header = _section_marker("FreeHeader", _t(FREE_TITLE))  # i18n-ok düğüm adı
 	_content.add_child(_free_header)
 	_daily_card = FeatureCard.new(_t(DAILY_TITLE), "", UiTokens.PINK, CHEST_ART)
 	_daily_card.name = "DailyCard"
@@ -742,7 +742,7 @@ func _open_confirm(skin: SkinData) -> void:
 	_pending_skin = skin
 	_pending_power = -1
 	_set_confirm_art_skin(skin)
-	_confirm_ribbon_label.text = UiType.upper_tr(skin.display_name)
+	_confirm_ribbon_label.text = UiType.upper_tr(skin.title())
 	_confirm_detail.text = _t(SKIN_PURPOSE)
 	_confirm_stock_row.visible = false
 	_show_confirm(Shop.price_of(skin))
