@@ -1,0 +1,24 @@
+Sevimli dumpling'leri kaba bırak, aynı olanları birleştir ve en büyüğü olan Dumpling Kralı'na ulaş!
+
+Squishy Merge, fizik tabanlı bir bırak-ve-birleştir bulmaca oyunu. Parmağını kaydırarak bir sonraki dumpling'in yerini seç, bırak ve düşmesini izle. Aynı boydaki iki dumpling birbirine değdiğinde birleşir ve bir üst boya dönüşür. Mini Dumpling'den Dumpling Kralı'na kadar 8 aşama var.
+
+Dikkat: Kap dolarsa ve parçalar çizgide kalırsa tur biter. Ne zaman bırakacağını iyi seç!
+
+NELER VAR?
+• 10 bölüm: her bölümün kendi hedefi ve kap genişliği var. Süre ya da hamle sınırı yok.
+• Sonsuz mod: 10. bölümü bitirince açılır. Kendi rekorunu kır.
+• Meydan Okuma: haftanın her günü farklı bir hedef; sınırlı sayıda bırakışla ulaşmaya çalış.
+• Günlük ve haftalık görevler: tamamla, oyun parası Hamur kazan.
+• Günlük ödüller ve giriş serisi.
+• Sandıklar: bölüm bitirince ve birleşme yaptıkça sandık kazan.
+• Koleksiyon: 20 farklı Squishy topla (Yaygın, Nadir, Epik, Efsanevi). Favorilerini profil vitrininde sergile.
+• 4 güç: Bomba, Büyütücü, Sarsıntı ve Temizleyici ile zor anlardan kurtul.
+• Mağaza: Hamur ile güç ve koleksiyon parçası al.
+• Oyuncu seviyesi, başarımlar ve unvanlar.
+• Dumpling büyüdükçe yükselen "pop" sesleri ve Ayarlar'dan kapatılabilen titreşim.
+• İngilizce ya da Türkçe oyna.
+
+REKLAMLAR[[IAP]] VE SATIN ALMALAR[[/IAP]]
+Squishy Merge ücretsiz oynanır. Oyunda reklam vardır; bazı ödüller isteğe bağlı reklam izleyerek alınabilir. [[IAP]]İsteğe bağlı uygulama içi satın almalar vardır: güç paketleri, Hamur paketleri, yeni oyunculara tek seferlik Başlangıç Paketi ve Reklamları Kaldır. Reklamları Kaldır, banner reklamları ve otomatik tam ekran reklamları kapatır; kendi isteğinle izlediğin ödüllü reklamlar kullanılabilir kalır. Oyunun tamamı ödeme yapmadan oynanabilir.[[/IAP]]
+
+Kısa turlar, sevimli karakterler ve tatmin edici birleşmeler. Hazırsan ilk dumpling'i bırak!

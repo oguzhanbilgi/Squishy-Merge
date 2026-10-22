@@ -1,0 +1,72 @@
+<#
+Squishy Merge — one-command release factory (Windows PowerShell 5.1+). Wraps the existing release tooling; every build
+runs from an isolated copy under build/factory/ and never writes the checkout, the owner's saves or protected packages.
+
+  powershell -ExecutionPolicy Bypass -File tools/factory.ps1 <command> [options]
+
+  preview              debug QA APK (qa065, TEST ads) -> A36 update in place (data kept), launch, 5 tabs, shots + log
+      -NoDevice        build only
+  store                Google Play assets from the real game: 8 EN + 8 TR 1080x1920 screenshots (V3 UI), 512 icon,
+                       1024x500 feature graphic, listing texts with Play limit checks, gallery.html
+      -Only <list>     re-run only some shot sets (e.g. home,map)
+  rc                   release candidate: focused tests for what changed since the RC1 evidence, release gate,
+                       AAB if the upload key env vars exist (otherwise the table of missing inputs). Billing stays OFF.
+      -FullGate        run the full suite gate instead of the focused set
+  play-sync            Google Play Developer API: readiness + listing/graphics/SKU/track/tester diff. DRY-RUN by default.
+      -Apply           write listings + graphics (asks for typed confirmation; never AAB / rollout / product activation)
+  status               one short table of the release state
+#>
+param(
+    [Parameter(Position = 0)][ValidateSet('preview', 'store', 'rc', 'play-sync', 'status', 'help')][string]$Command = 'help',
+    [switch]$NoDevice,
+    [string]$Only = '',
+    [switch]$FullGate,
+    [switch]$Apply
+)
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+$Factory = Join-Path $PSScriptRoot 'factory'
+
+function Find-Bash {
+    foreach ($p in @("$env:ProgramFiles\Git\bin\bash.exe", "${env:ProgramFiles(x86)}\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")) {
+        if ($p -and (Test-Path $p)) { return $p }
+    }
+    $c = Get-Command bash.exe -ErrorAction SilentlyContinue
+    if ($c -and $c.Source -notmatch 'System32') { return $c.Source }
+    throw 'Git Bash not found (install Git for Windows).'
+}
+
+function Invoke-Bash([string]$Script, [string[]]$ScriptArgs) {
+    $bash = Find-Bash
+    $env:MSYS_NO_PATHCONV = '1'
+    & $bash (Join-Path $Factory $Script) @ScriptArgs
+    return $LASTEXITCODE
+}
+
+function Invoke-Py([string]$Script, [string[]]$ScriptArgs) {
+    & python -X utf8 (Join-Path $Factory $Script) @ScriptArgs
+    return $LASTEXITCODE
+}
+
+Push-Location $Root
+try {
+    switch ($Command) {
+        'preview' { $a = @(); if ($NoDevice) { $a += '--no-device' }; $code = Invoke-Bash 'preview.sh' $a }
+        'store' { $a = @(); if ($Only) { $a += "--only=$Only" }; $code = Invoke-Bash 'store.sh' $a }
+        'rc' { $a = @(); if ($FullGate) { $a += '--full' }; $code = Invoke-Bash 'rc.sh' $a }
+        'play-sync' {
+            $a = @('--root', $Root)
+            if ($Apply) {
+                Write-Host 'play-sync -Apply writes the store listing and graphics to Google Play Console (no AAB, no rollout, no product activation).'
+                $answer = Read-Host 'Type APPLY to continue'
+                if ($answer -ne 'APPLY') { Write-Host 'Cancelled — nothing was written.'; $code = 1; break }
+                $a += '--apply'
+            }
+            $code = Invoke-Py 'play_sync.py' $a
+        }
+        'status' { $code = Invoke-Py 'status.py' @('--root', $Root) }
+        default { Get-Help $PSCommandPath -Full | Out-Null; (Get-Content $PSCommandPath -TotalCount 20) -join "`n" | Write-Host; $code = 0 }
+    }
+}
+finally { Pop-Location }
+exit $code

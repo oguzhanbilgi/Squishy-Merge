@@ -1,0 +1,125 @@
+{
+  "_note": "Play one-time product definitions (no prices: the owner sets them in Play Console). IDs must equal IapCatalog.",
+  "products": [
+    {
+      "productId": "starter_pack_v1",
+      "kind": "non-consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Starter Pack",
+          "description": "One-time offer for new players: 3 of each power-up (Bomb, Upgrader, Shake, Cleaner) and 500 Dough. Shown for 72 hours; can be bought only once."
+        },
+        "tr-TR": {
+          "title": "Başlangıç Paketi",
+          "description": "Yeni oyunculara tek seferlik teklif: her güçten 3 adet (Bomba, Büyütücü, Sarsıntı, Temizleyici) ve 500 Hamur. 72 saat görünür; yalnızca bir kez alınabilir."
+        }
+      }
+    },
+    {
+      "productId": "power_mini_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Mini Power Pack",
+          "description": "3 of each power-up: Bomb, Upgrader, Shake and Cleaner (12 power-ups in total)."
+        },
+        "tr-TR": {
+          "title": "Mini Güç Paketi",
+          "description": "Her güçten 3 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 12 güç)."
+        }
+      }
+    },
+    {
+      "productId": "power_super_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Super Power Pack",
+          "description": "6 of each power-up: Bomb, Upgrader, Shake and Cleaner (24 power-ups in total)."
+        },
+        "tr-TR": {
+          "title": "Süper Güç Paketi",
+          "description": "Her güçten 6 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 24 güç)."
+        }
+      }
+    },
+    {
+      "productId": "power_mega_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Mega Power Pack",
+          "description": "12 of each power-up: Bomb, Upgrader, Shake and Cleaner (48 power-ups in total)."
+        },
+        "tr-TR": {
+          "title": "Mega Güç Paketi",
+          "description": "Her güçten 12 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 48 güç)."
+        }
+      }
+    },
+    {
+      "productId": "dough_small_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Small Dough Pack",
+          "description": "400 Dough to spend in the shop on power-ups and Squishy collection pieces."
+        },
+        "tr-TR": {
+          "title": "Küçük Hamur Paketi",
+          "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 400 Hamur."
+        }
+      }
+    },
+    {
+      "productId": "dough_large_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Large Dough Pack",
+          "description": "1,200 Dough to spend in the shop on power-ups and Squishy collection pieces."
+        },
+        "tr-TR": {
+          "title": "Büyük Hamur Paketi",
+          "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 1.200 Hamur."
+        }
+      }
+    },
+    {
+      "productId": "dough_giant_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Giant Dough Pack",
+          "description": "3,000 Dough to spend in the shop on power-ups and Squishy collection pieces."
+        },
+        "tr-TR": {
+          "title": "Dev Hamur Paketi",
+          "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 3.000 Hamur."
+        }
+      }
+    },
+    {
+      "productId": "remove_ads_lifetime_v1",
+      "kind": "non-consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Remove Ads",
+          "description": "Turns off banner ads and the automatic full-screen ads. Rewarded ads that you choose to watch for a reward stay available."
+        },
+        "tr-TR": {
+          "title": "Reklamları Kaldır",
+          "description": "Banner reklamları ve otomatik tam ekran reklamları kapatır. Ödül için kendi isteğinle izlediğin reklamlar kullanılabilir kalır."
+        }
+      }
+    }
+  ]
+}
