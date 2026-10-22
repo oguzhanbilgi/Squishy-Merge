@@ -34,7 +34,14 @@ if [ $ASSETS_ONLY -eq 0 ]; then
 	}
 	say "2/3 render (1080x1920, EN + TR)"
 	for lang in en tr; do
-		want play && shoot "$lang" play store_play_shots seconds=170 seed=7707
+		# genuine play is not bit-identical run to run: retry other seeds until the Dumpling King (T8) really appears
+		if want play; then
+			for sd in 7707 7708 7709; do
+				shoot "$lang" play store_play_shots seconds=200 "seed=$sd"
+				ls "$RAW/$lang/play" | grep -q "_merge_t8_" && break
+				say "  $lang/play: no T8 with seed $sd — retrying"
+			done
+		fi
 		want home && shoot "$lang" home home_v3_shots 1080x1920 only=01_home
 		want map && shoot "$lang" map map_v3_shots 1080x1920 only=03_mid_focus,04_mid_top
 		want challenge && shoot "$lang" challenge challenge_hub_shots 1080x1920 only=02_hub_from_home,01_home_available
