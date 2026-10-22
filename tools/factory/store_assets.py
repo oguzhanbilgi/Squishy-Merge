@@ -55,10 +55,12 @@ def pick(raw_dir, kind):
         boards = [f for f, n in zip(files, names) if "_board_" in n]
         return boards[len(boards) // 2] if boards else None
     if kind == "king":
+        # f03: the King + its toast right after the merge (by f08 a growing combo badge can cover the toast)
         for tier in (8, 7):
-            hits = [f for f, n in zip(files, names) if "_merge_t%d_" % tier in n and n.endswith("_f08.png")]
-            if hits:
-                return hits[0]
+            for frame in ("_f03.png", "_f08.png"):
+                hits = [f for f, n in zip(files, names) if "_merge_t%d_" % tier in n and n.endswith(frame)]
+                if hits:
+                    return hits[0]
         return None
     if kind == "merge_t6":
         hits = [f for f, n in zip(files, names) if re.search(r"_merge_t[67]_.*_f08\.png$", n)]
