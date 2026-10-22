@@ -41,12 +41,12 @@ function Find-Bash {
 function Invoke-Bash([string]$Script, [string[]]$ScriptArgs) {
     $bash = Find-Bash
     $env:MSYS_NO_PATHCONV = '1'
-    & $bash (Join-Path $Factory $Script) @ScriptArgs
+    & $bash (Join-Path $Factory $Script) @ScriptArgs | Out-Host   # show output; the function returns only the exit code
     return $LASTEXITCODE
 }
 
 function Invoke-Py([string]$Script, [string[]]$ScriptArgs) {
-    & python -X utf8 (Join-Path $Factory $Script) @ScriptArgs
+    & python -X utf8 (Join-Path $Factory $Script) @ScriptArgs | Out-Host
     return $LASTEXITCODE
 }
 

@@ -83,8 +83,18 @@ def main():
     rows.append(("real payment test", "verified record (billing_release.cfg)" if verified else "NONE — A36 licence-tester purchase not done (record is the unverified template)"))
 
     gate = read(os.path.join(fb, "rc", "release_check.txt"))
-    owner = [re.sub(r"\s+", " ", l.split("]", 1)[1]).strip()[:60] for l in gate.splitlines() if re.search(r"\[(OWNER|CODE|CONFIG)\]", l)]
-    rows.append(("release blockers", "%d: %s" % (len(owner), "; ".join(sorted(set(o.split(":")[0] for o in owner)))) if gate else "rc not run"))
+    lines = [l for l in gate.splitlines() if re.search(r"\[(OWNER|CODE|CONFIG)\]", l)]
+    kinds = []
+    for key, label in (("AdMob", "AdMob prod ids"), ("jurisdiction_age_review", "jurisdiction review"),
+                       ("app_content_rating", "IARC rating"), ("policy_url", "privacy URL"),
+                       ("anahtar deposu", "upload keystore"), ("takma ad", "key alias/password")):
+        n = sum(1 for l in lines if key in l)
+        if n:
+            kinds.append(label + (" x%d" % n if n > 1 else ""))
+    other = len(lines) - sum(1 for l in lines if re.search(r"AdMob|jurisdiction_age_review|app_content_rating|policy_url|anahtar deposu|takma ad", l))
+    if other:
+        kinds.append("%d other" % other)
+    rows.append(("release blockers", "%d (all owner): %s" % (len(lines), ", ".join(kinds)) if gate else "rc not run"))
 
     if not sa:
         nxt = ("Play Console: create the app (com.obappstudio.squishymerge) + a service account with app access; "
