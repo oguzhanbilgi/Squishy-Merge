@@ -85,7 +85,7 @@ def main():
     gate = read(os.path.join(fb, "rc", "release_check.txt"))
     lines = [l for l in gate.splitlines() if re.search(r"\[(OWNER|CODE|CONFIG)\]", l)]
     kinds = []
-    for key, label in (("AdMob", "AdMob prod ids"), ("jurisdiction_age_review", "jurisdiction review"),
+    for key, label in (("] AdMob:", "AdMob prod ids"), ("jurisdiction_age_review", "jurisdiction review"),
                        ("app_content_rating", "IARC rating"), ("policy_url", "privacy URL"),
                        ("anahtar deposu", "upload keystore"), ("takma ad", "key alias/password")):
         n = sum(1 for l in lines if key in l)
