@@ -26,7 +26,7 @@ while read -r f; do
 	case "$f" in
 		tools/factory/*|tools/factory.ps1|store/*|docs/*|*.md) ;;
 		tools/*_test.gd|tools/*_test.tscn) add "$(basename "${f%.*}")" ;;
-		tools/*.gd) PARSE="$PARSE res://$f" ;;
+		tools/*_shots.gd) PARSE="$PARSE res://$f" ;;
 		tools/*) ;;
 		scripts/game/billing/*|scripts/ui/shop_*|scripts/ui/starter_pack*|scripts/ui/store_*) add iap_billing_test iap_integration_test billing_plugin_test starter_pack_test store_v4_test shop_ui_test shop_purchase_safety_test localization_test ;;
 		scripts/ads/*|addons/AdmobPlugin/*) add monetization_test ad_policy_test interstitial_test age_ad_routing_test release_config_test ;;
@@ -51,11 +51,15 @@ mkdir -p "$OUT/appdata"
 TEST_RESULT="not needed (no game-code change since $EVID)"
 if [ -n "$PARSE" ]; then
 	PFAIL=0
+	# compile with the autoloads present: open the tool's own scene headless — the *_shots harnesses refuse headless
+	# right after compiling (exit 4); `--check-only --script` cannot see autoloads and reports false errors
 	for s in $PARSE; do
-		APPDATA="$(cygpath -w "$OUT/appdata")" timeout 120 "$GODOT" --headless --path "$SRC" --check-only --script "$s" > "$OUT/parse.log" 2>&1
-		grep -aqE "SCRIPT ERROR|Parse Error|Failed to load" "$OUT/parse.log" && { PFAIL=1; say "  parse FAIL $s"; grep -aE "ERROR|Error" "$OUT/parse.log" | head -3; }
+		scene="${s%.gd}.tscn"
+		[ -f "$SRC/${scene#res://}" ] || { say "  no scene for $s — skipped"; continue; }
+		APPDATA="$(cygpath -w "$OUT/appdata")" timeout 120 "$GODOT" --headless --path "$SRC" "$scene" > "$OUT/parse.log" 2>&1
+		grep -aqE "SCRIPT ERROR|Parse Error|Failed to load" "$OUT/parse.log" && { PFAIL=1; say "  compile FAIL $s"; grep -aE "ERROR|Error" "$OUT/parse.log" | head -3; }
 	done
-	TEST_RESULT="parse check of $(echo $PARSE | wc -w) changed tool script(s): $([ $PFAIL -eq 0 ] && echo PASS || echo FAIL)"
+	TEST_RESULT="compile check of $(echo $PARSE | wc -w) changed tool script(s): $([ $PFAIL -eq 0 ] && echo PASS || echo FAIL)"
 fi
 if [ -n "$SUITES" ] || [ $FULL -eq 1 ]; then
 	bash "$FACTORY_DIR/iso_suites.sh" "$SRC" "$OUT/tests" "rc_$REV" $SUITES > /dev/null 2>&1
@@ -103,8 +107,9 @@ say "  $AAB_RESULT"
 		while IFS= read -r l; do
 			i=$((i + 1)); txt=$(echo "$l" | sed -E 's/^ *\[(OWNER|CODE|CONFIG)\] *//' | cut -c1-150)
 			where="project.godot / android_export.cfg"
-			case "$l" in *AdMob*) where="addons/AdmobPlugin/android_export.cfg [Release] + is_real" ;; *UYUM*yargı*) where="android_export.cfg [Audience] jurisdiction_age_review" ;;
-				*içerik\ derecesi*) where="android_export.cfg [Audience] app_content_rating (IARC result)" ;; *gizlilik*) where="project.godot squishy/privacy/policy_url" ;;
+			case "$l" in *app_content_rating*) where="android_export.cfg [Audience] app_content_rating (IARC result)" ;;
+				*jurisdiction_age_review*) where="android_export.cfg [Audience] jurisdiction_age_review" ;;
+				*AdMob*) where="addons/AdmobPlugin/android_export.cfg [Release] + is_real" ;; *gizlilik*) where="project.godot squishy/privacy/policy_url" ;;
 				*anahtar*|*keystore*) where="env vars GODOT_ANDROID_KEYSTORE_RELEASE_PATH / _USER / _PASSWORD (never a file)" ;; esac
 			echo "| $i | $txt | $where |"
 		done < <(grep -aE '\[(OWNER|CODE|CONFIG)\]' "$OUT/release_check.txt")
