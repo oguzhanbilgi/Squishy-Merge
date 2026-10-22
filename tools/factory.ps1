@@ -6,6 +6,7 @@ runs from an isolated copy under build/factory/ and never writes the checkout, t
 
   preview              debug QA APK (qa065, TEST ads) -> A36 update in place (data kept), launch, 5 tabs, shots + log
       -NoDevice        build only
+      -Rebuild         build even if the shipped game files are unchanged
   store                Google Play assets from the real game: 8 EN + 8 TR 1080x1920 screenshots (V3 UI), 512 icon,
                        1024x500 feature graphic, listing texts with Play limit checks, gallery.html
       -Only <list>     re-run only some shot sets (e.g. home,map)
@@ -19,6 +20,7 @@ runs from an isolated copy under build/factory/ and never writes the checkout, t
 param(
     [Parameter(Position = 0)][ValidateSet('preview', 'store', 'rc', 'play-sync', 'status', 'help')][string]$Command = 'help',
     [switch]$NoDevice,
+    [switch]$Rebuild,
     [string]$Only = '',
     [switch]$FullGate,
     [switch]$Apply
@@ -51,7 +53,7 @@ function Invoke-Py([string]$Script, [string[]]$ScriptArgs) {
 Push-Location $Root
 try {
     switch ($Command) {
-        'preview' { $a = @(); if ($NoDevice) { $a += '--no-device' }; $code = Invoke-Bash 'preview.sh' $a }
+        'preview' { $a = @(); if ($NoDevice) { $a += '--no-device' }; if ($Rebuild) { $a += '--rebuild' }; $code = Invoke-Bash 'preview.sh' $a }
         'store' { $a = @(); if ($Only) { $a += "--only=$Only" }; $code = Invoke-Bash 'store.sh' $a }
         'rc' { $a = @(); if ($FullGate) { $a += '--full' }; $code = Invoke-Bash 'rc.sh' $a }
         'play-sync' {

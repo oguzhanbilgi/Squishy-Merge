@@ -2,10 +2,12 @@
 # Squishy Merge release factory — `preview`: debug QA APK of the committed HEAD (Google TEST ads, package qa065), then —
 # if the A36 is attached and safe — update it in place (app data kept), launch, walk the 5 main tabs, take real-device
 # screenshots and a QA-pid-only log. Report: build/factory/preview/REPORT.md. No device = build-only result (exit 0).
-#   bash tools/factory/preview.sh [--no-device]
+# The APK is reused (no rebuild) while the shipped game files are unchanged (tools/, store/, docs/ do not ship).
+#   bash tools/factory/preview.sh [--no-device] [--rebuild]
 source "$(dirname "$0")/common.sh"
 set -uo pipefail
-NO_DEVICE=0; [ "${1:-}" = "--no-device" ] && NO_DEVICE=1
+NO_DEVICE=0; REBUILD=0
+for a in "$@"; do case "$a" in --no-device) NO_DEVICE=1 ;; --rebuild) REBUILD=1 ;; esac; done
 OUT="$OUT_ROOT/preview"; SRC="$OUT/src"; DEV="$OUT/device"
 mkdir -p "$OUT/apk"
 REV=$(git -C "$REPO" rev-parse --short HEAD); BRANCH=$(git -C "$REPO" rev-parse --abbrev-ref HEAD)
@@ -13,6 +15,15 @@ REPORT="$OUT/REPORT.md"; RESULT="PASS"; NOTES=()
 note() { NOTES+=("$*"); say "$*"; }
 fail() { RESULT="FAIL"; note "FAIL: $*"; }
 
+# content key of everything the APK is built from (git tree minus the non-shipping folders)
+GAME_KEY=$(git -C "$REPO" ls-tree -r HEAD | grep -vE $'	(tools|store|docs|_visual_source)/|\.md$' | sha256sum | cut -c1-16)
+REUSE=0
+if [ $REBUILD -eq 0 ] && [ -f "$OUT/apk/latest.apk" ] && [ "$(cat "$OUT/apk/latest.key" 2>/dev/null)" = "$GAME_KEY" ] && grep -q "^SCAN PASS" "$OUT/scan.txt" 2>/dev/null; then REUSE=1; fi
+
+if [ $REUSE -eq 1 ]; then
+APK="$OUT/apk/latest.apk"; APK_SHA=$(sha256sum "$APK" | cut -c1-64)
+note "shipped game files unchanged since the last build — APK reused (factory.ps1 preview -Rebuild forces a build)"
+else
 check_godot
 P=$(godot_running); [ -n "$P" ] && die "a Godot process is already running ($P) — close it first (export needs the editor settings alone)"
 DIRTY=$(git -C "$REPO" status --porcelain --untracked-files=no | wc -l)
@@ -39,6 +50,8 @@ echo "$APK_SHA" > "$OUT/apk/latest.sha256"
 if "$PY" -X utf8 "$REPO/tools/release/scan_artifact.py" "$(cygpath -m "$APK")" --mode debug --sdk "$SDK" > "$OUT/scan.txt" 2>&1; then
 	say "artifact scan PASS (debug, Google TEST ad ids)"
 else fail "artifact scan failed — $OUT/scan.txt"; fi
+echo "$GAME_KEY" > "$OUT/apk/latest.key"
+fi
 
 SERIAL=""
 if [ $NO_DEVICE -eq 0 ]; then SERIAL=$(find_a36); fi
