@@ -51,7 +51,7 @@ for suite in $SUITES; do
 		[ $(( $(date +%s) - T0 )) -ge "$LIMIT" ] && { ABORT="timeout ${LIMIT}s"; break; }
 	done
 	if [ -n "$ABORT" ] && kill -0 "$GPID" 2>/dev/null; then
-		[ -n "$WINPID" ] && taskkill //F //T //PID "$WINPID" >/dev/null 2>&1
+		[ -n "$WINPID" ] && taskkill /F /T /PID "$WINPID" >/dev/null 2>&1
 		kill "$GPID" 2>/dev/null
 		echo "ABORTED: $ABORT" >> "$LOG"
 	fi

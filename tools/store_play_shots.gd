@@ -103,7 +103,8 @@ func _play() -> void:
 				reason = "merge_t%d" % int(_merge_log[k])
 				big = true
 		seen = _merge_log.size()
-		if reason.is_empty() and board._combo_count >= 3 and combo_shots < 6:
+		# combos only once the container has filled up a bit (an empty board is not a representative store frame)
+		if reason.is_empty() and f >= 1800 and board._combo_count >= 3 and combo_shots < 8:
 			reason = "combo_x%d" % board._combo_count
 		if reason.is_empty() and f >= 2400 and f % 900 == 0:
 			reason = "board"

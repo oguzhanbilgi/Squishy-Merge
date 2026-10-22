@@ -45,8 +45,8 @@ def pick(raw_dir, kind):
     if kind == "combo":
         best = None
         for f, n in zip(files, names):
-            m = re.search(r"_combo_x(\d+)_", n)
-            if m and (best is None or int(m.group(1)) > best[0]):
+            m = re.search(r"_combo_x(\d+)_t(\d+)s", n)
+            if m and int(m.group(2)) >= 30 and (best is None or int(m.group(1)) > best[0]):
                 best = (int(m.group(1)), f)
         if best:
             return best[1]

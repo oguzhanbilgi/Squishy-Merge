@@ -22,11 +22,11 @@ if [ $ASSETS_ONLY -eq 0 ]; then
 	rm -rf "$SRC/_visual_source" "$SRC/store"; mkdir -p "$SRC/build"; : > "$SRC/build/.gdignore"
 	import_if_needed "$SRC"
 	mkdir -p "$OUT/appdata"
-	export APPDATA; APPDATA="$(cygpath -w "$OUT/appdata")"   # every harness save lands here, never in the owner's user dir
+	ISO_APPDATA="$(cygpath -w "$OUT/appdata")"   # every harness save lands here, never in the owner's user dir (Godot only)
 	shoot() {   # shoot LANG SET SCENE ARGS...
 		local lang="$1" set="$2" scene="$3"; shift 3
 		local dir="$RAW/$lang/$set"; rm -rf "$dir"; mkdir -p "$dir"
-		( cd "$SRC" && timeout 900 "$GODOT" --resolution 1080x1920 --path . "res://tools/$scene.tscn" -- "$dir" "$@" "lang=$lang" ) > "$dir.log" 2>&1
+		( cd "$SRC" && APPDATA="$ISO_APPDATA" timeout 900 "$GODOT" --resolution 1080x1920 --path . "res://tools/$scene.tscn" -- "$dir" "$@" "lang=$lang" ) > "$dir.log" 2>&1
 		local rc=$?
 		local n; n=$(ls "$dir"/*.png 2>/dev/null | wc -l)
 		grep -aE "SCRIPT ERROR|Parse Error" "$dir.log" | head -3

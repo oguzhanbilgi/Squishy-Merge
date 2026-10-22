@@ -92,7 +92,7 @@ run_export() {
 	done
 	if kill -0 "$pid" 2>/dev/null; then
 		local winpid; winpid="$(cat "/proc/$pid/winpid" 2>/dev/null || true)"
-		if [ -n "$winpid" ]; then taskkill //F //PID "$winpid" >/dev/null 2>&1 || true; else kill "$pid" 2>/dev/null || true; fi
+		if [ -n "$winpid" ]; then taskkill /F /T /PID "$winpid" >/dev/null 2>&1 || true; else kill "$pid" 2>/dev/null || true; fi
 	fi
 	wait "$pid" 2>/dev/null || true
 	say "export took $(( $(date +%s) - t0 )) s"
