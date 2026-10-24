@@ -2,7 +2,8 @@
 
     python -X utf8 tools/factory/play_sync.py --root REPO [--apply]
 
-Credentials: a service-account JSON key OUTSIDE the repo, path in env SQUISHY_PLAY_SA_JSON (never copied, never logged).
+Credentials: a service-account JSON key OUTSIDE the repo -- env SQUISHY_PLAY_SA_JSON, else the default
+%USERPROFILE%/.squishy/play-service-account.json (never copied, never logged).
 The JWT is signed with the openssl that ships with Git for Windows; the private key goes to a temp file that is deleted
 immediately. Standard library only.
 
@@ -36,6 +37,7 @@ LOCALES = ("en-US", "tr-TR")
 FIELDS = {"title": "title", "shortDescription": "short_description", "fullDescription": "full_description"}
 IMAGE_TYPES = {"icon": ["graphics/icon_512.png"], "featureGraphic": ["graphics/feature_1024x500.png"]}
 TEST_TRACKS = ("internal", "alpha", "beta")
+DEFAULT_KEY = os.path.join(os.path.expanduser("~"), ".squishy", "play-service-account.json")
 
 
 class ApiError(Exception):
@@ -146,13 +148,13 @@ def main():
     loc_state = local_state(root)
     row("local store folder", loc_state["dir"].replace("\\", "/"), "OK" if loc_state["ok"] else "MISSING (run: factory.ps1 store)")
 
-    key = os.environ.get("SQUISHY_PLAY_SA_JSON", "")
+    key = os.environ.get("SQUISHY_PLAY_SA_JSON", "") or (DEFAULT_KEY if os.path.exists(DEFAULT_KEY) else "")
     play = None
     if not key:
-        row("service account", "env SQUISHY_PLAY_SA_JSON not set", "MISSING")
+        row("service account", "no key (SQUISHY_PLAY_SA_JSON or %USERPROFILE%/.squishy/play-service-account.json)", "MISSING")
         blockers.append("Create a Google Cloud service account, enable the Google Play Android Developer API, invite the "
-                        "account in Play Console (Users and permissions) with app access, download its JSON key OUTSIDE the "
-                        "repo and set SQUISHY_PLAY_SA_JSON to its path")
+                        "account in Play Console (Users and permissions) with app access, save its JSON key as "
+                        "%USERPROFILE%/.squishy/play-service-account.json")
     elif os.path.abspath(key).lower().startswith(root.lower()):
         row("service account", "key file is inside the repo -- refused", "FAIL")
         blockers.append("Move the service-account key outside the repository")

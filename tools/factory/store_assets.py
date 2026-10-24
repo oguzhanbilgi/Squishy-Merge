@@ -205,6 +205,11 @@ def main():
             problems += ["%s %s: %s" % (loc, name, e) for e in errs]
             manifest["screenshots"][loc].append({"file": os.path.relpath(dst, play).replace("\\", "/"), "source": os.path.relpath(src, out).replace("\\", "/"), "sha256": sha(dst)})
 
+    # legal pages (privacy policy) for preview; published separately, with the owner's approval
+    legal = os.path.join(repo, "store", "legal")
+    if os.path.isdir(legal):
+        shutil.copytree(legal, os.path.join(play, "legal"))
+        manifest["legal"] = sorted(f for f in os.listdir(legal) if f.endswith(".html"))
     json.dump(manifest, open(os.path.join(play, "manifest.json"), "w", encoding="utf-8"), indent=2)
     with open(os.path.join(play, "VALIDATION.md"), "w", encoding="utf-8") as f:
         f.write("# Store assets — %s\n\nBilling in code: %s (purchase paragraph %s)\n\n| item | value | result |\n|---|---|---|\n"
@@ -236,6 +241,8 @@ def gallery(play, manifest, rows, problems):
          "<h2>Icon + feature graphic</h2><div class=row><figure><img src='graphics/icon_512.png' style='width:160px'>"
          "<figcaption>icon_512.png</figcaption></figure><figure style='width:520px'><img src='graphics/feature_1024x500.png' "
          "style='width:512px'><figcaption>feature_1024x500.png — candidate, owner approval needed</figcaption></figure></div>"]
+    for page in manifest.get("legal", []):
+        h.append("<p>Privacy policy preview: <a href='legal/%s'>%s</a> (not published yet)</p>" % (page, page))
     for loc, shots in manifest["screenshots"].items():
         h.append("<h2>Screenshots %s</h2><div class=row>" % loc)
         for s in shots:

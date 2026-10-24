@@ -60,9 +60,12 @@ def main():
         rows.append(("ADB phone", "A36 not attached / not authorized"))
 
     ps = read(os.path.join(fb, "play", "PLAY_SYNC.md"))
-    sa = os.environ.get("SQUISHY_PLAY_SA_JSON", "")
+    keydir = os.path.join(os.path.expanduser("~"), ".squishy")
+    sa_default = os.path.join(keydir, "play-service-account.json")
+    sa = os.environ.get("SQUISHY_PLAY_SA_JSON", "") or (sa_default if os.path.exists(sa_default) else "")
+    keystore = os.environ.get("GODOT_ANDROID_KEYSTORE_RELEASE_PATH", "") or os.path.join(keydir, "upload-keystore.jks")
     app = re.search(r"\| app record \| (.+?) \| (\w+) \|", ps)
-    rows.append(("Google Play API", ("service account set" if sa else "NO service account (SQUISHY_PLAY_SA_JSON)") +
+    rows.append(("Google Play API", ("service account key found" if sa else "NO service account key (~/.squishy/play-service-account.json)") +
                  ("; app record " + app.group(2) if app else "; app record unknown")))
 
     val = read(os.path.join(fb, "store", "play", "VALIDATION.md"))
@@ -96,11 +99,12 @@ def main():
         kinds.append("%d other" % other)
     rows.append(("release blockers", "%d (all owner): %s" % (len(lines), ", ".join(kinds)) if gate else "rc not run"))
 
+    rows.append(("upload keystore", "found (outside the repo)" if os.path.exists(keystore) else "none — factory.ps1 upload-key"))
     if not sa:
-        nxt = ("Play Console: create the app (com.obappstudio.squishymerge) + a service account with app access; "
-               "save its JSON key outside the repo and set SQUISHY_PLAY_SA_JSON")
-    elif not os.environ.get("GODOT_ANDROID_KEYSTORE_RELEASE_PATH"):
-        nxt = "create the upload keystore and set GODOT_ANDROID_KEYSTORE_RELEASE_PATH / _USER / _PASSWORD"
+        nxt = ("Google Cloud service account with Play Console app access; save its JSON key as "
+               "~/.squishy/play-service-account.json (store/PLAY_ACCESS.md)")
+    elif not os.path.exists(keystore):
+        nxt = "run: tools/factory.ps1 upload-key (you choose the password) and back the file up"
     elif "gizlilik" in gate:
         nxt = "publish the privacy policy and give its URL (project.godot squishy/privacy/policy_url)"
     elif "AdMob" in gate:
