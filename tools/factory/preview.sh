@@ -85,6 +85,8 @@ else
 				sleep 14
 				if D front > /dev/null 2>&1; then
 					D cap "$DEV/shots/01_start.png" && SHOTS+=("01_start")
+					# a start-of-day popup (Daily Rewards) eats the first nav tap: tap Home (the start tab) once to close it
+					D tap 130 2040 > /dev/null 2>&1; sleep 2
 					# GlobalNav (A36 1080x2340): Map 540, Shop 334, Collection 770, Profile 948, Home 130 at y 2040
 					for step in "02_map 540" "03_shop 334" "04_collection 770" "05_profile 948" "06_home 130"; do
 						set -- $step
