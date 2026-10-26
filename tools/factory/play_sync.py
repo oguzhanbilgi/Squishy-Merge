@@ -175,7 +175,12 @@ def main():
             edit_id = play.call("POST", API + "/edits", {})["id"]
             row("app record", PACKAGE + " found (temporary edit opened)", "OK")
         except ApiError as e:
-            hint = "app not created in Play Console yet, or the service account has no access to it" if e.code in (403, 404) else ""
+            if "has not been used in project" in str(e) or "is disabled" in str(e):
+                hint = "enable the Google Play Android Developer API in the service account's Cloud project"
+            elif e.code in (403, 404):
+                hint = "app not created in Play Console yet, or the service account has no access to it"
+            else:
+                hint = ""
             row("app record", "%s %s" % (e, hint), "FAIL")
             blockers.append("Play Console app record %s not reachable: %s" % (PACKAGE, hint or e))
     if play and edit_id:
