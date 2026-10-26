@@ -726,11 +726,11 @@ func _test_release_gate_rules() -> void:
 func _test_current_project_state() -> void:
 	print("-- bu proje bugün: tek kaynaklar + BLOCKED (upload-ready DEĞİL)")
 	var canonical: String = String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PACKAGE_ID, ""))
-	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 1, versionName 0.8.5, gizlilik URL'i yok",
+	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 1, versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
 		canonical == "com.obappstudio.squishymerge"
 		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 1
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_NAME, "")) == "0.8.5"
-		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "")
+		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	_c("QA / test kimliği com.obappstudio.squishymerge.qa — üretimden ayrı",
 		ReleaseReadiness.qa_package_id(canonical) == "com.obappstudio.squishymerge.qa"
 		and ReleaseReadiness.qa_package_id(canonical) != canonical)
@@ -745,9 +745,9 @@ func _test_current_project_state() -> void:
 	_c("paket kimliği engeli YOK: kanonik geçerli + release preset'i eşit; CONFIG engeli yok",
 		not _blocked_by(result, "OWNER", "package id") and not _blocked_by(result, "OWNER", ReleaseReadiness.SETTING_PACKAGE_ID)
 		and not _has_category(result, "CONFIG"))
-	_c("kalan engeller: AdMob + gizlilik URL'i + upload anahtarı (hepsi OWNER)",
-		_blocked_by(result, "OWNER", "AdMob") and _blocked_by(result, "OWNER", "gizlilik")
-		and _blocked_by(result, "OWNER", "upload"))
+	_c("kalan engeller: upload anahtarı + yargı bölgesi + içerik derecesi (hepsi OWNER); gizlilik URL'i engeli YOK",
+		_blocked_by(result, "OWNER", "upload") and _blocked_by(result, "OWNER", "jurisdiction_age_review")
+		and _blocked_by(result, "OWNER", "app_content_rating") and not _blocked_by(result, "OWNER", "gizlilik"))
 	_c("ürün kitlesi engeli YOK (general_13_plus: ne 'kitle kararı yok' OWNER ne CODE); rapor kararı gösteriyor",
 		not _blocked_by(result, "OWNER", "kitle kararı yok") and not _blocked_by(result, "CODE", "kitle kararı")
 		and _notes_have(result, "ürün kitlesi kararı: general_13_plus"))
@@ -772,8 +772,8 @@ func _test_current_project_state() -> void:
 	for blocker: Dictionary in result["blockers"]:
 		if blocker["category"] == "CODE":
 			code_blockers += 1
-	_c("bugün tam 5 engel: OWNER 5 (gizlilik URL'i 1 + upload anahtarı 2 + yargı bölgesi 1 + uygulama içerik derecesi 1) + CODE 0 + CONFIG 0 — AdMob kimlikleri girildi (2026-10-26), 13–17 stratejisi kayıtta",
-		owner_blockers == 5 and code_blockers == 0 and result["blockers"].size() == 5)
+	_c("bugün tam 4 engel: OWNER 4 (upload anahtarı 2 + yargı bölgesi 1 + uygulama içerik derecesi 1) + CODE 0 + CONFIG 0 — AdMob kimlikleri ve gizlilik URL'i girildi (2026-10-26), 13–17 stratejisi kayıtta",
+		owner_blockers == 4 and code_blockers == 0 and result["blockers"].size() == 4)
 	_c("CODE engeli YOK (TASK/042): release AAR = onaylı GMA 25.3.0 derlemesi, bilinen kusur 0, eski kusurlu / TASK/041 SHA değil, cephe yamalı + TFAT, GMA 25.3.0",
 		inputs["plugin_release_aar_sha256"] == ReleaseReadiness.PATCHED_RELEASE_AAR_SHA256
 		and inputs["plugin_release_aar_sha256"] != DEFECTIVE_M9_RELEASE_AAR_SHA256
@@ -1356,6 +1356,8 @@ static func _find_bytes(haystack: PackedByteArray, needle: PackedByteArray) -> b
 func _test_privacy_policy_row() -> void:
 	print("-- Ayarlar: 'Gizlilik politikası' satırı (URL owner'da)")
 	var original: Variant = ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "")
+	# the project now carries the owner's URL (2026-10-26): start from "no URL" explicitly
+	ProjectSettings.set_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "")
 	var settings: CanvasLayer = (load(SETTINGS_SCENE) as PackedScene).instantiate()
 	add_child(settings)
 	await get_tree().process_frame
@@ -1383,4 +1385,4 @@ func _test_privacy_policy_row() -> void:
 	ProjectSettings.set_setting(ReleaseReadiness.SETTING_PRIVACY_URL, original)
 	settings.queue_free()
 	await get_tree().process_frame
-	_c("proje ayarı geri kondu (diske yazılmadı)", String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "")
+	_c("proje ayarı geri kondu (diske yazılmadı)", String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == String(original))
