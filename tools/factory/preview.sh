@@ -33,6 +33,10 @@ SAVE_BEFORE=$(owner_save_fp)
 say "1/4 isolated copy of $BRANCH@$REV"
 make_src_copy "$SRC"
 "$PY" -X utf8 "$FACTORY_DIR/preset_qa.py" "$(cygpath -m "$SRC/export_presets.cfg")" > "$OUT/preset.txt" || die "preset edit refused"
+# the upstream AdMob export plugin picks the MANIFEST app id from is_real alone (not the build type): a QA/debug copy
+# must keep Google's sample app id, so the copy goes back to the test configuration (runtime debug ids are samples anyway)
+sed -i 's/^is_real=true\r\?$/is_real=false/' "$SRC/addons/AdmobPlugin/android_export.cfg"
+grep -q '^is_real=false' "$SRC/addons/AdmobPlugin/android_export.cfg" || die "could not force the test AdMob config in the copy"
 import_if_needed "$SRC"
 
 say "2/4 export debug APK (Gradle)"

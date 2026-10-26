@@ -279,8 +279,10 @@ func _test_sources() -> void:
 	_c("üretim kodunda Google örnek yayıncı dışında sabit reklam kimliği yok", concrete_ids >= 4 and foreign_ids == 0)
 	_c("üretim kodu FakeAdBackend'i bilmez", not main_src.contains("FakeAdBackend") and not manager_src.contains("FakeAdBackend"))
 	var cfg: String = FileAccess.get_file_as_string("res://addons/AdmobPlugin/android_export.cfg")
-	_c("android_export.cfg: is_real=false, [Release] boş (üretim kimliği commit edilmedi)",
-		cfg.contains("is_real=false") and cfg.count("=\"\"") >= 3)
+	# 2026-10-26 (owner): production ids live only in [Release]; [Debug] stays Google's sample ids (debug/QA builds).
+	_c("android_export.cfg: [Release] = owner'ın gerçek kimlikleri (is_real=true), [Debug] Google örnekleri",
+		cfg.contains("is_real=true") and cfg.contains("app_id=\"ca-app-pub-5256652037805422~1312510765\"")
+		and cfg.contains("app_id=\"%s\"" % AdConfig.TEST_APP_ID))
 	_c("ödül kilitli yollardan (Main.grant_revive / grant_rewarded_power / grant_daily_*) geçer, başka yol yok",
 		manager_src.contains("main.grant_revive()") and manager_src.contains("main.grant_rewarded_power(")
 		and manager_src.contains("main.grant_daily_chest(") and manager_src.contains("main.grant_daily_dough(")

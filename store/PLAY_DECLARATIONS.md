@@ -51,7 +51,7 @@ the release gate blocks until `app_content_rating` is recorded and compatible (`
 
 | key | needed | who |
 |---|---|---|
-| `[Release] app_id / rewarded_id / banner_id / interstitial_id` + `[General] is_real=true` | AdMob app "Squishy Merge" (Android) + 3 units: Rewarded, Banner (adaptive), Interstitial under publisher `pub-5256652037805422` (your `app-ads.txt` already lists it) | OWNER creates in AdMob, sends the 4 ids (not secret) |
+| `[Release] app_id / rewarded_id / banner_id / interstitial_id` + `[General] is_real=true` | **DONE 2026-10-26**: AdMob app "Squishy Merge" `ca-app-pub-5256652037805422~1312510765` + SM Banner / SM Interstitial / SM Rewarded | done |
 | `[Audience] app_content_rating` | IARC result (3+/7+/12+/16+/18+) | OWNER after the questionnaire |
 | `[Audience] jurisdiction_age_review = recorded` | your / legal determination for worldwide distribution (`AGE_BAND_ROUTING.md` §9) — or limit countries | OWNER (legal, not guessed) |
 | `project.godot squishy/privacy/policy_url` | the URL above once published | lead after publish |

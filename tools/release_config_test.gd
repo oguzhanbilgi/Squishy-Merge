@@ -193,8 +193,12 @@ func _test_debug_ids() -> void:
 func _test_release_ids() -> void:
 	print("-- RELEASE build: dört gerçek kimlik, fail-closed")
 	var project := AdConfig.load_file(AdConfig.CONFIG_PATH, AdConfig.BuildType.RELEASE)
-	_c("bugünkü proje yapılandırması RELEASE'te GEÇERSİZ (is_real=false + 4 boş kimlik)", not project.is_valid()
-		and project.is_real and _problem_count(project, "is_real=false") == 1 and _problem_count(project, "boş") == 4)
+	# 2026-10-26 (owner): AdMob "Squishy Merge" app + 3 units under the owner's publisher; is_real=true.
+	_c("bugünkü proje yapılandırması RELEASE'te GEÇERLİ (is_real=true + owner'ın 4 gerçek kimliği, tek yayıncı)",
+		project.is_valid() and project.is_real and project.app_id == "ca-app-pub-5256652037805422~1312510765"
+		and project.rewarded_id.begins_with("ca-app-pub-5256652037805422/")
+		and project.banner_id.begins_with("ca-app-pub-5256652037805422/")
+		and project.interstitial_id.begins_with("ca-app-pub-5256652037805422/"))
 	var empty := _cfg({"General": {"is_real": true}, "Release": {"app_id": "", "rewarded_id": "", "banner_id": "",
 		"interstitial_id": ""}}, AdConfig.BuildType.RELEASE)
 	_c("release reddeder: boş kimlikler (4 sorun)", not empty.is_valid() and _problem_count(empty, "boş") == 4)
@@ -595,8 +599,10 @@ func _test_release_gate_rules() -> void:
 	_c("arm64 kapalı -> CONFIG", _blocked_by(_gate({"arm64": false}), "CONFIG", "arm64"))
 	_c("targetSdk 35 -> CONFIG; 36 ve boş (şablon 36) kabul", _blocked_by(_gate({"target_sdk": "35"}), "CONFIG", "targetSdk")
 		and _gate({"target_sdk": "36"})["status"] == ReleaseReadiness.STATUS_UPLOAD_CANDIDATE)
-	_c("reklam yapılandırması geçersiz (test kimlikleri) -> OWNER AdMob engelleri",
-		_blocked_by(_gate({"ad_config": AdConfig.load_file(AdConfig.CONFIG_PATH, AdConfig.BuildType.RELEASE)}), "OWNER", "AdMob"))
+	# the project file now holds the owner's real ids (2026-10-26) -> an explicit test-only config keeps this case
+	_c("reklam yapılandırması geçersiz (is_real=false + boş [Release]) -> OWNER AdMob engelleri",
+		_blocked_by(_gate({"ad_config": _cfg({"General": {"is_real": false}, "Release": {"app_id": "", "rewarded_id": "",
+			"banner_id": "", "interstitial_id": ""}}, AdConfig.BuildType.RELEASE)}), "OWNER", "AdMob"))
 	var no_decision: Dictionary = _gate({"ad_config": _cfg(_real_release({"Audience": {"decision": ""}}),
 		AdConfig.BuildType.RELEASE), "teen_ad_treatment_resolved": false})
 	_c("kitle kararı yok -> OWNER (UYUM satırı eklenmez: kitle bilinmiyor)",
@@ -766,8 +772,8 @@ func _test_current_project_state() -> void:
 	for blocker: Dictionary in result["blockers"]:
 		if blocker["category"] == "CODE":
 			code_blockers += 1
-	_c("bugün tam 10 engel: OWNER 10 (AdMob 5 + gizlilik URL'i 1 + upload anahtarı 2 + yargı bölgesi 1 + uygulama içerik derecesi 1) + CODE 0 + CONFIG 0 — 13–17 stratejisi kayıtta",
-		owner_blockers == 10 and code_blockers == 0 and result["blockers"].size() == 10)
+	_c("bugün tam 5 engel: OWNER 5 (gizlilik URL'i 1 + upload anahtarı 2 + yargı bölgesi 1 + uygulama içerik derecesi 1) + CODE 0 + CONFIG 0 — AdMob kimlikleri girildi (2026-10-26), 13–17 stratejisi kayıtta",
+		owner_blockers == 5 and code_blockers == 0 and result["blockers"].size() == 5)
 	_c("CODE engeli YOK (TASK/042): release AAR = onaylı GMA 25.3.0 derlemesi, bilinen kusur 0, eski kusurlu / TASK/041 SHA değil, cephe yamalı + TFAT, GMA 25.3.0",
 		inputs["plugin_release_aar_sha256"] == ReleaseReadiness.PATCHED_RELEASE_AAR_SHA256
 		and inputs["plugin_release_aar_sha256"] != DEFECTIVE_M9_RELEASE_AAR_SHA256
