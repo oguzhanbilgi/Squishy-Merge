@@ -198,7 +198,8 @@ def main():
                 if diff:
                     actions.append(("listing", loc, want))
                 for itype, files in loc_state["images"][loc].items():
-                    imgs = play.call("GET", "%s/listings/%s/%s" % (E, loc, itype)).get("images", [])
+                    # a listing language that does not exist yet has no images (reading them returns 404)
+                    imgs = play.call("GET", "%s/listings/%s/%s" % (E, loc, itype)).get("images", []) if have else []
                     same = sorted(i.get("sha1", "") for i in imgs) == sorted(sha1(f) for f in files) and (itype != "phoneScreenshots" or [i.get("sha1") for i in imgs] == [sha1(f) for f in files])
                     row("%s %s" % (itype, loc), "%d remote / %d local" % (len(imgs), len(files)), "OK" if same else "DIFF")
                     if not same and files:
@@ -215,7 +216,7 @@ def main():
         except ApiError as e:
             row("listing/track read", str(e)[:120], "FAIL")
         try:
-            have = {p["productId"]: p for p in play.call("GET", API + "/onetimeproducts").get("oneTimeProducts", [])}
+            have = {p["productId"]: p for p in play.call("GET", API + "/oneTimeProducts").get("oneTimeProducts", [])}
             missing = [p for p in pids if p not in have]
             row("one-time products", "%d/8 exist in Play; missing: %s" % (8 - len(missing), ",".join(missing) or "none"),
                 "OK" if not missing else "MISSING")
