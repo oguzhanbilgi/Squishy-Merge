@@ -109,11 +109,19 @@ try {
             if ($p1 -ne $p2 -or $p1.Length -lt 12) { Write-Host 'Passwords differ or are shorter than 12 characters - nothing created.'; $code = 1; break }
             New-Item -ItemType Directory -Force $KeyDir | Out-Null
             $env:SQUISHY_UPLOAD_KS_PASS = $p1
+            # keytool prints its progress on stderr; Windows PowerShell 5.1 turns that into an error record, which the
+            # script-wide 'Stop' would make fatal mid-generation -> run keytool with 'Continue' and judge by the exit code
+            $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
             try {
                 & $kt -genkeypair -keystore $Keystore -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 `
-                    -dname 'CN=ObAppStudio Upload Key, O=ObAppStudio' -storepass:env SQUISHY_UPLOAD_KS_PASS -keypass:env SQUISHY_UPLOAD_KS_PASS -noprompt 2>&1 | Out-Null
+                    -dname 'CN=ObAppStudio Upload Key, O=ObAppStudio' -storepass:env SQUISHY_UPLOAD_KS_PASS -keypass:env SQUISHY_UPLOAD_KS_PASS -noprompt 2>$null | Out-Null
+                $ktExit = $LASTEXITCODE
                 $fp = & $kt -list -v -keystore $Keystore -alias upload -storepass:env SQUISHY_UPLOAD_KS_PASS 2>$null | Select-String 'SHA256:'
-            } finally { Remove-Item Env:\SQUISHY_UPLOAD_KS_PASS -ErrorAction SilentlyContinue; $p1 = $null; $p2 = $null }
+            } finally {
+                $ErrorActionPreference = $eap
+                Remove-Item Env:\SQUISHY_UPLOAD_KS_PASS -ErrorAction SilentlyContinue; $p1 = $null; $p2 = $null
+            }
+            if ($ktExit -ne 0) { Write-Host "keytool failed (exit $ktExit) - nothing usable created."; $code = 1; break }
             if (-not (Test-Path $Keystore)) { Write-Host 'keytool did not create the keystore.'; $code = 1; break }
             Write-Host "Created: $Keystore (alias 'upload', RSA 4096, PKCS12)"
             Write-Host "Upload certificate $($fp.Line.Trim())"
