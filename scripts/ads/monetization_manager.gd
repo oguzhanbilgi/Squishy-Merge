@@ -85,8 +85,9 @@ extends Node
 ##   UNKNOWN / UNDER_13 -> kapı KAPALI: eklenti düğümü kurulmaz (attach yok), UMP
 ##                         sorulmaz, SDK başlamaz, hiçbir reklam yüklenmez / gösterilmez,
 ##                         yuva 0, aktif süre saymaz (fail-closed, ASLA yetişkin yolu).
-##   TEEN               -> TFAT TEEN + en yüksek derece "T"
-##   ADULT              -> TFAT UNSPECIFIED + en yüksek derece "MA"
+##   TEEN               -> TFAT TEEN + en yüksek derece "G"
+##   ADULT              -> TFAT UNSPECIFIED + en yüksek derece "G"
+##   (owner 2026-10-27: Play IARC derecesi 3+ -> iki bant da G; önce T / MA idi)
 ## Sıra: bant -> rota arka uca (attach'ten ÖNCE) -> attach -> UMP / canRequestAds ->
 ## initialize() (yapılandırma + geri okuma doğrulaması, SONRA MobileAds.initialize) ->
 ## SDK hazır -> yüklemeler (+ onboarding). SDK yapılandırıldıktan sonra rota KİLİTLİ: bant

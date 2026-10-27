@@ -211,7 +211,7 @@ func _required_mode() -> void:
 	await _finger_tap(confirm)
 	await _finger_tap(confirm)
 	await _frames(2)
-	_c("ONAYLA'ya çift dokunuş: TEK sonuç, TEK rota (TEEN + T), kayıt TEEN (geçiş 18. yaş günü)", _resolved == 1
+	_c("ONAYLA'ya çift dokunuş: TEK sonuç, TEK rota (TEEN + G), kayıt TEEN (geçiş 18. yaş günü)", _resolved == 1
 		and _fake.calls.count("set_age_restricted_treatment:TEEN") == 1 and SaveManager.age_ad_band_raw() == "TEEN"
 		and SaveManager.next_age_transition_raw() == "2028-09-15")
 	_c("ikinci dokunuş arkaya düşmedi: panel kapandı, Ana Sayfa'da, OYNA 0, Ayarlar / görevler kapalı",
@@ -292,8 +292,8 @@ func _reentry_mode() -> void:
 			% how, opened and hidden and still_entry and closed_ok and restored and swallowed)
 		closes.append(how)
 		await _wait_settled()
-	_c("yeniden giriş boyunca çıkış isteği yok, arka uç işlemi aynen (UNSPECIFIED / MA)", _main.quit_requests == 0
-		and _fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and _fake.rating == "MA")
+	_c("yeniden giriş boyunca çıkış isteği yok, arka uç işlemi aynen (UNSPECIFIED / G)", _main.quit_requests == 0
+		and _fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and _fake.rating == "G")
 	var close_button: Button = settings.frame().get_meta(&"close_button")
 	await _finger_tap(_center(close_button))
 	await _frames(2)

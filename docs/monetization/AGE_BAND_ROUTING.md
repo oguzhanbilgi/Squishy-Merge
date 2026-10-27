@@ -273,15 +273,20 @@ yaş ekranı ──> türetilmiş bant kaydedilir (tek yazma), ham tarih atılı
 |---|---|---|---|---|---|
 | UNKNOWN | başlamaz (eklenti düğümü bile kurulmaz) | yok | — | — | yok |
 | UNDER_13 | başlamaz | yok | — | — | yok (kısıt ekranı) |
-| TEEN | rotadan sonra | var | **TEEN** | **T** | banner + ödüllü + geçiş (kotalar aynı) |
-| ADULT | rotadan sonra | var | **UNSPECIFIED** | **MA** | banner + ödüllü + geçiş (kotalar aynı) |
+| TEEN | rotadan sonra | var | **TEEN** | **G** (2026-10-27'ye kadar T) | banner + ödüllü + geçiş (kotalar aynı) |
+| ADULT | rotadan sonra | var | **UNSPECIFIED** | **G** (2026-10-27'ye kadar MA) | banner + ödüllü + geçiş (kotalar aynı) |
 
 - CHILD hiçbir banda verilmez (13 altı = reklam yok). TEEN'e MA verilmez. Eski TFCD / TFUA
   `unspecified` (kullanımdan kalkan yol nötr; TEEN onlarla verilmez).
 - `android_export.cfg [Audience] max_ad_content_rating` **kaldırıldı**; geri gelirse
   yapılandırma GEÇERSİZ (yanıltıcı, kullanılmayan ayar kalmasın). Özel reklam kategorisi
   kısıtı kodda YOK; Google / platform / yasal kısıtlar ayrıca uygulanır.
-- **Play "Uygunsuz reklamlar" uyarısı (AÇIK, release kapısında OWNER):** reklamlar uygulamanın
+- **KARAR (owner, 2026-10-27):** Play Console IARC sonucu **3+** (PEGI 3, ESRB Everyone, IARC
+  genel 3+) → `[Audience] app_content_rating = "3+"`; iki bandın en yüksek reklam derecesi **G**'ye
+  indirildi (`AgeGate.TEEN_MAX_AD_CONTENT_RATING` / `ADULT_MAX_AD_CONTENT_RATING`). TFAT TEEN /
+  UNSPECIFIED ayrımı ve yetişkin kişiselleştirilmiş reklam yolu aynen; kapının bu satırı kapandı.
+  Aşağıdaki madde kararın gerekçesi (tarihsel).
+- **Play "Uygunsuz reklamlar" uyarısı (KAPANDI 2026-10-27, yukarıdaki karar):** reklamlar uygulamanın
   Play içerik derecesine uygun olmalı; AdMob tablosuna göre T reklam en az **12+**, MA reklam en
   az **16+** uygulama derecesi ister. Squishy Merge'ün IARC derecesi henüz alınmadı; sevimli bir
   birleştirme oyunu için daha düşük (ör. 3+) çıkması olası. Kapı, owner uygulamanın derecesini
@@ -366,7 +371,7 @@ Release kapısında iki ayrı OWNER / UYUM engeli bunları görünür tutar (§1
    tutmuyor; yükümlülüklerin nasıl uygulandığını belirlemek geliştiricinin sorumluluğu.
 6. **Data safety + gizlilik politikası:** ham doğum tarihi cihazdan çıkmaz (Data safety
    anlamında "toplanmıyor" olabilir — owner doğrular); ama yaşa bağlı işlem / derece sinyalleri
-   (TFAT TEEN / UNSPECIFIED, derece T / MA) her reklam isteğiyle Google'a gider — bunun formda
+   (TFAT TEEN / UNSPECIFIED, derece G — 2026-10-27'ye kadar T / MA) her reklam isteğiyle Google'a gider — bunun formda
    nasıl beyan edileceği owner kararı (DATA_SAFETY_INVENTORY §6). Gizlilik politikası metni
    yaş sorusunu ve kullanımını anlatmalı (owner'ın politika metni, checklist #4).
 
@@ -410,7 +415,7 @@ bölüme yazar ve `android_export.cfg [Audience] jurisdiction_age_review = "reco
 |---|---|---|
 | 13–17 genç reklam işlemi stratejisi (UYUM) | OWNER | `[Audience] teen_ad_treatment = "age_band_routing"` **VE** kod tablosu owner tablosuyla birebir (`AgeGate.routing_contract_problems()` boş). Kodda yazılı bayrak YOK. **KALKTI (2026-09-27):** A36 kapısı geçtikten sonra kaydedildi; kapı raporu stratejiyi "hukuki garanti DEĞİL" notuyla gösterir. |
 | Yargı bölgesi yaş yükümlülükleri (UYUM) | OWNER | owner / hukuk kararı §9'a yazılır + `jurisdiction_age_review = "recorded"` |
-| Play Uygunsuz Reklamlar — uygulama içerik derecesi (UYUM) | OWNER | `app_content_rating` (3+ … 18+) yönlendirmenin T / MA reklamlarına izin veriyor (T ≥ 12+, MA ≥ 16+) ya da owner yönlendirme derecelerini düşürür |
+| Play Uygunsuz Reklamlar — uygulama içerik derecesi (UYUM) | ✅ KAPANDI 2026-10-27 | IARC 3+ kayıtta (`app_content_rating = "3+"`), owner yönlendirmeyi iki bant için G'ye indirdi (G ↔ 3+) |
 | Kod tablosu owner tablosundan sapıyor (TASK/046.1'den beri 13+ seçim sözleşmesi dahil) | CODE | tablo / seçim aralığı düzeltilir |
 | Release preset'inde `user_data_backup/allow=true` (kayıt otomatik yedeğe) | CONFIG | preset'te `false` (bugün üç preset'te de `false`) |
 

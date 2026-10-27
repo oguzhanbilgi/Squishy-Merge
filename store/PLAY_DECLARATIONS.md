@@ -3,7 +3,8 @@
 Package `com.obappstudio.squishymerge` · first closed test = **payments OFF** build (no BILLING permission).
 Evidence: `docs/DATA_SAFETY_INVENTORY.md`, `docs/monetization/{AUDIENCE_DECISION,AGE_BAND_ROUTING,PRIVACY_CONSENT}.md`,
 Google's AdMob Play data disclosure (fetched 2026-10-25, covers GMA 25.5.0; the game ships 25.3.0 — differences
-UNVERIFIED). **Nothing below has been entered in Play Console.** Rows marked OWNER need your decision.
+UNVERIFIED). **Entered in Play Console 2026-10-26/27** (owner approval; check 2026-10-27: all 10 App content
+declarations complete). Differences from the prepared answers are marked **OWNER 2026-10-27**.
 
 ## 1. Store listing
 
@@ -12,8 +13,9 @@ UNVERIFIED). **Nothing below has been entered in Play Console.** Rows marked OWN
 | App name | Squishy Merge (en-US + tr-TR) | ready — `store/listing/` |
 | Short / full description | en-US default, tr-TR translation; purchase paragraph auto-removed while billing is OFF | ready |
 | Graphics | icon 512, feature 1024×500 (candidate), 8+8 phone screenshots 1080×1920 | ready — `build/factory/store/play/gallery.html` |
-| Category | Game → Puzzle (Casual also fits) | OWNER |
-| Contact email | oguzhanbilgidev@gmail.com (already public on your ObAppStudio site) | OWNER confirm |
+| Category | Game → Puzzle | DONE |
+| Tags | Birleştirmeli bulmaca · Bulmaca · Fiziğe dayalı · Gündelik · Çok basit oyunlar | DONE (owner, 2026-10-27) |
+| Contact email | oguzhanbilgidev@gmail.com (already public on your ObAppStudio site) | DONE |
 | Privacy policy URL | https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html | page ready (`store/legal/`), **publish = your approval** |
 
 ## 2. App content
@@ -27,7 +29,7 @@ UNVERIFIED). **Nothing below has been entered in Play Console.** Rows marked OWN
 | "Unintended appeal to children" | cute art = real risk; listing has no "kids" wording | **OWNER** |
 | Advertising ID | Yes — used for advertising (Google Mobile Ads) | manifest AD_ID permission |
 | Government / financial / health / news | No / none / no / no | — |
-| Data safety — collected & shared | **Yes**, by the Google Mobile Ads SDK only, to Google | AdMob disclosure |
+| Data safety — collected & shared | prepared: **Yes**, by the Google Mobile Ads SDK only, to Google. **OWNER 2026-10-27: saved as "No"** (store shows "No data collected / No data shared"); kept by owner decision after the lead flagged the mismatch with the AdMob SDK disclosure and the published privacy policy — review risk accepted by owner | AdMob disclosure |
 | — data types | Location → Approximate location (IP); App activity → App interactions; App info and performance → Diagnostics; Device or other IDs | AdMob disclosure (Play category mapping is Google's "likely", owner confirms) |
 | — purposes | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob disclosure |
 | — encrypted in transit | Yes (TLS) | AdMob disclosure |
@@ -43,7 +45,11 @@ gambling; no purchasable random items (chests are earned, never sold for money);
 user-generated content; does not share location; digital purchases **yes** (planned IAP — answer the build you
 release). The rating is Google's/IARC's output — not predicted here.
 
-**Gate consequence (OWNER decision):** the age routing sends ad rating **T** (13–17) and **MA** (18+). If IARC gives
+**Result (submitted 2026-10-27):** IARC generic **3+** · PEGI 3 · ESRB Everyone · USK all ages · ClassInd all
+ages · ACB General · GRAC all ages. Recorded as `app_content_rating = "3+"`.
+
+**Gate consequence — DECIDED 2026-10-27:** owner lowered the routing to **G** for both bands (code + tests). Before
+that, the age routing sent ad rating **T** (13–17) and **MA** (18+). If IARC gives
 3+ / 7+ / 12+, Play's Inappropriate Ads policy needs the routed ad ratings lowered (3+ → G, 7+ → PG, 12+ → T) —
 the release gate blocks until `app_content_rating` is recorded and compatible (`AGE_BAND_ROUTING.md` §6).
 
@@ -52,10 +58,10 @@ the release gate blocks until `app_content_rating` is recorded and compatible (`
 | key | needed | who |
 |---|---|---|
 | `[Release] app_id / rewarded_id / banner_id / interstitial_id` + `[General] is_real=true` | **DONE 2026-10-26**: AdMob app "Squishy Merge" `ca-app-pub-5256652037805422~1312510765` + SM Banner / SM Interstitial / SM Rewarded | done |
-| `[Audience] app_content_rating` | IARC result (3+/7+/12+/16+/18+) | OWNER after the questionnaire |
+| `[Audience] app_content_rating` | **DONE 2026-10-27: "3+"** (routing lowered to G) | done |
 | `[Audience] jurisdiction_age_review = recorded` | your / legal determination for worldwide distribution (`AGE_BAND_ROUTING.md` §9) — or limit countries | OWNER (legal, not guessed) |
-| `project.godot squishy/privacy/policy_url` | the URL above once published | lead after publish |
-| upload key | `tools/factory.ps1 upload-key` (you type the password; file outside the repo) | OWNER runs |
+| `project.godot squishy/privacy/policy_url` | **DONE 2026-10-26** | done |
+| upload key | **created 2026-10-26** (`%USERPROFILE%\.squishy\upload-keystore.jks`); `rc` asks for its password to sign | OWNER types the password |
 
 ## 5. Closed test
 

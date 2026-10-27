@@ -507,10 +507,10 @@ func _test_routing_table() -> void:
 	var adult: Dictionary = AgeGate.ad_route(AgeGate.Band.ADULT)
 	_c("UNKNOWN -> reklam YOK", not unknown["ads"])
 	_c("UNDER_13 -> reklam YOK (CHILD ile sürdürmek YOK)", not under["ads"])
-	_c("TEEN -> TFAT TEEN + derece T", teen["ads"] and teen["treatment"] == AdBackend.AgeRestrictedTreatment.TEEN
-		and teen["max_ad_content_rating"] == "T")
-	_c("ADULT -> TFAT UNSPECIFIED + derece MA", adult["ads"] and adult["treatment"] == AdBackend.AgeRestrictedTreatment.UNSPECIFIED
-		and adult["max_ad_content_rating"] == "MA")
+	_c("TEEN -> TFAT TEEN + derece G (owner 2026-10-27, IARC 3+)", teen["ads"] and teen["treatment"] == AdBackend.AgeRestrictedTreatment.TEEN
+		and teen["max_ad_content_rating"] == "G")
+	_c("ADULT -> TFAT UNSPECIFIED + derece G (owner 2026-10-27, IARC 3+)", adult["ads"] and adult["treatment"] == AdBackend.AgeRestrictedTreatment.UNSPECIFIED
+		and adult["max_ad_content_rating"] == "G")
 	_c("TEEN'e MA verilmez, hiçbir banda CHILD verilmez", teen["max_ad_content_rating"] != "MA"
 		and teen["treatment"] != AdBackend.AgeRestrictedTreatment.CHILD and adult["treatment"] != AdBackend.AgeRestrictedTreatment.CHILD)
 	_c("sözleşme denetimi temiz (release kapısı bunu okur)", AgeGate.routing_contract_problems().is_empty())

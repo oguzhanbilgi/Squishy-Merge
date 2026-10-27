@@ -20,7 +20,7 @@ extends RefCounted
 ##
 ## [Audience] (M9-01): ürün kitlesi kararı + eski TFCD / TFUA etiketleri (unspecified —
 ## gönderilmez). TASK/043: en yüksek reklam derecesi ARTIK BURADA DEĞİL — yaş bandından
-## gelir (AgeGate.ad_route: TEEN "T", ADULT "MA"); dosyada eski `max_ad_content_rating`
+## gelir (AgeGate.ad_route: TEEN / ADULT "G" — IARC 3+, 2026-10-27); dosyada eski `max_ad_content_rating`
 ## anahtarı kalırsa yapılandırma GEÇERSİZ olur (sessizce yok sayılan, yanıltıcı bir ayar
 ## olmasın). Owner kayıtları (üçünü de YALNIZ release kapısı okur; çalışma zamanı davranışını
 ## DEĞİŞTİRMEZLER — docs/monetization/AUDIENCE_DECISION.md, AGE_BAND_ROUTING.md):
@@ -156,7 +156,7 @@ func _load(path: String) -> void:
 	app_content_rating = String(file.get_value("Audience", "app_content_rating", "")).strip_edges()
 	jurisdiction_age_review = String(file.get_value("Audience", "jurisdiction_age_review", "")).strip_edges().to_lower()
 	if file.has_section_key("Audience", "max_ad_content_rating"):
-		_problems.append("[Audience] max_ad_content_rating artık kullanılmıyor (TASK/043: derece yaş bandından — TEEN T, ADULT MA); anahtarı kaldır")
+		_problems.append("[Audience] max_ad_content_rating artık kullanılmıyor (TASK/043: derece yaş bandından — TEEN / ADULT G); anahtarı kaldır")
 	_validate()
 
 

@@ -72,8 +72,10 @@ const EARLIEST_POSSIBLE_TRANSITION: String = "2026-09-28"
 
 ## Owner onaylı yönlendirme tablosu (TASK/043, 2026-09-27). Kod bunu okur; release kapısı
 ## (`routing_contract_problems`) birebir denetler. Özel reklam kategorisi kısıtı YOK.
-const TEEN_MAX_AD_CONTENT_RATING: String = "T"
-const ADULT_MAX_AD_CONTENT_RATING: String = "MA"
+## Owner kararı 2026-10-27: Play IARC derecesi 3+ çıktı -> iki bant da en yüksek G (Play
+## Uygunsuz Reklamlar: reklam uygulamanın derecesini aşamaz; AGE_BAND_ROUTING.md §6).
+const TEEN_MAX_AD_CONTENT_RATING: String = "G"
+const ADULT_MAX_AD_CONTENT_RATING: String = "G"
 
 ## Test / QA kancası: boş değilse "bugün" bu tarihtir (YYYY-MM-DD). Üretim kodu yazmaz.
 static var clock_override: String = ""
@@ -439,12 +441,12 @@ static func routing_contract_problems() -> PackedStringArray:
 			problems.append("%s reklam almamalı" % band_name(band))
 	var teen: Dictionary = ad_route(Band.TEEN)
 	if not teen["ads"] or teen["treatment"] != AdBackend.AgeRestrictedTreatment.TEEN \
-			or teen["max_ad_content_rating"] != "T":
-		problems.append("TEEN -> TFAT TEEN + derece T olmalı")
+			or teen["max_ad_content_rating"] != "G":
+		problems.append("TEEN -> TFAT TEEN + derece G olmalı")
 	var adult: Dictionary = ad_route(Band.ADULT)
 	if not adult["ads"] or adult["treatment"] != AdBackend.AgeRestrictedTreatment.UNSPECIFIED \
-			or adult["max_ad_content_rating"] != "MA":
-		problems.append("ADULT -> TFAT UNSPECIFIED + derece MA olmalı")
+			or adult["max_ad_content_rating"] != "G":
+		problems.append("ADULT -> TFAT UNSPECIFIED + derece G olmalı")
 	# TASK/046.1: yaş ekranı yalnız 13+ doğum tarihi sunar / kabul eder (tek kaynak bu sınıf).
 	var probe: Dictionary = parse_day(MODEL_START_DAY)
 	var youngest: Dictionary = youngest_allowed_birth_date(probe)

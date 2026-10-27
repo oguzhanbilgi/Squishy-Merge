@@ -77,7 +77,7 @@ func _ready() -> void:
 	# pencere bu suite'in konusu değil (daily_rewards_test).
 	SaveManager.data["onboarding_completed"] = true
 	# TASK/043: bu suite olağan (yetişkin) reklam yolunu sınar — yaş bandı ADULT
-	# (UNSPECIFIED + MA). Yaş kapısının kendisi age_ad_routing_test'te.
+	# (UNSPECIFIED + G). Yaş kapısının kendisi age_ad_routing_test'te.
 	SaveManager.data["age_ad_band"] = "ADULT"
 	SaveManager.data["next_age_transition_date"] = ""
 	DailyRewards.auto_popup_enabled = false
@@ -363,24 +363,24 @@ func _test_consent_flow() -> void:
 ## TASK/042 (GMA 25.3.0): istek yapılandırması (yaş işlemi dahil) MobileAds.initialize()
 ## ÖNCESİ bir kez uygulanır ve geri okunur; doğrulanamazsa SDK başlamaz ve hiçbir reklam
 ## yüklenmez (fail-closed). TASK/043: değerler yaş bandının rotası — bu suite ADULT
-## (UNSPECIFIED + MA); TEEN / UNKNOWN / UNDER_13 age_ad_routing_test'te. Reklam kuralları aynı.
+## (UNSPECIFIED + G); TEEN / UNKNOWN / UNDER_13 age_ad_routing_test'te. Reklam kuralları aynı.
 func _test_request_configuration_order() -> void:
-	print("-- TASK/042 + TASK/043: istek yapılandırması SDK başlamadan ÖNCE + geri okuma; ADULT rotası UNSPECIFIED + MA; fail-closed")
+	print("-- TASK/042 + TASK/043: istek yapılandırması SDK başlamadan ÖNCE + geri okuma; ADULT rotası UNSPECIFIED + G; fail-closed")
 	var fake := FakeAdBackend.new()
 	fake.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	var m: MonetizationManager = _make_manager(fake)
-	_c("ADULT rotası (UNSPECIFIED + MA) attach'ten ÖNCE arka uca verildi",
-		fake.age_restricted_treatment() == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "MA"
-		and m.age_restricted_treatment() == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and m.max_ad_content_rating() == "MA"
+	_c("ADULT rotası (UNSPECIFIED + G) attach'ten ÖNCE arka uca verildi",
+		fake.age_restricted_treatment() == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "G"
+		and m.age_restricted_treatment() == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and m.max_ad_content_rating() == "G"
 		and fake.calls.find("set_age_restricted_treatment:UNSPECIFIED") < fake.calls.find("attach")
-		and fake.calls.find("set_max_ad_content_rating:MA") < fake.calls.find("attach"))
+		and fake.calls.find("set_max_ad_content_rating:G") < fake.calls.find("attach"))
 	_c("rıza sonuçlanmadan: ne yapılandırma ne SDK", fake.request_configuration_applies == 0 and fake.init_calls == 0)
 	fake.complete_consent_update(true)
-	var cfg_at: int = fake.calls.find("request_configuration:UNSPECIFIED:MA")
-	_c("izin -> yapılandırma (UNSPECIFIED / MA) SDK başlatmadan ÖNCE, bir kez; geri okuma beklenenle aynı",
+	var cfg_at: int = fake.calls.find("request_configuration:UNSPECIFIED:G")
+	_c("izin -> yapılandırma (UNSPECIFIED / G) SDK başlatmadan ÖNCE, bir kez; geri okuma beklenenle aynı",
 		cfg_at != -1 and fake.calls.find("initialize") > cfg_at and fake.request_configuration_applies == 1
 		and fake.init_calls == 1 and AdBackend.request_configuration_problem(fake.applied_request_configuration(),
-			AdBackend.expected_request_configuration(AdBackend.AgeRestrictedTreatment.UNSPECIFIED, "MA", -1, -1)).is_empty())
+			AdBackend.expected_request_configuration(AdBackend.AgeRestrictedTreatment.UNSPECIFIED, "G", -1, -1)).is_empty())
 	_c("SDK hazır sinyalinden önce hiçbir reklam yüklenmez", fake.rewarded_loads == 0 and fake.interstitial_loads == 0
 		and fake.banner_loads == 0 and not m.sdk_ready())
 	fake.complete_init()
@@ -398,9 +398,9 @@ func _test_request_configuration_order() -> void:
 	# Sahte SDK yaş işlemini uygulamıyor: TEEN istenirse geri okuma UNSPECIFIED kalır. TEEN
 	# yöneticinin bant yolundan gelir (TASK/043: arka uca doğrudan yazılan, rotayla uyuşmayan
 	# değer init'ten önce ayrıca yakalanır — age_ad_routing_test); burada NATIVE geri okuma.
-	_c("SDK öncesi bant ADULT -> TEEN: bekleyen rota TEEN / T (yönetici yolu)",
+	_c("SDK öncesi bant ADULT -> TEEN: bekleyen rota TEEN / G (yönetici yolu)",
 		mb.set_age_band(AgeGate.Band.TEEN) == MonetizationManager.AgeBandChange.APPLIED
-		and bad.treatment == AdBackend.AgeRestrictedTreatment.TEEN and bad.rating == "T")
+		and bad.treatment == AdBackend.AgeRestrictedTreatment.TEEN and bad.rating == "G")
 	bad.complete_consent_update(true)
 	mb.ensure_rewarded()
 	await _settle(2)
@@ -1471,8 +1471,10 @@ func _test_main_integration() -> void:
 	await _settle(2)
 	_c("UMP privacy status REQUIRED -> satır GÖRÜNÜR ('Gizlilik seçenekleri' + Aç)", settings.privacy_options_row().visible
 		and settings.privacy_options_button().text == Localization.t(settings.PRIVACY_OPTIONS_BUTTON))
-	_c("gizlilik politikası URL'i yok -> 'Gizlilik politikası' satırı GİZLİ (M9-01, sahte bağlantı yok)",
-		not settings.privacy_policy_row().visible)
+	# Proje artık owner'ın ObAppStudio sayfasını taşıyor (2026-10-26); "URL yok -> satır gizli" release_config_test'te.
+	_c("gizlilik politikası URL'i projede -> 'Gizlilik politikası' satırı GÖRÜNÜR, bağlantı o sayfa (M9-01)",
+		settings.privacy_policy_row().visible
+		and settings.privacy_policy_url() == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	settings.privacy_options_button().pressed.emit()
 	await _settle(1)
 	_c("Aç -> SDK'nın gizlilik seçenekleri formu (showPrivacyOptionsForm)", fake.privacy_form_shows == 1

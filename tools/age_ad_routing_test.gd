@@ -4,7 +4,7 @@ extends Node
 ## `DailyRewards.clock_override` ile enjekte). docs/monetization/AGE_BAND_ROUTING.md.
 ##
 ##   YÖNETİCİ   UNKNOWN / UNDER_13: eklenti (attach), UMP, SDK, yükleme, yuva, saat YOK;
-##              TEEN -> TEEN + T, ADULT -> UNSPECIFIED + MA: rota attach'ten ve rızadan ÖNCE,
+##              TEEN -> TEEN + G, ADULT -> UNSPECIFIED + G: rota attach'ten ve rızadan ÖNCE,
 ##              yapılandırma + geri okuma initialize'dan ÖNCE; UMP matrisi (TEEN / ADULT ×
 ##              EEA / NOT_EEA); canRequestAds kapısı korunuyor; bant değişimi (SDK öncesi ->
 ##              uygulanır; SDK sonrası -> oturum reklamsız, işlem DEĞİŞMEZ, sonraki soğuk açılış);
@@ -210,8 +210,8 @@ func _test_manager_closed_bands() -> void:
 # --- Yönetici: rota ve sıra --------------------------------------------------------
 
 func _test_manager_routes_and_order() -> void:
-	print("-- yönetici: TEEN -> TEEN + T, ADULT -> UNSPECIFIED + MA; rota -> attach -> UMP -> yapılandırma -> init -> yükleme")
-	for spec in [[AgeGate.Band.TEEN, "TEEN", "T"], [AgeGate.Band.ADULT, "UNSPECIFIED", "MA"]]:
+	print("-- yönetici: TEEN -> TEEN + G, ADULT -> UNSPECIFIED + G; rota -> attach -> UMP -> yapılandırma -> init -> yükleme")
+	for spec in [[AgeGate.Band.TEEN, "TEEN", "G"], [AgeGate.Band.ADULT, "UNSPECIFIED", "G"]]:
 		var band: int = spec[0]
 		var treatment: String = spec[1]
 		var rating: String = spec[2]
@@ -312,19 +312,19 @@ func _test_band_changes() -> void:
 	await _settle(1)
 	_c("UNKNOWN -> TEEN: APPLIED; rota -> attach -> UMP; yuva açıldı (banner_slot_changed)",
 		change == MonetizationManager.AgeBandChange.APPLIED and _ordered(fake, ["set_age_restricted_treatment:TEEN",
-			"set_max_ad_content_rating:T", "attach", "request_consent_update"]) and slots.size() == 1 and m.banner_slot_px() > 0.0)
+			"set_max_ad_content_rating:G", "attach", "request_consent_update"]) and slots.size() == 1 and m.banner_slot_px() > 0.0)
 	_c("aynı bant yeniden -> UNCHANGED", m.set_age_band(AgeGate.Band.TEEN) == MonetizationManager.AgeBandChange.UNCHANGED)
 	# TEEN -> ADULT, rıza sürüyor (SDK yapılandırılmadı): bekleyen rota güncellenir.
 	change = m.set_age_band(AgeGate.Band.ADULT)
-	_c("TEEN -> ADULT SDK öncesi: APPLIED, arka uç UNSPECIFIED / MA, oturum açık, rıza yeniden istenmedi",
+	_c("TEEN -> ADULT SDK öncesi: APPLIED, arka uç UNSPECIFIED / G, oturum açık, rıza yeniden istenmedi",
 		change == MonetizationManager.AgeBandChange.APPLIED and fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED
-		and fake.rating == "MA" and not m.age_session_blocked() and fake.consent_update_calls == 1)
+		and fake.rating == "G" and not m.age_session_blocked() and fake.consent_update_calls == 1)
 	fake.complete_consent_update(true)
 	fake.complete_init()
 	m.set_surface(MonetizationManager.Surface.HOME)
 	await _settle(1)
-	_c("... SDK yeni bantla yapılandırıldı (ADULT: UNSPECIFIED / MA)", _idx(fake, "request_configuration:UNSPECIFIED:MA") != -1
-		and _idx(fake, "request_configuration:TEEN:T") == -1)
+	_c("... SDK yeni bantla yapılandırıldı (ADULT: UNSPECIFIED / G)", _idx(fake, "request_configuration:UNSPECIFIED:G") != -1
+		and _idx(fake, "request_configuration:TEEN:G") == -1)
 	var banner: String = fake.complete_banner_load(true)
 	var rewarded: String = fake.complete_rewarded_load(true)
 	fake.complete_interstitial_load(true)
@@ -342,8 +342,8 @@ func _test_band_changes() -> void:
 	await _settle(1)
 	_c("SDK SONRASI ADULT -> TEEN: NEXT_LAUNCH, oturum reklamsız", change == MonetizationManager.AgeBandChange.NEXT_LAUNCH
 		and m.age_session_blocked() and not m.age_ads_allowed())
-	_c("... işlem DEĞİŞMEDİ (arka uç hâlâ UNSPECIFIED / MA), reddetme logu üretilmedi (yeniden uygulama yok)",
-		fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "MA"
+	_c("... işlem DEĞİŞMEDİ (arka uç hâlâ UNSPECIFIED / G), reddetme logu üretilmedi (yeniden uygulama yok)",
+		fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "G"
 		and fake.treatment_refusals == 0 and fake.rating_refusals == 0 and fake.request_configuration_applies == 1)
 	_c("... banner GİZLENDİ, ödüllü / geçiş hazır sayılmaz, not 'kullanılamıyor', pencereler tazelendi",
 		fake.banner_hides == [banner] and not m.is_rewarded_ready() and not m.is_interstitial_ready()
@@ -372,8 +372,8 @@ func _test_band_changes() -> void:
 	fresh.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	var m2: MonetizationManager = await _manager(fresh, AgeGate.Band.TEEN)
 	await _ready_sdk(fresh)
-	_c("sonraki soğuk açılış: TEEN + T yapılandırmadan / init'ten ÖNCE", _ordered(fresh, ["set_age_restricted_treatment:TEEN",
-		"set_max_ad_content_rating:T", "attach", "request_configuration:TEEN:T", "initialize"]) and not m2.age_session_blocked())
+	_c("sonraki soğuk açılış: TEEN + G yapılandırmadan / init'ten ÖNCE", _ordered(fresh, ["set_age_restricted_treatment:TEEN",
+		"set_max_ad_content_rating:G", "attach", "request_configuration:TEEN:G", "initialize"]) and not m2.age_session_blocked())
 	# 13 altına geçiş (kapı açıkken).
 	change = m2.set_age_band(AgeGate.Band.UNDER_13)
 	_c("TEEN -> UNDER_13: ADS_STOPPED, oturum reklamsız", change == MonetizationManager.AgeBandChange.ADS_STOPPED
@@ -395,7 +395,7 @@ func _test_read_back_fail_closed() -> void:
 	lost.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	lost.route_store_fault = true
 	var ml: MonetizationManager = await _manager(lost, AgeGate.Band.TEEN)
-	_c("rota arka uçta tutulmadı (TEEN / T değil) -> attach / UMP / SDK YOK, oturum reklamsız (UMP öncesi doğrulama)",
+	_c("rota arka uçta tutulmadı (TEEN / G değil) -> attach / UMP / SDK YOK, oturum reklamsız (UMP öncesi doğrulama)",
 		_idx(lost, "attach") == -1 and lost.consent_update_calls == 0 and lost.init_calls == 0 and ml.age_session_blocked())
 	await _free(ml)
 	# init'ten HEMEN ÖNCE: arka ucun tuttuğu değer rotadan saptıysa SDK başlamaz.
@@ -585,12 +585,12 @@ func _test_main_legacy_unknown() -> void:
 	_c("yetişkin tarihi -> panel kapandı, kayıt ADULT (tarih YOK), yönetici ADULT", not _panel().visible
 		and SaveManager.age_ad_band_raw() == "ADULT" and SaveManager.next_age_transition_raw() == ""
 		and _main.age_band() == AgeGate.Band.ADULT and m.age_band() == AgeGate.Band.ADULT)
-	_c("yaş çözüldü -> rota (UNSPECIFIED / MA) -> attach -> UMP ŞİMDİ", _ordered(fake, ["set_age_restricted_treatment:UNSPECIFIED",
-		"set_max_ad_content_rating:MA", "attach", "request_consent_update"]))
+	_c("yaş çözüldü -> rota (UNSPECIFIED / G) -> attach -> UMP ŞİMDİ", _ordered(fake, ["set_age_restricted_treatment:UNSPECIFIED",
+		"set_max_ad_content_rating:G", "attach", "request_consent_update"]))
 	_c("günlük pencere yaştan SONRA açıldı (bugün ilk kez)", _main._daily_rewards.visible and _main._daily_rewards.is_auto_opened())
 	await _ready_sdk(fake)
-	_c("rıza -> yapılandırma UNSPECIFIED / MA -> init; Ana Sayfa banner'ı yükleniyor", _ordered(fake, ["request_consent_update",
-		"request_configuration:UNSPECIFIED:MA", "initialize"]) and fake.banner_loads == 1)
+	_c("rıza -> yapılandırma UNSPECIFIED / G -> init; Ana Sayfa banner'ı yükleniyor", _ordered(fake, ["request_consent_update",
+		"request_configuration:UNSPECIFIED:G", "initialize"]) and fake.banner_loads == 1)
 	_c("Ayarlar'da Yaş bilgisi satırı artık görünür", _main._settings.age_info_row().visible)
 	var text: String = FileAccess.get_file_as_string(SaveManager.SAVE_PATH)
 	_c("kayıtta ham doğum tarihi YOK (1990 / 01.01.1990 / 1990-01-01)", not text.contains("1990"))
@@ -629,16 +629,16 @@ func _test_main_first_run() -> void:
 	_c("yaş girilince yuva açıldı; görünür HARİTA hemen yeniden yerleşti: dünya yuvanın üstünde biter (%.0f px)" % m.banner_slot_px(),
 		m.banner_slot_px() > 0.0 and world_after.end.y < world_before.end.y
 		and world_after.end.y <= map_view.y - UiKit.bottom_inset(map_view) + 0.5)
-	_c("15 yaş -> TEEN (geçiş 18. yaş günü), rota TEEN + T -> attach -> UMP; form yükleniyor", SaveManager.age_ad_band_raw() == "TEEN"
+	_c("15 yaş -> TEEN (geçiş 18. yaş günü), rota TEEN + G -> attach -> UMP; form yükleniyor", SaveManager.age_ad_band_raw() == "TEEN"
 		and SaveManager.next_age_transition_raw() == "2029-06-15" and _ordered(fake, ["set_age_restricted_treatment:TEEN",
-			"set_max_ad_content_rating:T", "attach", "request_consent_update"]))
+			"set_max_ad_content_rating:G", "attach", "request_consent_update"]))
 	fake.complete_consent_update(true)
 	fake.complete_form_load(true)
 	fake.dismiss_form(AdBackend.ConsentStatus.OBTAINED)
 	fake.complete_init()
 	await _settle(1)
-	_c("EEA rıza -> yapılandırma TEEN / T -> init; geri okuma TEEN", _ordered(fake, ["show_consent_form",
-		"request_configuration:TEEN:T", "initialize"]) and fake.applied_request_configuration()["age_restricted_treatment"] == "TEEN")
+	_c("EEA rıza -> yapılandırma TEEN / G -> init; geri okuma TEEN", _ordered(fake, ["show_consent_form",
+		"request_configuration:TEEN:G", "initialize"]) and fake.applied_request_configuration()["age_restricted_treatment"] == "TEEN")
 	_c("kayıtta ham doğum tarihi YOK (2011 / 15.06.2011)", not FileAccess.get_file_as_string(SaveManager.SAVE_PATH).contains("2011"))
 	await _teardown_main()
 	# Tutorial round'undan "tekrar" döngüsü: kabuk görülmeden yaş sorulmaz, reklam yok.
@@ -708,10 +708,10 @@ func _test_main_legacy_under_13() -> void:
 	await _settle(1)
 	_c("günlük pencere (reklamlı girişler) yaş çözülmeden açılmaz", not _main._daily_rewards.visible)
 	await _enter_dob("15062011")
-	_c("yeni 13+ giriş (15 yaş) -> TEEN (geçiş 18. yaş günü), eski 13. yaş günü kayıtta YOK, rota TEEN + T attach / UMP'den ÖNCE",
+	_c("yeni 13+ giriş (15 yaş) -> TEEN (geçiş 18. yaş günü), eski 13. yaş günü kayıtta YOK, rota TEEN + G attach / UMP'den ÖNCE",
 		SaveManager.age_ad_band_raw() == "TEEN" and SaveManager.next_age_transition_raw() == "2029-06-15"
 		and not FileAccess.get_file_as_string(SaveManager.SAVE_PATH).contains("2029-04-02")
-		and _ordered(fake, ["set_age_restricted_treatment:TEEN", "set_max_ad_content_rating:T", "attach", "request_consent_update"]))
+		and _ordered(fake, ["set_age_restricted_treatment:TEEN", "set_max_ad_content_rating:G", "attach", "request_consent_update"]))
 	_c("panel kapandı, günlük pencere yaştan SONRA", not _panel().visible and _main._daily_rewards.visible)
 	_main._daily_rewards.close_popup()
 	await _teardown_main()
@@ -736,7 +736,7 @@ func _test_main_launch_transitions() -> void:
 	var before := FakeAdBackend.new()
 	before.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	await _boot(before)
-	_c("18. yaş gününden BİR GÜN önce: TEEN kalır, rota TEEN + T", _main.age_band() == AgeGate.Band.TEEN
+	_c("18. yaş gününden BİR GÜN önce: TEEN kalır, rota TEEN + G", _main.age_band() == AgeGate.Band.TEEN
 		and SaveManager.age_ad_band_raw() == "TEEN" and _idx(before, "set_age_restricted_treatment:TEEN") != -1
 		and not _panel().visible)
 	await _teardown_main()
@@ -746,11 +746,11 @@ func _test_main_launch_transitions() -> void:
 	turned.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	await _boot(turned)
 	await _ready_sdk(turned)
-	_c("tam 18. yaş günü: kayıt ADULT (geçiş temizlendi), rota UNSPECIFIED + MA attach / UMP / init'ten ÖNCE, TEEN hiç verilmedi",
+	_c("tam 18. yaş günü: kayıt ADULT (geçiş temizlendi), rota UNSPECIFIED + G attach / UMP / init'ten ÖNCE, TEEN hiç verilmedi",
 		_main.age_band() == AgeGate.Band.ADULT and SaveManager.age_ad_band_raw() == "ADULT"
 		and SaveManager.next_age_transition_raw() == "" and _idx(turned, "set_age_restricted_treatment:TEEN") == -1
-		and _ordered(turned, ["set_age_restricted_treatment:UNSPECIFIED", "set_max_ad_content_rating:MA", "attach",
-			"request_consent_update", "request_configuration:UNSPECIFIED:MA", "initialize"]))
+		and _ordered(turned, ["set_age_restricted_treatment:UNSPECIFIED", "set_max_ad_content_rating:G", "attach",
+			"request_consent_update", "request_configuration:UNSPECIFIED:G", "initialize"]))
 	await _teardown_main()
 	AgeGate.clock_override = TODAY
 	DailyRewards.clock_override = TODAY
@@ -799,7 +799,7 @@ func _test_main_settings_reentry() -> void:
 	var banner: String = fake.complete_banner_load(true)
 	fake.complete_rewarded_load(true)
 	await _settle(1)
-	_c("ADULT açılış: SDK UNSPECIFIED / MA ile hazır, banner Ana Sayfa'da", fake.banner_shows == [banner] and m.is_rewarded_ready())
+	_c("ADULT açılış: SDK UNSPECIFIED / G ile hazır, banner Ana Sayfa'da", fake.banner_shows == [banner] and m.is_rewarded_ready())
 	_main.open_settings()
 	await _settle(2)
 	_c("Ayarlar: 'Yaş bilgisi' satırı görünür (kayıtlı yaş / tarih YOK, yalnız Güncelle)", _main._settings.age_info_row().visible
@@ -831,9 +831,9 @@ func _test_main_settings_reentry() -> void:
 	_c("ADULT -> TEEN (SDK yapılandırılmış): kayıt TEEN, NEXT_LAUNCH; ekrandaki metin aynı bantla BİREBİR aynı (cevap ele verilmez)",
 		SaveManager.age_ad_band_raw() == "TEEN" and _panel().stage() == _panel().Stage.DONE and _panel().done_next_launch()
 		and _panel().visible_texts() == done_same)
-	_c("... bu oturumda reklam YOK: banner gizli, ödüllü hazır değil, işlem değişmedi (UNSPECIFIED / MA)",
+	_c("... bu oturumda reklam YOK: banner gizli, ödüllü hazır değil, işlem değişmedi (UNSPECIFIED / G)",
 		m.age_session_blocked() and fake.banner_hides == [banner, banner] and not m.is_rewarded_ready()
-		and fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "MA" and fake.treatment_refusals == 0)
+		and fake.treatment == AdBackend.AgeRestrictedTreatment.UNSPECIFIED and fake.rating == "G" and fake.treatment_refusals == 0)
 	_panel().done_button().pressed.emit()
 	_main.close_settings()
 	await _settle(1)
@@ -847,20 +847,20 @@ func _test_main_settings_reentry() -> void:
 		and not popup.free_button().disabled and popup.dough_button().disabled and popup.chest_button().disabled)
 	popup.close_popup()
 	await _teardown_main()
-	# Sonraki soğuk açılış: TEEN + T SDK'dan önce.
+	# Sonraki soğuk açılış: TEEN + G SDK'dan önce.
 	var next := FakeAdBackend.new()
 	next.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	await _boot(next)
 	await _ready_sdk(next)
-	_c("sonraki soğuk açılış: TEEN + T yapılandırmadan / init'ten ÖNCE, oturum açık", _ordered(next, [
-		"set_age_restricted_treatment:TEEN", "set_max_ad_content_rating:T", "attach", "request_consent_update",
-		"request_configuration:TEEN:T", "initialize"]) and not _main._ads.age_session_blocked())
+	_c("sonraki soğuk açılış: TEEN + G yapılandırmadan / init'ten ÖNCE, oturum açık", _ordered(next, [
+		"set_age_restricted_treatment:TEEN", "set_max_ad_content_rating:G", "attach", "request_consent_update",
+		"request_configuration:TEEN:G", "initialize"]) and not _main._ads.age_session_blocked())
 	# Tersi: TEEN -> ADULT SDK sonrası.
 	_main.open_settings()
 	_main._settings.age_info_button().pressed.emit()
 	await _enter_dob("01011990")
 	_c("TEEN -> ADULT (SDK sonrası): NEXT_LAUNCH, oturum reklamsız, işlem TEEN kaldı", _panel().done_next_launch()
-		and _main._ads.age_session_blocked() and next.treatment == AdBackend.AgeRestrictedTreatment.TEEN and next.rating == "T")
+		and _main._ads.age_session_blocked() and next.treatment == AdBackend.AgeRestrictedTreatment.TEEN and next.rating == "G")
 	_panel().done_button().pressed.emit()
 	_main.close_settings()
 	await _teardown_main()
@@ -868,8 +868,8 @@ func _test_main_settings_reentry() -> void:
 	after.status = AdBackend.ConsentStatus.NOT_REQUIRED
 	await _boot(after)
 	await _ready_sdk(after)
-	_c("... sonraki açılış ADULT: UNSPECIFIED + MA SDK'dan önce", _ordered(after, ["set_age_restricted_treatment:UNSPECIFIED",
-		"set_max_ad_content_rating:MA", "attach", "request_configuration:UNSPECIFIED:MA", "initialize"]))
+	_c("... sonraki açılış ADULT: UNSPECIFIED + G SDK'dan önce", _ordered(after, ["set_age_restricted_treatment:UNSPECIFIED",
+		"set_max_ad_content_rating:G", "attach", "request_configuration:UNSPECIFIED:G", "initialize"]))
 	# SDK ÖNCESİ yeniden giriş (EEA rızası bekliyor): uygulanır, not yok.
 	await _teardown_main()
 	_seed(true, "ADULT", "")
@@ -880,16 +880,16 @@ func _test_main_settings_reentry() -> void:
 	_main.open_settings()
 	_main._settings.age_info_button().pressed.emit()
 	await _enter_dob("15062011")
-	_c("SDK ÖNCESİ ADULT -> TEEN: NEXT_LAUNCH değil, oturum açık, bekleyen rota TEEN / T", not _panel().done_next_launch()
-		and not _main._ads.age_session_blocked() and pending.treatment == AdBackend.AgeRestrictedTreatment.TEEN and pending.rating == "T")
+	_c("SDK ÖNCESİ ADULT -> TEEN: NEXT_LAUNCH değil, oturum açık, bekleyen rota TEEN / G", not _panel().done_next_launch()
+		and not _main._ads.age_session_blocked() and pending.treatment == AdBackend.AgeRestrictedTreatment.TEEN and pending.rating == "G")
 	_panel().done_button().pressed.emit()
 	_main.close_settings()
 	pending.complete_consent_update(true)
 	pending.complete_form_load(true)
 	pending.dismiss_form(AdBackend.ConsentStatus.OBTAINED)
 	await _settle(1)
-	_c("... rıza sonrası SDK TEEN / T ile yapılandırıldı", _idx(pending, "request_configuration:TEEN:T") != -1
-		and _idx(pending, "request_configuration:UNSPECIFIED:MA") == -1 and pending.init_calls == 1)
+	_c("... rıza sonrası SDK TEEN / G ile yapılandırıldı", _idx(pending, "request_configuration:TEEN:G") != -1
+		and _idx(pending, "request_configuration:UNSPECIFIED:G") == -1 and pending.init_calls == 1)
 	# TASK/046.1: yeniden girişte 13 altı yıl ızgarada YOK; vazgeçince hiçbir şey değişmez.
 	_main.open_settings()
 	_main._settings.age_info_button().pressed.emit()

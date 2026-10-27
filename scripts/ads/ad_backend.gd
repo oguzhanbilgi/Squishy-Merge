@@ -94,7 +94,7 @@ func age_restricted_treatment() -> AgeRestrictedTreatment:
 
 
 ## SDK'ya gidecek en yüksek reklam içeriği derecesi ("G" / "PG" / "T" / "MA"; TASK/043:
-## yaş bandından — TEEN "T", ADULT "MA"). Yaş işlemiyle AYNI kilit: yalnız SDK
+## yaş bandından — TEEN / ADULT "G", owner 2026-10-27, IARC 3+). Yaş işlemiyle AYNI kilit: yalnız SDK
 ## yapılandırılmadan ÖNCE değiştirilebilir, sonra farklı değer REDDEDİLİR (false).
 func set_max_ad_content_rating(_value: String) -> bool:
 	return false

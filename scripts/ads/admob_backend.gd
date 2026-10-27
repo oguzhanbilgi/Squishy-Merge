@@ -20,7 +20,7 @@ extends AdBackend
 ## ÖNCESİ bir kez uygulanır ve `get_applied_request_configuration()` ile geri okunarak
 ## doğrulanır; uyuşmazsa SDK başlatılmaz.
 ## TASK/043: yaş işlemi ve en yüksek derece yaş bandından gelir (MonetizationManager,
-## AgeGate.ad_route: TEEN -> TEEN + "T", ADULT -> UNSPECIFIED + "MA"); ikisi de SDK
+## AgeGate.ad_route: TEEN -> TEEN + "G", ADULT -> UNSPECIFIED + "G"); ikisi de SDK
 ## yapılandırılınca kilitli. Rota verilmeden attach edilmez; verilmemişse en muhafazakâr
 ## değerler (UNSPECIFIED + "G") kalır.
 ##
