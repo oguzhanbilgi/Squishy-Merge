@@ -409,6 +409,18 @@ Release kapısında iki ayrı OWNER / UYUM engeli bunları görünür tutar (§1
 Owner bir yargı bölgesi kararı verince (ör. hukuk incelemesi, dağıtım dışı ülkeler) bunu bu
 bölüme yazar ve `android_export.cfg [Audience] jurisdiction_age_review = "recorded"` yapar.
 
+**OWNER KARARI (2026-10-27) — kayda geçti (`jurisdiction_age_review = "recorded"`):**
+- **Brezilya dağıtım DIŞI** (madde 4: Digital ECA — mağazadan yaş aralığı + rastgele içerikli
+  sandıklar). Play Console kapalı test kanalından çıkarıldı (178 → 177 ülke / bölge). Üretim
+  kanalı açılırken de Brezilya seçilmez; geri almak owner + hukuk kararı ister.
+- Kalan maddeler (2 AB / BK / İsviçre rıza yaşı, 3 Families "bazı yerlerde çocuk", 5 ABD eyalet
+  yasaları, 10 yalnız 13+ yaş ekranı) owner tarafından kapalı test ve ilk sürüm için kabul edildi.
+  Bu bir hukuk görüşü DEĞİL; hiçbir maddenin "uygulanmadığı" söylenmiyor. Mevcut önlemler: nötr
+  yaş ekranı, 13 altı / bilinmeyen -> reklam SDK'sı yok, 13–17 TFAT TEEN, en yüksek reklam
+  derecesi G (§6), UMP / AB rıza mesajı (AdMob "ObAppStudio GDPR", Squishy Merge dahil).
+- **Üretimden önce yeniden bakılır** (özellikle madde 2, 3, 5); bu not kapıyı kendiliğinden
+  kapatmaz, owner'ın sorumluluğundadır.
+
 ## 10. Release kapısı (`tools/release/release_readiness.gd`)
 
 | engel | kategori | ne kaldırır |

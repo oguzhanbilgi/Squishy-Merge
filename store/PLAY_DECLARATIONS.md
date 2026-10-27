@@ -59,7 +59,7 @@ the release gate blocks until `app_content_rating` is recorded and compatible (`
 |---|---|---|
 | `[Release] app_id / rewarded_id / banner_id / interstitial_id` + `[General] is_real=true` | **DONE 2026-10-26**: AdMob app "Squishy Merge" `ca-app-pub-5256652037805422~1312510765` + SM Banner / SM Interstitial / SM Rewarded | done |
 | `[Audience] app_content_rating` | **DONE 2026-10-27: "3+"** (routing lowered to G) | done |
-| `[Audience] jurisdiction_age_review = recorded` | your / legal determination for worldwide distribution (`AGE_BAND_ROUTING.md` §9) — or limit countries | OWNER (legal, not guessed) |
+| `[Audience] jurisdiction_age_review = recorded` | **DONE 2026-10-27 (owner):** Brazil excluded (closed test 177 countries), rest accepted for closed test + first release, revisit before production (`AGE_BAND_ROUTING.md` §9) | done |
 | `project.godot squishy/privacy/policy_url` | **DONE 2026-10-26** | done |
 | upload key | **created 2026-10-26** (`%USERPROFILE%\.squishy\upload-keystore.jks`); `rc` asks for its password to sign | OWNER types the password |
 
@@ -69,7 +69,7 @@ the release gate blocks until `app_content_rating` is recorded and compatible (`
   "a minimum of 12 testers who have been opted in continuously for at least 14 days". Whether it applies to your
   account (personal vs organization, creation date) is visible only in Play Console — **OWNER checks the Dashboard**.
 - Track: Testing → Closed testing → (default "Alpha") · testers: a Google Group is easiest (one invite, members join
-  themselves) · countries: OWNER.
+  themselves) · countries: **177 (all except Brazil — owner, 2026-10-27)**; keep Brazil out of production too.
 - Opt-in link (works after the first release is rolled out to the track):
   https://play.google.com/apps/testing/com.obappstudio.squishymerge
 - Tester message (EN): "Join the Squishy Merge test: 1) join our Google Group, 2) open the link above and tap Become a

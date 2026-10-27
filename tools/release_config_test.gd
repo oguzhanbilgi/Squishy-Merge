@@ -343,8 +343,8 @@ func _test_audience() -> void:
 		and decided.audience_decision == "general_13_plus" and decided.tag_for_child_directed_treatment == "false"
 		and decided.teen_ad_treatment == "age_band_routing" and decided.app_content_rating == "12+"
 		and decided.jurisdiction_age_review == "recorded")
-	_c("bugünkü proje: 13–17 stratejisi KAYITTA (age_band_routing — A36 kapısı 2026-09-27'de geçtikten sonra); içerik derecesi 3+ kayıtta (IARC, 2026-10-27); yargı bölgesi değerlendirmesi boş (AÇIK)",
-		project.teen_ad_treatment == "age_band_routing" and project.app_content_rating == "3+" and project.jurisdiction_age_review == "")
+	_c("bugünkü proje: 13–17 stratejisi KAYITTA (age_band_routing — A36 kapısı 2026-09-27'de geçtikten sonra); içerik derecesi 3+ kayıtta (IARC, 2026-10-27); yargı bölgesi değerlendirmesi kayıtta (owner, 2026-10-27: Brezilya hariç)",
+		project.teen_ad_treatment == "age_band_routing" and project.app_content_rating == "3+" and project.jurisdiction_age_review == "recorded")
 
 
 # --- ReleaseReadiness kuralları ------------------------------------------------------
@@ -745,8 +745,8 @@ func _test_current_project_state() -> void:
 	_c("paket kimliği engeli YOK: kanonik geçerli + release preset'i eşit; CONFIG engeli yok",
 		not _blocked_by(result, "OWNER", "package id") and not _blocked_by(result, "OWNER", ReleaseReadiness.SETTING_PACKAGE_ID)
 		and not _has_category(result, "CONFIG"))
-	_c("kalan engeller: upload anahtarı + yargı bölgesi (hepsi OWNER); gizlilik URL'i ve içerik derecesi engeli YOK",
-		_blocked_by(result, "OWNER", "upload") and _blocked_by(result, "OWNER", "jurisdiction_age_review")
+	_c("kalan engeller: yalnız upload anahtarı (OWNER); gizlilik URL'i, içerik derecesi ve yargı bölgesi engeli YOK",
+		_blocked_by(result, "OWNER", "upload") and not _blocked_by(result, "OWNER", "jurisdiction_age_review")
 		and not _blocked_by(result, "OWNER", "Uygunsuz Reklamlar") and not _blocked_by(result, "OWNER", "gizlilik"))
 	_c("ürün kitlesi engeli YOK (general_13_plus: ne 'kitle kararı yok' OWNER ne CODE); rapor kararı gösteriyor",
 		not _blocked_by(result, "OWNER", "kitle kararı yok") and not _blocked_by(result, "CODE", "kitle kararı")
@@ -759,8 +759,8 @@ func _test_current_project_state() -> void:
 	_c("TASK/046.1: yaş ekranı 13+ seçim sözleşmesi kapının yönlendirme denetiminde (en küçük seçilebilir yaş 13, 13 altı tarih kabul edilmez) ve temiz",
 		AgeGate.MIN_SELECTABLE_AGE == AgeGate.TEEN_AGE and AgeGate.routing_contract_problems().is_empty()
 		and FileAccess.get_file_as_string("res://scripts/game/age_gate.gd").contains("problems.append(\"yaş ekranı yalnız 13+ doğum tarihi kabul etmeli\")"))
-	_c("TASK/043: yargı bölgesi yaş yükümlülükleri değerlendirmesi kayıtta değil -> ayrı OWNER UYUM engeli",
-		not bool(inputs["jurisdiction_age_review_recorded"]) and _blocked_by(result, "OWNER", ReleaseReadiness.JURISDICTION_REVIEW_BLOCKER))
+	_c("TASK/043: yargı bölgesi yaş yükümlülükleri değerlendirmesi kayıtta (owner, 2026-10-27) -> UYUM engeli YOK",
+		bool(inputs["jurisdiction_age_review_recorded"]) and not _blocked_by(result, "OWNER", ReleaseReadiness.JURISDICTION_REVIEW_BLOCKER))
 	_c("TASK/043: Play Uygunsuz Reklamlar — içerik derecesi 3+ kayıtta, yönlendirme G + G (owner 2026-10-27) -> engel YOK",
 		inputs["app_content_rating"] == "3+" and inputs["routed_ad_content_ratings"] == ["G", "G"]
 		and not _blocked_by(result, "OWNER", "UYUM (Play Uygunsuz Reklamlar)"))
@@ -772,8 +772,8 @@ func _test_current_project_state() -> void:
 	for blocker: Dictionary in result["blockers"]:
 		if blocker["category"] == "CODE":
 			code_blockers += 1
-	_c("bugün tam 3 engel: OWNER 3 (upload anahtarı 2 + yargı bölgesi 1) + CODE 0 + CONFIG 0 — AdMob kimlikleri ve gizlilik URL'i girildi (2026-10-26), içerik derecesi 3+ + yönlendirme G (2026-10-27), 13–17 stratejisi kayıtta",
-		owner_blockers == 3 and code_blockers == 0 and result["blockers"].size() == 3)
+	_c("bugün tam 2 engel: OWNER 2 (upload anahtarı 2 — rc şifreyle verir) + CODE 0 + CONFIG 0 — AdMob kimlikleri ve gizlilik URL'i girildi (2026-10-26), içerik derecesi 3+ + yönlendirme G + yargı bölgesi kararı (2026-10-27), 13–17 stratejisi kayıtta",
+		owner_blockers == 2 and code_blockers == 0 and result["blockers"].size() == 2)
 	_c("CODE engeli YOK (TASK/042): release AAR = onaylı GMA 25.3.0 derlemesi, bilinen kusur 0, eski kusurlu / TASK/041 SHA değil, cephe yamalı + TFAT, GMA 25.3.0",
 		inputs["plugin_release_aar_sha256"] == ReleaseReadiness.PATCHED_RELEASE_AAR_SHA256
 		and inputs["plugin_release_aar_sha256"] != DEFECTIVE_M9_RELEASE_AAR_SHA256
