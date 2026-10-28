@@ -140,6 +140,8 @@ var _age_band: int = AgeGate.Band.UNKNOWN
 var _age_panel: CanvasLayer
 ## Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): yerel bildirim; masaüstünde no-op.
 var _reminder: DailyReminder
+## Analitik (owner 2026-10-28, GAME_DESIGN §5.12): 13+ bant + UMP izniyle; masaüstünde no-op.
+var _analytics: Analytics
 ## TASK/046.1: yaş ekranı açılırken bırakılan reklam yüzeyi (kapanınca geri gelir); -1 = yok.
 var _surface_before_age: int = -1
 ## Test kancası: true iken `_quit_app` uygulamayı kapatmaz (yalnız sayar). TASK/046.1: tek
@@ -332,6 +334,11 @@ func _ready() -> void:
 	_reminder.name = "DailyReminder"
 	add_child(_reminder)
 	_settings.notifications_toggled.connect(_reminder.refresh.unbind(1))
+	# Analitik (§5.12): rıza + yaş kaynağı reklam yöneticisi; reklam / tutorial / günlük ödül olaylarını kendisi dinler.
+	_analytics = Analytics.new()
+	_analytics.name = "Analytics"
+	_analytics.setup(_ads)
+	add_child(_analytics)
 
 	_pause = PAUSE_MENU_SCENE.instantiate()
 	_pause.resume_pressed.connect(resume_game)
@@ -1566,6 +1573,8 @@ func _refresh_shell_dough() -> void:
 ## akışta boş — DropBag birebir eskisi gibi çalışır.
 func _start_level(level: LevelData, tutorial_queue: Array[int] = []) -> void:
 	_begin_round(level, RoundKind.NORMAL)
+	if _analytics != null:
+		_analytics.level_start(level)
 	if not tutorial_queue.is_empty():
 		_board.setup_tutorial_queue(tutorial_queue)
 	_board.round_finished.connect(_on_round_finished)
@@ -1688,6 +1697,8 @@ func _on_challenge_round_finished(won: bool) -> void:
 		var rewarded: bool = SaveManager.complete_daily_challenge(day)
 		outcome["rewarded"] = rewarded
 		outcome["reward"] = DailyChallenge.REWARD_DOUGH if rewarded else 0
+	if _analytics != null:
+		_analytics.daily_challenge_end(won)
 	# TASK/050: kabul edilen meydan okuma bitişi ekranın sahibi — aynı karede merge denemeyi açık molada bitirebilir;
 	# mola meydan okuma sonucunun üstünde kalmaz. TASK/049'un paylaşılan temizliği (eylemsiz; ödül / kayıt / gün /
 	# gezinme / reklam yok), ödül / tamamlanma işleminden SONRA, gecikmeden ÖNCE. İş mantığı ayrı kalır.
@@ -2134,6 +2145,8 @@ func _on_round_finished(won: bool) -> void:
 	# saymaz; meydan okuma bu işleyiciye hiç girmez (ayrı bitiş işleyicisi).
 	if _ads != null:
 		_ads.note_normal_round_finalized()
+	if _analytics != null:
+		_analytics.round_end(_current_level, won, score)
 	# TASK/049: kabul edilen bitiş ekranın sahibi — bu round'un mola / refill penceresi sonuç ve geçiş reklamı
 	# akışının üstünde kalmaz: gecikmeden ÖNCE, eylemsiz ve round'un ilerlemesi yazıldıktan SONRA (kapanış,
 	# round'un kazandığını hiçbir yoldan etkileyemez).

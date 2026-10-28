@@ -4,8 +4,8 @@ extends RefCounted
 ## şekil, AYRI liste: reklam olay sözleşmesi (ADS_SYSTEM §7) M8.9'da
 ## donduruldu, onboarding olayları onu genişletmesin.
 ##
-## SAĞLAYICI YOK — Firebase/analytics SDK bilerek entegre edilmedi (§24).
-## Sağlayıcı gelince `subscribe()` ile bağlanır; tutorial koduna dokunulmaz.
+## Sağlayıcı (owner kararı 2026-10-28): `Analytics` `subscribe()` ile bağlanır; yalnız
+## `tutorial_completed` -> `tutorial_complete` gönderilir. Tutorial koduna dokunulmaz.
 ##
 ## Olaylar:
 ##   tutorial_started   {source}

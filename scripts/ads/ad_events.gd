@@ -1,8 +1,8 @@
 class_name AdEvents
 extends RefCounted
-## Reklam + günlük ödül analitik OLAY dikişi (M8.9-01/02). Yalnız olay adları ve bağlam;
-## analitik SAĞLAYICI YOK — o sonraki milestone (Firebase vb. burada
-## bilerek entegre edilmedi). Sağlayıcı gelince `subscribe()` ile bağlanır;
+## Reklam + günlük ödül analitik OLAY dikişi (M8.9-01/02). Yalnız olay adları ve bağlam.
+## Sağlayıcı (owner kararı 2026-10-28): `Analytics` (scripts/game/analytics.gd) `subscribe()` ile
+## bağlanır ve yalnız kendi izinli alt kümesini (gösterim yerleşimi, günlük ödül türü) gönderir;
 ## MonetizationManager'a dokunulmaz.
 ##
 ## Olaylar (docs/monetization/ADS_SYSTEM.md §7):

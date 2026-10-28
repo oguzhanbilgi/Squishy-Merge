@@ -19,7 +19,8 @@
 | Oyunun yerel kaydı (TASK/043: yaş bandı + geçiş günü dahil; doğum tarihi YOK) | **HAYIR** | yalnız cihaz | §2, kod taraması |
 | Google Mobile Ads SDK (`play-services-ads` 24.9.0 — *TASK/042'den beri 25.3.0*) | **EVET** (üçüncü taraf SDK) | Google | §3, Google beyanı |
 | UMP SDK (`user-messaging-platform` 3.2.0 — *TASK/042'den beri 4.0.0*) | EVET (rıza yapılandırması / kaydı) — ayrıntı **UNVERIFIED** | Google | §4 |
-| Analitik | **YOK** | — | §5 |
+| ~~Analitik~~ | ~~**YOK**~~ *(tarihsel, 2026-10-28 öncesi)* | — | §5 |
+| Firebase Analytics (`firebase-analytics` 24.0.0; owner kararı 2026-10-28) | **EVET** — yalnız 13+ bant + UMP izniyle; EEA'da TCF Purpose 1 rızasıyla | Google (Firebase) | §3a |
 | Hesap / giriş / sunucu / bulut kayıt | **YOK** | — | §5 |
 | Crash raporlama SDK'sı | **YOK** | — | §5 |
 | ~~Uygulama içi satın alma / Billing~~ | ~~**YOK**~~ *(tarihsel, 2026-10-20 öncesi)* | — | §5 |
@@ -117,6 +118,37 @@
   `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx core). Oyunun kendi
   izni yalnız `VIBRATE`. Konum / kamera / mikrofon / kişiler / depolama izni YOK.
 
+## 3a. Firebase Analytics (owner kararı 2026-10-28; kod gerçeği)
+
+- **SDK:** `com.google.firebase:firebase-analytics` **24.0.0** (Firebase Android BoM 35.1.0) + birinci taraf köprü
+  `addons/SquishyAnalytics` (kaynak `android_plugins/squishy_analytics/`). Firebase projesi `squishy-merge-game`.
+- **Ne zaman:** toplama açılışta KAPALI (manifest); oyun yalnız yaş bandı TEEN / ADULT **ve** UMP akışı reklama izinle
+  bittiyse açar; EEA'da `analytics_storage` yalnız TCF Purpose 1 rızasıyla (yoksa toplama kapalı). 13 altı / bilinmeyen
+  yaşta hiç. Kural: GAME_DESIGN §5.12, `scripts/game/analytics.gd`.
+- **Oyunun gönderdiği olaylar:** `tutorial_complete`, `level_start` / `level_end` (level no, başarı, skor KOVASI),
+  `endless_end` (skor kovası), `daily_challenge_end` (başarı), `daily_reward_claim` (tür), `ad_impression_rewarded` /
+  `ad_impression_interstitial` (yerleşim adı). Doğum tarihi, yaş bandı, gün, ham skor, reklam kimliği, kullanıcı kimliği /
+  özelliği GÖNDERİLMEZ (`analytics_test` F bölümü).
+- **SDK'nın kendisinin topladığı (Firebase'in belgelenen davranışı — Play formu için owner doğrular, UNVERIFIED):**
+  - **Uygulama etkileşimleri:** yukarıdaki olaylar + otomatik olaylar (`first_open`, `session_start`,
+    `user_engagement`, uygulama güncelleme / kaldırma vb.); GMA ile birlikte otomatik reklam olayları
+    (`ad_impression` / `ad_click` vb.) toplama açıkken Analytics'e düşebilir.
+  - **Uygulama bilgisi ve performansı / teşhis:** oturum süresi, uygulama sürümü, cihaz modeli, işletim sistemi
+    sürümü, dil, ülke / bölge (IP'den türetilir; Google Analytics IP'yi saklamaz — Google beyanı, UNVERIFIED).
+  - **Cihaz ya da diğer kimlikler:** Firebase **uygulama örneği kimliği** (app instance ID, Firebase Installations).
+    **Reklam kimliği (AAID) Analytics'e GİTMEZ** (`google_analytics_adid_collection_enabled=false`), SSAID de
+    (`google_analytics_ssaid_collection_enabled=false`).
+  - Rıza modu: `ad_storage` / `ad_user_data` / `ad_personalization` her zaman DENIED; reklam kişiselleştirme sinyali
+    kapalı (`google_analytics_default_allow_ad_personalization_signals=false`).
+- **Yeni manifest izinleri (Firebase AAR'larından):** `WAKE_LOCK` (zaten vardı), `INTERNET` / `ACCESS_NETWORK_STATE`
+  (zaten vardı), `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` (Play yükleme yönlendiricisi).
+- **OWNER (açık):** (1) Play Console **Data safety** formunu güncelle — "Uygulama etkileşimleri", "Uygulama bilgisi
+  ve performansı (teşhis)", "Cihaz ya da diğer kimlikler" (Firebase uygulama örneği kimliği) → amaç **Analitik**,
+  toplanıyor, aktarımda şifreli, (EEA'da) isteğe bağlı; paylaşım beyanı owner'ın. (2) **Gizlilik politikası:**
+  Google Analytics for Firebase kullanımı, toplanan veri türleri, amaç (oyun dengesi / kalite), 13+ ve rıza koşulu,
+  Google'ın gizlilik politikasına bağlantı, devre dışı bırakma (EEA: Ayarlar → Gizlilik seçenekleri). Play Console ve
+  gizlilik sayfası bu değişiklikte DÜZENLENMEDİ.
+
 ## 4. UMP SDK (Google rıza platformu)
 
 - **Sürüm:** 3.2.0 (GMA'dan geçişli). AB/EEA, İngiltere, İsviçre'de (ve
@@ -129,7 +161,8 @@
 
 ## 5. Oyunun YAPMADIKLARI (kodla doğrulandı)
 
-- Analitik SDK'sı (Firebase vb.) YOK — `AdEvents`/`TutorialEvents` sağlayıcısız.
+- ~~Analitik SDK'sı (Firebase vb.) YOK — `AdEvents`/`TutorialEvents` sağlayıcısız.~~ *(Tarihsel — 2026-10-28'den beri
+  Firebase Analytics, §3a.)*
 - Crash raporlama SDK'sı YOK (Play Console "Android vitals" Google Play'in
   kendi verisidir, uygulamanın topladığı veri değildir).
 - Hesap / giriş / sunucu / bulut kayıt / skor tablosu YOK.

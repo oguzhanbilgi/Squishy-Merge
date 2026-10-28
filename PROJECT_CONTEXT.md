@@ -67,7 +67,8 @@ alınacak — şimdi tahmin/vaat yok.
   §5.7.4).~~ → **owner kararıyla 2026-10-20'de v1'e alındı** (8 ürün; canlıya alma gerçek Play test satın alma
   kanıtına bağlı). ~~Reklam~~ → **M8.9'da v1'e alındı** (ödüllü devam + ödüllü
   refill + günlük ödüllü sandık/Hamur + banner + geçiş reklamı, AdMob);
-  **rewarded interstitial / app-open / mediation / analitik SDK non-goal**
+  **rewarded interstitial / app-open / mediation non-goal**; ~~analitik SDK~~ → **owner kararıyla
+  2026-10-28'de v1'e alındı** (Firebase Analytics, birinci taraf eklenti; GAME_DESIGN §5.12)
 - ~~Haptic feedback (v1.1'e bırakıldı)~~ → **owner kararıyla M8.5-15'te
   v1'e alındı** (yerleşik `Input.vibrate_handheld`, Ayarlar'da anahtar;
   native haptik plugin hâlâ non-goal)
@@ -89,6 +90,12 @@ alınacak — şimdi tahmin/vaat yok.
 [Current release blockers](#current-release-blockers) +
 [Next action](#next-action); aşağıdaki "Milestone tarihçesi" değil.
 
+- **Analitik — owner kararı 2026-10-28 (non-goal kaldırıldı; `sprint/integration-wave4`):** Firebase Analytics,
+  birinci taraf Godot Android eklentisi `addons/SquishyAnalytics` (Java kaynağı `android_plugins/squishy_analytics/`,
+  firebase-analytics 24.0.0 = BoM 35.1.0) + `Analytics` (Main sahibi). Toplama yalnız 13+ bant + UMP izniyle; EEA'da
+  `analytics_storage` UMP / TCF Purpose 1'e bağlı; reklam rıza türleri hep reddedilmiş, AAID / SSAID yok. Olaylar ve
+  kural: GAME_DESIGN §5.12. `google-services.json` yalnız owner makinesinde (export'ta okunur). **OWNER:** Play Data
+  safety formu + gizlilik politikası (docs/DATA_SAFETY_INVENTORY.md §3a); cihazda (DebugView) doğrulama yapılmadı.
 - **RC1 release-doc eşitlemesi (2026-10-21; yalnız doküman, `task/rc-release-docs`, taban `0b4131e` =
   `sprint/integration-wave4`, main'de DEĞİL — main hâlâ `b48899b`):** owner kararı (2026-10-20) uygulandı ve
   entegrasyon dalında: **8 uygulama içi ürün** (`starter_pack_v1`, `power_mini_v1`, `power_super_v1`, `power_mega_v1`,

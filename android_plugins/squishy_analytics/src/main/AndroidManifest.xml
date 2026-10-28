@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Godot Android plugin v2 registration. Firebase meta-data (collection off at start, no AAID, consent
+             defaults denied) is added by the export plugin, not here. -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.SquishyAnalytics"
+            android:value="com.obappstudio.squishyanalytics.SquishyAnalyticsPlugin" />
+    </application>
+
+</manifest>

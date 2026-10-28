@@ -1392,6 +1392,43 @@ penceresi o ekran açıkken açılmaz). Normal round geçiş reklamı davranış
 ekonomisinin (§5.10) parçası DEĞİL, ayrı kaynak. Fiyatlar, sandık oranları / ödülleri, teselli,
 75 merge bonus sandığı, görev ödülleri, günlük ödüller, ödüllü reklam ekonomisi DEĞİŞMEDİ.
 
+### 5.12 Analitik (owner kararı 2026-10-28)
+
+Firebase Analytics (Google Analytics for Firebase) — birinci taraf küçük Android eklentisi
+`addons/SquishyAnalytics` (kaynak `android_plugins/squishy_analytics/`), oyun tarafı `Analytics`
+(Main sahibi, autoload değil; masaüstü / headless / yapılandırmasız build'de no-op). Firebase
+projesi `squishy-merge-game`, paket `com.obappstudio.squishymerge`; `google-services.json` yalnız
+owner makinesinde (`%USERPROFILE%/.squishy/`), repoya girmez — export anında okunur.
+
+**Rıza kuralı (KİLİTLİ):**
+- Toplama yalnız yaş bandı **TEEN / ADULT** iken (UNKNOWN / UNDER_13 → asla; oturum ortasında
+  13 altı → kapanır) **VE** UMP akışı bu oturumda reklama izinle bittiyse (`canRequestAds`).
+- **EEA:** `analytics_storage` UMP / TCF sonucuna bağlı — TCF Purpose 1 (cihazda saklama /
+  erişim) rızası yoksa toplama **KAPALI**. **EEA dışı:** izinli.
+- `ad_storage` / `ad_user_data` / `ad_personalization` **her zaman reddedilmiş**; reklam kimliği
+  (AAID) ve SSAID toplanmaz; kullanıcı kimliği / kullanıcı özelliği yok. Manifest: toplama
+  açılışta kapalı, rıza varsayılanları reddedilmiş, otomatik ekran raporu kapalı.
+- Karar verilmeden (yaş sorulmadı / UMP sürüyor) olaylar yalnız bellekte (en çok 16, bu oturum);
+  izin gelince gönderilir, ret / 13 altıda silinir.
+
+**Olaylar** (başka ad / anahtar gönderilmez; doğum tarihi, yaş bandı, gün, skor değeri,
+reklam kimliği ASLA):
+
+| olay | parametreler |
+|---|---|
+| `tutorial_complete` | — |
+| `level_start` | `level_name` (`level_N`), `level` |
+| `level_end` | `level_name`, `level`, `success`, `score_bucket` |
+| `endless_end` | `score_bucket` |
+| `daily_challenge_end` | `success` |
+| `daily_reward_claim` | `reward_type` (`free_chest` / `ad_chest` / `ad_dough`) |
+| `ad_impression_rewarded` | `placement` (`revive` / `refill` / `daily_chest` / `daily_dough`) |
+| `ad_impression_interstitial` | `placement` (`round_finish`) |
+
+`score_bucket`: 0-99 · 100-249 · 250-499 · 500-999 · 1000-2499 · 2500-4999 · 5000-9999 · 10000+.
+Bildirim açılışı olayı yok (hatırlatıcı bunu yayımlamıyor). Play "Data safety" formu ve gizlilik
+politikası güncellemesi OWNER işi (docs/DATA_SAFETY_INVENTORY.md §3a).
+
 ## 6. Ses tasarımı
 
 > **Ses dosyaları (M8.5-15 → M8.8-02 production):** merkezi olay tablosu
