@@ -237,6 +237,9 @@ const DEFAULT_DATA: Dictionary = {
 	## Nazik Reklamları Kaldır önerisi (owner kararı 2026-10-28 — GAME_DESIGN §12.4): o günün GERÇEK geçiş reklamı sayısı
 	## (`day_key` günü; gün değişince okumada 0) ve önerinin gösterildiği gün. Ödül / satın alma değil, yalnız sıklık.
 	"remove_ads_nudge": {"day_key": "", "interstitials": 0, "offered_day": ""},
+	## Hamur Kavanozu (owner kararı 2026-10-28 — GAME_DESIGN §5.6.1, DoughJar): oynadıkça dolan miktar (0..CAP). Yalnız
+	## ücretli mağaza açıkken dolar; kırılınca (IapCatalog.DOUGH_JAR satın alma hakkı) aynı işlemde 0.
+	"dough_jar": {"version": 1, "amount": 0},
 }
 
 
@@ -1400,11 +1403,18 @@ func grant_iap_checked(product_id: String, token_hash: String, purchase_state: i
 	var next_ledger: Dictionary = StarterPack.ledger_after_grant(ledger, product_id, token_hash, now)
 	if (next_ledger["granted"] as Array).size() > StarterPack.LEDGER_CAP:
 		return StarterGrantResult.LEDGER_FULL
+	var jar: bool = product_id == IapCatalog.DOUGH_JAR
 	var keys: Array = ["powerups", "dough", StarterPack.KEY_LEDGER]
 	if starter:
 		keys.append(StarterPack.KEY_BLOCK)
+	if jar:
+		keys.append(DoughJar.KEY)
 	var before: Dictionary = _purchase_snapshot(keys)
 	var grant: Dictionary = IapCatalog.grant_of(product_id)
+	# Owner 2026-10-28: Hamur Kavanozu — içerik kavanozdaki miktar (en az MIN_BREAK), kavanoz AYNI işlemde 0.
+	if jar:
+		grant["dough"] = DoughJar.break_amount(jar_amount())
+		data[DoughJar.KEY] = DoughJar.default_block()
 	if entitlement_only:
 		grant = {"powers": {}, "dough": 0, "entitlement": String(grant.get("entitlement", ""))}
 	var powers: Dictionary = grant.get("powers", {})
@@ -1421,6 +1431,8 @@ func grant_iap_checked(product_id: String, token_hash: String, purchase_state: i
 	var settled: int = _settle_purchase(before)
 	if settled == PurchaseResult.SAVE_FAILED:
 		return StarterGrantResult.SAVE_FAILED
+	if jar:
+		_last_jar_break = int(grant["dough"])
 	var result: int = StarterGrantResult.GRANTED if settled == PurchaseResult.PURCHASED \
 		else StarterGrantResult.SAVE_PENDING
 	iap_granted.emit(product_id, result)
@@ -1514,6 +1526,35 @@ func note_iap_query(present: Array) -> bool:
 	if entitlement_changed:
 		iap_entitlements_changed.emit()
 	return entitlement_changed
+
+
+# --- Hamur Kavanozu (owner kararı 2026-10-28) ---
+
+## Doğrulanmış kavanoz miktarı (0..DoughJar.CAP) — YAZMAZ.
+func jar_amount() -> int:
+	return DoughJar.sanitize_amount(data.get(DoughJar.KEY))
+
+
+## Kavanoza ekler (tavan CAP; fazlası boşa). `save = false`: çağıran (round kaydı) aynı yazmada diske indirir. Döner: eklenen.
+func add_to_jar(amount: int, save: bool = true) -> int:
+	if amount <= 0:
+		return 0
+	var before: int = jar_amount()
+	var after: int = mini(before + amount, DoughJar.CAP)
+	if after == before:
+		return 0
+	data[DoughJar.KEY] = {"version": DoughJar.BLOCK_VERSION, "amount": after}
+	if save:
+		save_game()
+	return after - before
+
+
+## Son kırmada verilen Hamur (yalnız bellekte — Mağaza geri bildirimi için; 0 = yok).
+var _last_jar_break: int = 0
+
+
+func last_jar_break() -> int:
+	return _last_jar_break
 
 
 # --- Reklamları Kaldır önerisi (owner kararı 2026-10-28) ---

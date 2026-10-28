@@ -45,7 +45,7 @@ sevenler. Kısa oturumlarla (30–90 sn round) oynamayı tercih eden kullanıcı
   `scripts/game/billing/iap_catalog.gd`, sözleşme `docs/monetization/IAP_CONTRACT.md`); fiyat kodda YOK (Google Play'in
   yerelleştirilmiş fiyatı), Play Console'da ürün oluşturma / fiyat / canlı billing ayrı owner onayı + gerçek test satın alma
   kanıtı ister. Koleksiyon parçaları doğrudan ücretli SKU olarak satılmaz (satın alınan Hamur ile alınabilir). **Owner kararı
-  2026-10-28:** +Reklamsız + Hamur paketi, Avantaj Paketi (Başlangıç teklifinin takibi); Başlangıç
+  2026-10-28:** +Reklamsız + Hamur paketi, Avantaj Paketi (Başlangıç teklifinin takibi), Hamur Kavanozu (§5.6.1); Başlangıç
   penceresi ilk kaybedilen round'da başlar; dürüst değer etiketleri; nazik Reklamları Kaldır önerisi (GAME_DESIGN §5.6,
   §12.4; bayrak hâlâ KAPALI). Oyun
   **İngilizce varsayılan** (telefon Türkçe olsa bile ilk açılış `en`), **Türkçe ikinci dil** (Ayarlar → Language / Dil;

@@ -380,12 +380,19 @@ func _all_grants() -> void:
 	var wrong: Array[String] = []
 	for id: String in IapCatalog.ids():
 		# Owner 2026-10-28: the Value Pack is sold only in its follow-up window (starter offer expired unbought).
-		_boot_fresh(_value_window() if id == IapCatalog.VALUE_PACK else {})
+		# Owner 2026-10-28: the Dough Jar breaks only at ≥ 500 (its Dough comes from the jar, not the catalog).
+		var extra: Dictionary = _value_window() if id == IapCatalog.VALUE_PACK else {}
+		if id == IapCatalog.DOUGH_JAR:
+			extra = {"dough_jar": {"version": 1, "amount": 600}}
+		_boot_fresh(extra)
 		if not _s.purchase(id):
 			wrong.append(id + ":no-launch")
 			continue
 		_f.complete_purchase(id, BillingBackend.PurchaseState.PURCHASED, "g-" + id)
-		if _state() != _after(id, 1):
+		var expected: Array = _after(id, 1)
+		if id == IapCatalog.DOUGH_JAR:
+			expected[4] = int(expected[4]) + 600
+		if _state() != expected:
 			wrong.append(id)
 	_c("%d/%d products: stocks + Dough exactly as the catalog (%s)" % [IapCatalog.ids().size() - wrong.size(),
 		IapCatalog.ids().size(), str(wrong)], wrong.is_empty())
@@ -734,7 +741,60 @@ func _owner_1028() -> void:
 	var mixed: Dictionary = IapCatalog.value_labels(usd, cur)
 	_c("honest labels: unknown baseline price → none; another currency → that pack gets none",
 		partial.is_empty() and not mixed.has(IapCatalog.DOUGH_GIANT) and mixed[IapCatalog.DOUGH_LARGE]["best"] == true)
+	_jar()
 	_drop()
+
+
+## Owner 2026-10-28: Dough Jar — breaks at ≥ 500, grants the jar's amount once, resets it in the SAME transaction.
+func _jar() -> void:
+	print("-- owner 2026-10-28: Dough Jar")
+	_c("jar rules: +1 / merge, +20 / won fixed level, cap 1500, break at 500", DoughJar.PER_MERGE == 1
+		and DoughJar.PER_WIN == 20 and DoughJar.CAP == 1500 and DoughJar.MIN_BREAK == 500
+		and DoughJar.fill_for_round(12, true) == 32 and DoughJar.fill_for_round(12, false) == 12)
+	_boot_fresh({"dough_jar": {"version": 1, "amount": 320}})
+	_c("jar 320 (< 500): not purchasable, no launch", not _s.can_purchase(IapCatalog.DOUGH_JAR)
+		and not _s.purchase(IapCatalog.DOUGH_JAR) and _f.launch_calls.is_empty())
+	SaveManager.add_to_jar(5000)
+	_c("jar fill caps at 1500 (rest is dropped, no overflow)", SaveManager.jar_amount() == 1500
+		and int((_disk()["dough_jar"] as Dictionary)["amount"]) == 1500)
+	SaveManager.data["dough_jar"] = {"version": 1, "amount": 320}
+	_boot_fresh({"dough_jar": {"version": 1, "amount": 750}})
+	var d0: int = SaveManager.dough()
+	var launched: bool = _s.purchase(IapCatalog.DOUGH_JAR)
+	_f.complete_purchase(IapCatalog.DOUGH_JAR, BillingBackend.PurchaseState.PURCHASED, "jar1")
+	_c("jar 750: break → +750 Dough exactly once, jar 0 in the SAME save, ledger entry", launched
+		and SaveManager.dough() == d0 + 750 and SaveManager.jar_amount() == 0
+		and int((_disk()["dough_jar"] as Dictionary)["amount"]) == 0 and int(_disk()["dough"]) == d0 + 750
+		and _ledger_count(IapCatalog.DOUGH_JAR) == 1 and SaveManager.last_jar_break() == 750)
+	SaveManager.add_to_jar(40)
+	_f.complete_purchase(IapCatalog.DOUGH_JAR, BillingBackend.PurchaseState.PURCHASED, "jar1")
+	_c("jar: duplicate callback / same token → nothing (jar keeps its new 40, Dough same)",
+		SaveManager.dough() == d0 + 750 and SaveManager.jar_amount() == 40)
+	_boot_fresh({"dough_jar": {"version": 1, "amount": 900}})
+	var d1: int = SaveManager.dough()
+	_s.purchase(IapCatalog.DOUGH_JAR)
+	SaveFile.fault = SaveFile.Fault.TEMP_OPEN
+	_f.complete_purchase(IapCatalog.DOUGH_JAR, BillingBackend.PurchaseState.PURCHASED, "jar2")
+	SaveFile.fault = SaveFile.Fault.NONE
+	_c("jar: SAVE_FAILED rolls back (Dough same, jar 900 again, not acknowledged / consumed)",
+		_s.status(IapCatalog.DOUGH_JAR) == BillingService.PurchaseStatus.SAVE_FAILED and SaveManager.dough() == d1
+		and SaveManager.jar_amount() == 900 and _f.ack_calls.is_empty() and _f.consume_calls.is_empty())
+	_c("jar: unreadable block → 0 (fail-closed: nothing to break)", DoughJar.sanitize_amount("x") == 0
+		and DoughJar.sanitize_amount({"version": 2, "amount": 900}) == 0
+		and DoughJar.sanitize_amount({"version": 1, "amount": 99999}) == 1500)
+
+
+func _ledger_count(product: String) -> int:
+	var count: int = 0
+	for entry: Dictionary in SaveManager.iap_ledger().get("granted", []):
+		if String(entry["product"]) == product:
+			count += 1
+	return count
+
+
+func _disk() -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.save_path))
+	return parsed if parsed is Dictionary else {}
 
 
 func _state() -> Array:

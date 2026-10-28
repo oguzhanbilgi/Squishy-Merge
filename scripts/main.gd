@@ -2208,6 +2208,10 @@ func _on_round_finished(won: bool) -> void:
 	# hemen aşağıdaki round kaydı hepsini XP ile TEK yazmada diske indirir. XP / başarım /
 	# sandık / reklam YOK; terk edilen round bu yola hiç girmez.
 	var missions: Dictionary = SaveManager.record_mission_round(merges, fixed_cleared, false)
+	# Owner kararı 2026-10-28 — Hamur Kavanozu (GAME_DESIGN §5.6.1): her merge +1, kazanılan sabit level +20, tavan 1500;
+	# yalnız ücretli mağaza açıkken, bellekte (`save = false`) — aşağıdaki round kaydıyla AYNI yazma.
+	if IapCatalog.store_enabled:
+		SaveManager.add_to_jar(DoughJar.fill_for_round(merges, fixed_cleared), false)
 	SaveManager.record_round_finished(GameState.highest_tier_created, xp_award)
 	# Owner kararı 2026-10-28: Başlangıç Paketi penceresi oyuncunun İLK KAYBEDİLEN sabit level round'uyla başlar
 	# (StarterPack.FIRST_LOSS; bayraklar kapalıyken hiçbir şey yazmaz). Tutorial round'u kaybedilemez; meydan okuma bu

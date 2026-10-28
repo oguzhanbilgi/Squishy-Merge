@@ -147,9 +147,12 @@ func _build() -> void:
 	_dough_header = _marker("DoughHeader", "SHOP_CAT_DOUGH")  # i18n-ok düğüm adı
 	_dough_grid = _grid("DoughGrid")  # i18n-ok düğüm adı
 	for product: Dictionary in IapCatalog.in_category(IapCatalog.Category.DOUGH):
-		_dough_grid.add_child(_card(String(product["id"]), false))
+		if String(product["id"]) != IapCatalog.DOUGH_JAR:
+			_dough_grid.add_child(_card(String(product["id"]), false))
 	_dough_spacer = _spacer("DoughSpacer")  # i18n-ok düğüm adı
-	_insert_before(skins_header, [_dough_header, _dough_grid, _dough_spacer])
+	# Owner 2026-10-28: Dough Jar — one wide card at the top of DOUGH (fill bar + amount; breaks at ≥ MIN_BREAK).
+	var jar_card: StoreProductCard = _card(IapCatalog.DOUGH_JAR, true)
+	_insert_before(skins_header, [_dough_header, jar_card, _dough_grid, _dough_spacer])
 	# REMOVE ADS at the end (after the collection).
 	_ads_spacer = _spacer("AdsSpacer")  # i18n-ok düğüm adı
 	_ads_header = _marker("AdsHeader", "SHOP_CAT_REMOVE_ADS")  # i18n-ok düğüm adı
@@ -346,7 +349,13 @@ func _refresh_card(card: StoreProductCard) -> bool:
 		return false
 	card.set_price_text(price)
 	card.set_card_state(card_state_for(id))
+	if id == IapCatalog.DOUGH_JAR:
+		card.set_jar(_jar_amount(), DoughJar.CAP)
 	return true
+
+
+func _jar_amount() -> int:
+	return int(_billing.jar_amount()) if is_available() and _billing.has_method("jar_amount") else 0
 
 
 func _value_offer_visible() -> bool:
@@ -380,6 +389,8 @@ func card_state_for(id: String) -> StoreProductCard.CardState:
 			return StoreProductCard.CardState.SAVING
 	if is_available() and bool(_billing.can_purchase(id)) and not _price(id).is_empty():
 		return StoreProductCard.CardState.AVAILABLE
+	if id == IapCatalog.DOUGH_JAR and not DoughJar.can_break(_jar_amount()):
+		return StoreProductCard.CardState.FILLING
 	return StoreProductCard.CardState.BUSY
 
 
@@ -479,6 +490,8 @@ func _celebrate(product_id: String) -> void:
 		message = StoreText.t("IAP_TOAST_NO_ADS")
 	elif int(product.get("dough", 0)) > 0:
 		message = StoreText.t("IAP_TOAST_DOUGH").replace("%s", StoreText.amount(int(product["dough"])))
+	elif product_id == IapCatalog.DOUGH_JAR:
+		message = StoreText.t("IAP_TOAST_DOUGH").replace("%s", StoreText.amount(SaveManager.last_jar_break()))
 	_screen.show_feedback(message, UiTokens.MINT, UiTokens.TEXT_ON_ACCENT, card if (card != null and card.visible)
 		else null)
 

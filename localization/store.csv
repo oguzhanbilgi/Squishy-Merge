@@ -55,6 +55,9 @@ IAP_NO_ADS_BUNDLE_DESC,"No banner or automatic ads, plus 1,000 Dough. Rewarded a
 IAP_VALUE_PACK_NAME,VALUE PACK,AVANTAJ PAKETİ,PACK VENTAJA,VORTEILSPAKET,PACK AVANTAGE,PACCO VANTAGGIO,PAKET HEMAT
 IAP_VALUE_PACK_DESC,"6 of each power-up and 1,200 Dough. Available once.",Her güçten 6 adet ve 1.200 Hamur. Yalnız bir kez alınabilir.,6 de cada poder y 1200 Masa. Disponible una vez.,6 von jedem Power-up und 1.200 Teig. Nur einmal.,6 de chaque bonus et 1 200 Pâte. Une seule fois.,6 di ogni power-up e 1.200 Pasta. Una sola volta.,6 tiap power-up dan 1.200 Adonan. Hanya sekali.
 IAP_NUDGE_TITLE,PLAY AD-FREE,REKLAMSIZ OYNA,JUEGA SIN ANUNCIOS,WERBEFREI SPIELEN,JOUER SANS PUB,GIOCA SENZA ANNUNCI,MAIN TANPA IKLAN
+IAP_DOUGH_JAR_NAME,DOUGH JAR,HAMUR KAVANOZU,TARRO DE MASA,TEIGGLAS,BOCAL DE PÂTE,BARATTOLO DI PASTA,TOPLES ADONAN
+IAP_DOUGH_JAR_DESC,Fills as you play. Break it to get all the Dough inside.,Oynadıkça dolar. Kır ve içindeki tüm Hamur'u al.,Se llena al jugar. Rómpelo y llévate toda la Masa.,Füllt sich beim Spielen. Zerbrich es für den ganzen Teig.,Se remplit en jouant. Casse-le pour toute la Pâte.,Si riempie giocando. Rompilo per tutta la Pasta.,Terisi saat bermain. Pecahkan untuk semua Adonan di dalamnya.
+IAP_JAR_FILLING,FILLING,DOLUYOR,LLENANDO,FÜLLT SICH,SE REMPLIT,SI RIEMPIE,MENGISI
 IAP_TIMER_DAYS,%dd %dh,%dG %dS,%dd %dh,%dT %dh,%dj %dh,%dg %dh,%dh %dj
 IAP_STATE_OPENING,OPENING…,AÇILIYOR…,ABRIENDO…,ÖFFNET…,OUVERTURE…,APERTURA…,MEMBUKA…
 IAP_STATE_PENDING,PENDING,BEKLEMEDE,PENDIENTE,WARTET,EN ATTENTE,IN ATTESA,TERTUNDA

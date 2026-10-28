@@ -26,6 +26,7 @@ enum CardState {
 	PENDING,     ## Play reports a pending payment — CTA disabled "PENDING"
 	SAVING,      ## granted in memory, durable save pending — CTA disabled "SAVING…"
 	OWNED,       ## non-consumable owned (Remove Ads: lifetime) — no CTA, "✓ OWNED" plate
+	FILLING,     ## owner 2026-10-28 Dough Jar below DoughJar.MIN_BREAK — CTA disabled "FILLING" (price still shown)
 }
 
 const TILE_WIDTH: float = 216.0
@@ -55,6 +56,10 @@ var _plate_label: Label
 var _best_chip: PanelContainer
 var _bonus_chip: PanelContainer
 var _bonus_pct: int = 0
+## Owner 2026-10-28 Dough Jar (wide card): fill bar + "amount / cap" instead of the description.
+var _jar_row: HBoxContainer
+var _jar_bar: ProgressBar
+var _jar_label: Label
 
 
 static func create(product_id: String, wide: bool = false) -> StoreProductCard:
@@ -187,6 +192,20 @@ func _build_wide() -> void:
 	_desc_label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	_desc_label.custom_minimum_size = Vector2(200.0, 0.0)
 	text.add_child(_desc_label)
+	if _product_id == IapCatalog.DOUGH_JAR:
+		_jar_row = HBoxContainer.new()
+		_jar_row.name = "JarRow"
+		_jar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_jar_row.add_theme_constant_override("separation", UiTokens.SPACE_SM)
+		_jar_bar = UiKit.progress_bar(0.0, &"ProgressBarGold", 22.0)
+		_jar_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_jar_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_jar_row.add_child(_jar_bar)
+		_jar_label = UiType.v3_label("", UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_RIGHT, 19)
+		_jar_label.name = "JarAmount"
+		_jar_label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY)
+		_jar_row.add_child(_jar_label)
+		text.add_child(_jar_row)
 	_column.add_child(_action)
 
 
@@ -224,6 +243,21 @@ func set_value_labels(best: bool, bonus_pct: int) -> void:
 	_bonus_chip.visible = _bonus_pct > 0
 	_retranslate_chips()
 	_place_chips()
+
+
+## Owner 2026-10-28 Dough Jar: amount (0..cap) → fill bar, "amount / cap" and the jar art level.
+func set_jar(amount: int, cap: int) -> void:
+	if _jar_bar == null:
+		return
+	var ratio: float = clampf(float(amount) / float(maxi(cap, 1)), 0.0, 1.0)
+	_jar_bar.step = 0.0
+	_jar_bar.value = ratio
+	_jar_label.text = "%s / %s" % [StoreText.amount(amount), StoreText.amount(cap)]
+	_art.set_fill(ratio)
+
+
+func jar_text() -> String:
+	return _jar_label.text if _jar_label != null else ""
 
 
 func value_texts() -> PackedStringArray:
@@ -319,6 +353,8 @@ func _apply() -> void:
 			_buy.set_state(SquishyButton.State.DISABLED, StoreText.t("IAP_STATE_PENDING"))
 		CardState.SAVING:
 			_buy.set_state(SquishyButton.State.DISABLED, StoreText.t("IAP_STATE_SAVING"))
+		CardState.FILLING:
+			_buy.set_state(SquishyButton.State.DISABLED, StoreText.t("IAP_JAR_FILLING"))
 		_:
 			_buy.set_state(SquishyButton.State.DISABLED)
 	_place_action()

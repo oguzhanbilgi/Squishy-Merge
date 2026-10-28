@@ -13,11 +13,13 @@ backend, production AdMob ids, AAB upload, owner save changes, touching other QA
 > evidence — see `docs/ANDROID_RELEASE_CHECKLIST.md` #30–#35. GAME_DESIGN locked economy numbers are unchanged
 > (ALT-A / ALT-D are NOT approved).
 
-> **Owner decision 2026-10-28 (code on `sprint/integration-wave4`; store flag still OFF):** +2 products —
+> **Owner decision 2026-10-28 (code on `sprint/integration-wave4`; store flag still OFF):** +3 products —
 > `no_ads_bundle_v1` (NON_CONSUMABLE, `no_ads` + 1.000 Dough, USD 4.99; never sold to a Remove Ads owner, and the plain
 > Remove Ads card hides for a bundle owner), and `value_pack_v1` (NON_CONSUMABLE, 6× each power + 1.200 Dough, USD 2.99; the
 > one-time follow-up offer in the 72 h after the starter offer expired unbought — `StarterPack.follow_up_state`, no new
-> save key). The starter window now starts
+> save key) and `dough_jar_v1` (CONSUMABLE Dough Jar, USD 1.99: grants the jar's amount — `DoughJar.break_amount`, ≥ 500 —
+> and resets it in the SAME checked save as the ledger entry; purchasable only at ≥ 500; GAME_DESIGN §5.6.1). The starter
+> window now starts
 > at the player's FIRST LOST fixed-level round (`StarterPack.FIRST_LOSS`); its countdown text shows only for ADULT.
 > §3's "no savings %" rule is refined: HONEST value labels only, computed from Play's real price micros
 > (`IapCatalog.value_labels`, `BillingService.price_micros` / `price_currency`), never invented; unknown → none.

@@ -27,7 +27,7 @@ const TEST_PRICES: Dictionary = {
 	"starter_pack_v1": "TEST 4,99", "power_mini_v1": "TEST 0,99", "power_super_v1": "TEST 1,99",
 	"power_mega_v1": "TEST 3,99", "dough_small_v1": "TEST 0,49", "dough_large_v1": "TEST 1,49",
 	"dough_giant_v1": "TEST 2,99", "remove_ads_lifetime_v1": "TEST 5,99",
-	"no_ads_bundle_v1": "TEST 7,99", "value_pack_v1": "TEST 3,49",
+	"no_ads_bundle_v1": "TEST 7,99", "value_pack_v1": "TEST 3,49", "dough_jar_v1": "TEST 1,99",
 }
 ## Words a fake discount / old price / savings would need (EN + TR) — none may appear anywhere in the store.
 const DISCOUNT_WORDS: Array[String] = ["%", "% OFF", "SAVINGS", "SAVE UP", "BEST", "VALUE", "WAS ", "OLD PRICE",
@@ -139,6 +139,22 @@ func _section_h() -> void:
 	await _frames(2)
 	_c("H bundle owner: Remove Ads card hidden, bundle ✓ OWNED", not _card(IapCatalog.REMOVE_ADS).visible
 		and bundle.visible and bundle.card_state() == StoreProductCard.CardState.OWNED)
+	# Owner 2026-10-28 Dough Jar card.
+	var jar: StoreProductCard = _card(IapCatalog.DOUGH_JAR)
+	d.jar_value = 320
+	d.products_changed.emit()
+	await _frames(2)
+	_c("H jar 320: DOUGH JAR wide card at the top of DOUGH, bar '320 / 1 500', CTA disabled 'FILLING' (price shown), no "
+		+ "countdown / overflow text", jar != null and jar.visible and jar.is_wide() and jar.name_text() == "DOUGH JAR"
+		and jar.jar_text() == "%s / %s" % [StoreText.amount(320), StoreText.amount(1500)]
+		and jar.card_state() == StoreProductCard.CardState.FILLING and not jar.can_buy()
+		and jar.get_index() < shop.get_node("Root/Scroll/Margin/Content/DoughGrid").get_index()
+		and absf(jar.art().fill() - 320.0 / 1500.0) < 0.001)
+	d.jar_value = 820
+	d.products_changed.emit()
+	await _frames(2)
+	_c("H jar 820: CTA = Play TEST price, buyable", jar.can_buy() and jar.button_text() == "TEST 1,99"
+		and jar.jar_text() == "%s / %s" % [StoreText.amount(820), StoreText.amount(1500)])
 	shop.set_billing(null)
 	d.queue_free()
 	await _frames(1)

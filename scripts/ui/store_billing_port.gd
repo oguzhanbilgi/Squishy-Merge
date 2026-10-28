@@ -99,3 +99,8 @@ func price_micros(_product_id: String) -> int:
 
 func price_currency(_product_id: String) -> String:
 	return ""
+
+
+## Dough Jar amount (owner 2026-10-28; the card's fill bar).
+func jar_amount() -> int:
+	return 0

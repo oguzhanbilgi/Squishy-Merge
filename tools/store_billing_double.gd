@@ -19,7 +19,7 @@ var offer_remaining: int = 71 * 3600 + 58 * 60
 ## Owner 2026-10-28: Value Pack follow-up offer open (tests / shots set it).
 var value_offer_open: bool = false
 ## Owner 2026-10-28: Dough Jar amount the double reports (tests / shots set it; the real service reads SaveManager).
-var jar_amount: int = 0
+var jar_value: int = 0
 ## {product_id: micros} / currency for honest value labels (empty = unknown → no label).
 var micros: Dictionary = {}
 var currency_code: String = "USD"
@@ -100,6 +100,8 @@ func can_purchase(product_id: String) -> bool:
 		return false
 	if product_id == IapCatalog.VALUE_PACK and not value_offer_open:
 		return false
+	if product_id == IapCatalog.DOUGH_JAR and not DoughJar.can_break(jar_value):
+		return false
 	return true
 
 
@@ -145,6 +147,10 @@ func remaining_sec(_now: int = -1) -> int:
 func is_value_offer_visible(_now: int = -1) -> bool:
 	return (is_store_available() and value_offer_open and not price_text(IapCatalog.VALUE_PACK).is_empty()
 		and not owns(IapCatalog.VALUE_PACK))
+
+
+func jar_amount() -> int:
+	return jar_value
 
 
 func price_micros(product_id: String) -> int:

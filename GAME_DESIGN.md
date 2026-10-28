@@ -684,6 +684,22 @@ soluk. Hamur yetmiyorsa Satın Al pasif.")*
 > hale geldi (§5.7). Skin fiyatlarına, sandık oranlarına ve Hamur gelir
 > kaynaklarına DOKUNULMADI. Enflasyonun ne kadar emildiği §5.7.2'de.
 
+### 5.6.1 Hamur Kavanozu (owner kararı 2026-10-28)
+
+Oyuncu oynadıkça dolan bir kavanoz; gerçek parayla **kırılır** (`dough_jar_v1`, tüketilebilir, taban fiyat USD 1.99).
+Kurallar `DoughJar` (tek yer, GEÇİCİ başlangıç değerleri — owner onayı bekliyor):
+
+| kural | değer |
+|---|---|
+| dolum | her merge **+1**, kazanılan her SABİT level **+20** (kesinleşen normal round, round kaydıyla aynı yazma) |
+| tavan | **1.500** (fazlası boşa gider) |
+| kırma | yalnız **≥ 500** iken satın alınabilir; altında kart "DOLUYOR" (fiyat görünür, buton pasif) |
+| içerik | kavanozdaki Hamur (en az 500), kavanoz AYNI işlemde 0; aynı jeton iki kez vermez; SAVE_FAILED geri alır |
+
+Yalnız ücretli mağaza açıkken dolar ve görünür (bayrak kapalıyken kayıt değişmez). Mağaza: HAMUR bölümünün en üstünde
+geniş kart (çizilmiş kavanoz + dolum çubuğu + "320 / 1 500"). **Geri sayım / "taşmak üzere" baskı metni YOK.** Ana Sayfa
+rozeti yok (opsiyoneldi). Kayıt: `dough_jar` {version, amount}.
+
 ### 5.7 Güç mağazası (M8.5-05)
 
 Dört güç (§10) artık **Hamur ile satın alınabilir**. Bu, oyunun ikinci ve

@@ -360,6 +360,42 @@
         }
       },
       "usdPrice": "2.99"
+    },
+    {
+      "productId": "dough_jar_v1",
+      "kind": "consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Dough Jar",
+          "description": "Break your Dough Jar: you get all the Dough it collected while you played (500 to 1,500). The jar starts filling again."
+        },
+        "tr-TR": {
+          "title": "Hamur Kavanozu",
+          "description": "Hamur Kavanozunu kır: oynarken biriktirdiği tüm Hamur senin (500 ile 1.500 arası). Kavanoz yeniden dolmaya başlar."
+        },
+        "es-ES": {
+          "title": "Tarro de Masa",
+          "description": "Rompe tu Tarro de Masa: recibes toda la Masa que reunió mientras jugabas (de 500 a 1500). El tarro vuelve a llenarse."
+        },
+        "de-DE": {
+          "title": "Teigglas",
+          "description": "Zerbrich dein Teigglas: Du erhältst den ganzen Teig, den es beim Spielen gesammelt hat (500 bis 1.500). Danach füllt es sich neu."
+        },
+        "fr-FR": {
+          "title": "Bocal de Pâte",
+          "description": "Casse ton Bocal de Pâte : tu reçois toute la Pâte récoltée en jouant (de 500 à 1 500). Le bocal se remplit à nouveau."
+        },
+        "it-IT": {
+          "title": "Barattolo di Pasta",
+          "description": "Rompi il Barattolo di Pasta: ricevi tutta la Pasta raccolta giocando (da 500 a 1.500). Il barattolo ricomincia a riempirsi."
+        },
+        "id": {
+          "title": "Toples Adonan",
+          "description": "Pecahkan Toples Adonan: kamu dapat semua Adonan yang terkumpul saat bermain (500 sampai 1.500). Toples mulai terisi lagi."
+        }
+      },
+      "usdPrice": "1.99"
     }
   ]
 }

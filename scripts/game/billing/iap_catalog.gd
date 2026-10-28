@@ -1,7 +1,7 @@
 class_name IapCatalog
 extends RefCounted
-## Release sprint (owner, 2026-10-20) — the ONE source of truth for the real-money products (8; owner 2026-10-28: +2 =
-## 10 — `no_ads_bundle_v1`, `value_pack_v1`). Pure data: no billing
+## Release sprint (owner, 2026-10-20) — the ONE source of truth for the real-money products (8; owner 2026-10-28: +3 =
+## 11 — `no_ads_bundle_v1`, `value_pack_v1`, `dough_jar_v1`). Pure data: no billing
 ## calls, no save writes, NO PRICES (the price shown is always Google Play's localized product price; if product details
 ## are not loaded the product is not offered). SKU strings are proposals until the owner creates them in Play Console.
 ##
@@ -37,6 +37,9 @@ const NO_ADS_BUNDLE: String = "no_ads_bundle_v1"
 ## Owner kararı 2026-10-28: Başlangıç Paketi teklifi alınmadan bitince AYNI pencere kuralıyla (72 saat) tek seferlik
 ## takip teklifi — her güçten ×6 + 1.200 Hamur (StarterPack follow-up penceresi).
 const VALUE_PACK: String = "value_pack_v1"
+## Owner kararı 2026-10-28: Hamur Kavanozu — oynadıkça dolan kavanozu kırar (tüketilebilir). İçerik katalogda DEĞİL,
+## kavanozda: `dough` 0; verilen miktar DoughJar.break_amount(SaveManager.jar_amount()). Yalnız ≥ DoughJar.MIN_BREAK.
+const DOUGH_JAR: String = "dough_jar_v1"
 
 ## Entitlement granted by a non-consumable (besides any items). "no_ads": banner + automatic interstitial OFF; rewarded
 ## ads the player starts on purpose stay available; consent / age rules unchanged.
@@ -68,6 +71,8 @@ const PRODUCTS: Array[Dictionary] = [
 		"desc_key": "IAP_NO_ADS_BUNDLE_DESC"},
 	{"id": VALUE_PACK, "kind": Kind.NON_CONSUMABLE, "category": Category.SPECIAL_OFFER, "powers": 6, "dough": 1200,
 		"entitlement": "", "offer_window": true, "name_key": "IAP_VALUE_PACK_NAME", "desc_key": "IAP_VALUE_PACK_DESC"},
+	{"id": DOUGH_JAR, "kind": Kind.CONSUMABLE, "category": Category.DOUGH, "powers": 0, "dough": 0,
+		"entitlement": "", "offer_window": false, "name_key": "IAP_DOUGH_JAR_NAME", "desc_key": "IAP_DOUGH_JAR_DESC"},
 ]
 
 ## Packs compared for the Shop's honest value labels (owner 2026-10-28, `value_labels`): the smallest pack of each

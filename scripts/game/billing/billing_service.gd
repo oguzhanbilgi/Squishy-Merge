@@ -181,6 +181,9 @@ func can_purchase(product_id: String) -> bool:
 		return false
 	if product_id == IapCatalog.VALUE_PACK:
 		return is_value_offer_visible()
+	# Owner 2026-10-28: the Dough Jar breaks only when it holds at least DoughJar.MIN_BREAK.
+	if product_id == IapCatalog.DOUGH_JAR:
+		return DoughJar.can_break(SaveManager.jar_amount())
 	if product_id == StarterPack.PRODUCT_ID:
 		return StarterPack.is_offer_visible(SaveManager.starter_offer_block(), StarterPack.now_unix(), true,
 			_play_owned.has(product_id), SaveManager.starter_ledger_ok())
@@ -279,6 +282,11 @@ func is_value_offer_visible(now: int = -1) -> bool:
 		return false
 	var at: int = now if now >= 0 else StarterPack.now_unix()
 	return SaveManager.value_offer_state(at) == StarterPack.State.ACTIVE
+
+
+## Owner 2026-10-28: Dough Jar amount (the store card's fill bar; the save is the single truth).
+func jar_amount() -> int:
+	return SaveManager.jar_amount()
 
 
 func value_remaining_sec(now: int = -1) -> int:

@@ -155,15 +155,18 @@ func _b_flag_on() -> void:
 		var card: StoreProductCard = cards[id]
 		if card.is_visible_in_tree():
 			shown.append(id)
-			if card.price_button().title() != service.price_text(id):
+			# Owner 2026-10-28: a filling Dough Jar (< 500) shows "FILLING" on its disabled CTA — its price is still Play's.
+			var shown_price: String = card.price_text() if card.card_state() == StoreProductCard.CardState.FILLING 				else card.price_button().title()
+			if shown_price != service.price_text(id):
 				prices_ok = false
 	var offer: StarterPackCard = shop.store().offer_card()
 	if offer != null and offer.is_visible_in_tree():
 		shown.append(IapCatalog.STARTER_PACK)
 	# Owner 2026-10-28: + Reklamsız + Hamur paketi (görünür); Değer Paketi yalnız takip penceresinde (burada başlangıç
 	# penceresi açık → gizli).
-	_c("B: Mağaza'da 9 ücretli kart görünür (8 ürün + Başlangıç Paketi; Değer Paketi penceresi kapalı → gizli) %s" % str(shown),
-		shown.size() == 9 and cards.size() == 9 and not shown.has(IapCatalog.VALUE_PACK))
+	_c("B: Mağaza'da 10 ücretli kart görünür (9 ürün + Başlangıç Paketi; Değer Paketi penceresi kapalı → gizli; Hamur Kavanozu "
+		+ "dolarken de görünür) %s" % str(shown), shown.size() == 10 and cards.size() == 10 and not shown.has(IapCatalog.VALUE_PACK)
+		and shown.has(IapCatalog.DOUGH_JAR))
 	_c("B: kart fiyatları Play'in biçimlendirilmiş metni (AYNEN), Başlangıç Paketi CTA'sı da",
 		prices_ok and offer != null and offer.price_text() == service.price_text(IapCatalog.STARTER_PACK)
 		and offer.can_buy())
@@ -311,6 +314,19 @@ func _f_owner_1028() -> void:
 		and SaveManager.starter_offer_remaining(T0 + 60) == StarterPack.WINDOW_SEC)
 	_main.abandon_run()
 	await _settle(3)
+	# Owner 2026-10-28 Hamur Kavanozu: yalnız ücretli mağaza açıkken, kesinleşen round kaydıyla dolar.
+	var jar0: int = SaveManager.jar_amount()
+	_main._start_level(load("res://resources/levels/level_04.tres"))
+	await _settle(2)
+	GameState.reset_run()
+	GameState.merge_count = 7
+	_main._board._finish(true)
+	await _settle(3)
+	_c("F: Hamur Kavanozu — kazanılan sabit level (7 merge) → +7 + 20 = +27, round kaydıyla diskte",
+		SaveManager.jar_amount() == jar0 + 27 and int((_json(PATH).get("dough_jar", {}) as Dictionary).get("amount", -1)) == jar0 + 27)
+	_main._result.hide_result()
+	_main.abandon_run()
+	await _settle(3)
 	var nudge: RemoveAdsNudge = _main.remove_ads_nudge()
 	var day: String = DailyRewards.day_key()
 	_main._ads.interstitial_shown.emit()
@@ -360,7 +376,23 @@ func _f_owner_1028() -> void:
 	_write_save({})
 	await _boot(null)
 	_c("F: bayrak KAPALI → öneri düğümü hiç yok", _main.remove_ads_nudge() == null)
+	var jar_off: int = SaveManager.jar_amount()
+	_main._start_level(load("res://resources/levels/level_04.tres"))
+	await _settle(2)
+	GameState.reset_run()
+	GameState.merge_count = 9
+	_main._board._finish(true)
+	await _settle(3)
+	_c("F: bayrak KAPALI → Hamur Kavanozu dolmaz", SaveManager.jar_amount() == jar_off)
+	_main._result.hide_result()
+	_main.abandon_run()
+	await _settle(2)
 	await _shutdown()
+
+
+func _json(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
 
 
 # --- Yardımcılar ---------------------------------------------------------------------------------------------------------
