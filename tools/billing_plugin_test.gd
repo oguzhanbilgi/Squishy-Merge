@@ -73,7 +73,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / bayraklar / saat geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt bayt aynı",
 		SaveManager.save_path == SaveManager.SAVE_PATH and not StarterPack.billing_enabled and not StarterPack.offer_enabled
 		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
-		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "") and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)

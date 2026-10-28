@@ -100,7 +100,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / bayraklar / saat / hata enjeksiyonu geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt "
 		+ "bayt aynı", SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled and StarterPack.clock_override_unix == -1
-		and not IapCatalog.store_enabled and PurchaseVerifier.configured_key().is_empty()
+		and not IapCatalog.store_enabled and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "")
 		and not DirAccess.dir_exists_absolute(DIR) and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])

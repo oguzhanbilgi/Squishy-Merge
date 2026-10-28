@@ -83,7 +83,7 @@ func _ready() -> void:
 		SaveManager.save_path == _saved_path and not IapCatalog.store_enabled and not StarterPack.billing_enabled
 		and StarterPack.clock_override_unix == -1 and _main_script.billing_backend_override == null
 		and _main_script.ads_backend_override == null and not DirAccess.dir_exists_absolute(DIR)
-		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "") and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("\nSONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)

@@ -53,8 +53,8 @@ func _ready() -> void:
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
 	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
 		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
-	_c("pre: no Play licensing key in the project (owner input pending) → production verifier has no key",
-		PurchaseVerifier.configured_key().is_empty() and not PurchaseVerifier.from_project().has_key())
+	_c("pre: the owner's Play licensing key is in the project (2026-10-28, public) → production verifier has a key",
+		not PurchaseVerifier.configured_key().is_empty() and PurchaseVerifier.from_project().has_key())
 	_install_test_key()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_clean()
@@ -79,7 +79,7 @@ func _ready() -> void:
 	_c("end: save path / flags / clock / fault / key setting restored, test folder removed, owner save family byte-identical",
 		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled
 		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
-		and PurchaseVerifier.configured_key().is_empty() and _owner_snapshot() == _owner_family)
+		and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "") and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
