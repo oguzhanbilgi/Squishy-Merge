@@ -33,7 +33,8 @@ sevenler. Kısa oturumlarla (30–90 sn round) oynamayı tercih eden kullanıcı
   kabulüyle ilk üretim varsayılanı: önceki gerçek gösterimden bu yana 2
   kesinleşen normal round + 300 sn aktif süre — önce 15 dk; yalnız round bitişi
   molasında, 60 sn tam ekran beklemesi) + **günlük ödüller** (ücretsiz
-  sandık 1/gün, reklamlı sandık 2/gün, reklamlı +150 Hamur 1/gün, otomatik
+  sandık 1/gün, reklamlı sandık 2/gün, reklamlı +150 Hamur ~~1/gün~~ → **3/gün** (owner kararı 2026-10-28; + sonuç ekranı
+  "▶ x2" Hamur, sonuç başına 1 — GAME_DESIGN §5.1), otomatik
   GÜNLÜK ÖDÜLLER penceresi + Mağaza kartı) **v1'DE VAR** — Google AdMob,
   `M8.9-01` temeli A36'da doğrulanıp main'e alındı, `M8.9-02` genişletmesi test
   reklamıyla entegre edildi (docs/monetization/ADS_SYSTEM.md,

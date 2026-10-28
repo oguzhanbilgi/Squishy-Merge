@@ -115,6 +115,7 @@ RES_CHIP_DOUGH,DOUGH,HAMUR,MASA,TEIG,PÂTE,PASTA,ADONAN
 RES_CHIP_MOVES,MOVES,HAMLE,JUGADAS,ZÜGE,COUPS,MOSSE,LANGKAH
 RES_CHALLENGE_DONE,CHALLENGE COMPLETE!,MEYDAN OKUMA TAMAM!,¡RETO COMPLETADO!,CHALLENGE GESCHAFFT!,DÉFI RÉUSSI !,SFIDA COMPLETATA!,TANTANGAN SELESAI!
 RES_DOUGH_REWARD,+%d DOUGH,+%d HAMUR,+%d MASA,+%d TEIG,+%d PÂTE,+%d PASTA,+%d ADONAN
+RES_DOUBLE_CTA,x2 · +%d,x2 · +%d,x2 · +%d,x2 · +%d,x2 · +%d,x2 · +%d,x2 · +%d
 RES_CHALLENGE_ALREADY,Today's reward is already claimed.,Bugünün ödülü zaten alındı.,Ya cobraste el premio de hoy.,Heutige Belohnung schon abgeholt.,Récompense du jour déjà récupérée.,Hai già preso il premio di oggi.,Hadiah hari ini sudah diambil.
 RES_CHALLENGE_OVERFLOW,The jar overflowed. Same drops — try again!,"Kap taştı. Sıra aynı, tekrar dene!",El frasco rebosó. Mismas piezas — ¡otra vez!,Das Glas lief über. Gleiche Teile — nochmal!,Le bocal a débordé. Même ordre — réessaie !,Il barattolo trabocca. Stessi pezzi — riprova!,Toples meluap. Urutan sama — coba lagi!
 RES_CHALLENGE_MOVES,Out of moves. Same drops — try again!,"Hamlen bitti. Sıra aynı, tekrar dene!",Sin jugadas. Mismas piezas — ¡otra vez!,Keine Züge mehr. Gleiche Teile — nochmal!,Plus de coups. Même ordre — réessaie !,Mosse finite. Stessi pezzi — riprova!,Langkah habis. Urutan sama — coba lagi!

@@ -1691,14 +1691,24 @@ func _daily_raw() -> Dictionary:
 func daily_rewards_state(day_key: String) -> Dictionary:
 	var raw: Dictionary = _daily_raw()
 	var same_day: bool = String(raw["day_key"]) == day_key
+	var dough_ads: int = _daily_dough_count(raw) if same_day else 0
 	return {
 		"day_key": day_key,
 		"free_chest_claimed": bool(raw["free_chest_claimed"]) if same_day else false,
 		"ad_chests_claimed": int(raw["ad_chests_claimed"]) if same_day else 0,
-		"dough_ad_claimed": bool(raw["dough_ad_claimed"]) if same_day else false,
+		"dough_ad_claimed": dough_ads >= DailyRewards.AD_DOUGH_PER_DAY,
+		"dough_ads_claimed": dough_ads,
 		"popup_seen_day": String(raw["popup_seen_day"]),
 		"last_seen_day_key": String(raw["last_seen_day_key"]),
 	}
+
+
+## Reklamlı Hamur sayacı (owner kararı 2026-10-28: 3/gün). `dough_ads_claimed` sayısı yoksa ESKİ kayıt: tek bool
+## `dough_ad_claimed` true = o günün (eski 1/gün) kotası doldu → tavan sayılır (aynı gün ek hak açılmaz), false = 0.
+func _daily_dough_count(raw: Dictionary) -> int:
+	if raw.has("dough_ads_claimed"):
+		return clampi(_safe_int(raw["dough_ads_claimed"], 0), 0, DailyRewards.AD_DOUGH_PER_DAY)
+	return DailyRewards.AD_DOUGH_PER_DAY if bool(raw.get("dough_ad_claimed", false)) else 0
 
 
 ## Kayıttaki günü `day_key`'e taşır (sayaçlar sıfırdan); aynı günse dokunmaz.
@@ -1710,6 +1720,7 @@ func _daily_for_write(day_key: String) -> Dictionary:
 		raw["free_chest_claimed"] = false
 		raw["ad_chests_claimed"] = 0
 		raw["dough_ad_claimed"] = false
+		raw["dough_ads_claimed"] = 0
 	return raw
 
 
@@ -1764,13 +1775,15 @@ func grant_daily_ad_chest(day_key: String, dough_amount: int, skin_id: StringNam
 	return true
 
 
-## Reklamlı günlük Hamur (BAŞARILI ödül callback'i): kota (1/gün) + Hamur,
-## TEK yazma.
-func grant_daily_ad_dough(day_key: String, amount: int) -> bool:
+## Reklamlı günlük Hamur (BAŞARILI ödül callback'i): kota (`cap`/gün — owner kararı 2026-10-28: 3, önce 1) + Hamur,
+## TEK yazma. Sayaç `dough_ads_claimed`; eski bool `dough_ad_claimed` tavana ulaşınca true (eski okuyucular için).
+func grant_daily_ad_dough(day_key: String, amount: int, cap: int = DailyRewards.AD_DOUGH_PER_DAY) -> bool:
 	var raw: Dictionary = _daily_for_write(day_key)
-	if bool(raw["dough_ad_claimed"]) or amount <= 0:
+	var claimed: int = _daily_dough_count(raw)
+	if claimed >= cap or amount <= 0:
 		return false
-	raw["dough_ad_claimed"] = true
+	raw["dough_ads_claimed"] = claimed + 1
+	raw["dough_ad_claimed"] = claimed + 1 >= cap
 	data["daily_rewards"] = raw
 	data["dough"] = dough() + amount
 	save_game()

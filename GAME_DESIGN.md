@@ -342,6 +342,11 @@ yer.
 2. 1-3 yıldız, TEK TEK gecikmeli reveal (her biri ~400ms arayla, "pat" sesiyle)
 3. Sandık açılış animasyonu (aşağıya bakın)
 4. Başarısız olunsa bile küçük bir teselli ödülü + hemen "tekrar dene" butonu
+5. **"▶ x2 +N" (owner kararı 2026-10-28):** kazanılan SABİT level'ın sonucunda, round'un sandıklarından gelen Hamur
+   (N > 0; parça ödülü sayılmaz) oyuncunun açık seçimiyle bir ödüllü reklamla **bir kez daha** verilir — sonuç başına 1,
+   ödül butonda izlemeden önce yazılı, yalnız reklam HAZIRKEN görünür, yalnız SDK "ödül kazanıldı" verir. Sonsuz / kayıp
+   / meydan okuma / tutorial'da yok; Reklamları Kaldır sahipleri de görür (ödüllü reklam kalır). Tek yer
+   `RewardedPolicy.RESULT_DOUBLE_PER_RESULT` / `result_double_amount`; ayrıntı docs/monetization/ADS_SYSTEM.md §21.
 
 ### 5.2 Sandık sistemi
 
@@ -524,7 +529,7 @@ kabul):
 | sistem | kota | ne verir |
 |---|---|---|
 | **Ücretsiz sandık** | günde **1**, reklam yok | günlük sandık (aşağıda) |
-| **Reklamlı +150 Hamur** | günde **1 BAŞARILI** ödüllü reklam | tam **+150 Hamur** |
+| **Reklamlı +150 Hamur** | günde **3 BAŞARILI** ödüllü reklam (**owner kararı 2026-10-28**; önce günde **1**) | tam **+150 Hamur** |
 | **Reklamlı sandık** | günde **2 BAŞARILI** ödüllü reklam | günlük sandık |
 
 Bunlar mevcut ödüllü güç refill'i (§5.7.3; TASK/060: güç başına günde 2) ve devam
@@ -556,7 +561,8 @@ veri odaklı tek yer.
 Günlük madalyonu) ile Mağaza'nın en üstündeki GÜNLÜK ÖDÜLLER kartından gün boyu yeniden
 açılır (ikisi AYNI pencere/durum).
 Durumlar: HAZIR / ALINDI / REKLAM HAZIRLANIYOR / 2 / 2 · 1 / 2 / BUGÜNLÜK
-BİTTİ. Ayrıntı: docs/monetization/DAILY_REWARDS.md.
+BİTTİ. (2026-10-28: +150 Hamur kartı da kalan hakkı "3 / 3 · 2 / 3 · 1 / 3" gösterir — aynı kart, aynı pencere.)
+Ayrıntı: docs/monetization/DAILY_REWARDS.md.
 
 ### 5.4.2 Günlük ödül hatırlatıcısı — yerel bildirim (owner kararı 2026-10-28)
 

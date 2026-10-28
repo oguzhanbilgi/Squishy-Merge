@@ -16,6 +16,7 @@ extends RefCounted
 ##   daily_popup_shown / daily_popup_closed / daily_free_chest_claimed /
 ##   daily_ad_chest_requested / daily_ad_chest_earned / daily_dough_requested /
 ##   daily_dough_earned / daily_chest_result                     (M8.9-02)
+##   result_double_requested / result_double_earned             (sonuç x2 — owner kararı 2026-10-28)
 ## Bağlam anahtarları: `placement` ("revive" / "refill" / "daily_chest" /
 ## "daily_dough" / "preload"), `power` (refill'de gücün kayıt anahtarı),
 ## `ad_id`, `code`, `message`, `stale` (geç/eşleşmeyen callback), `t_msec`;
@@ -37,6 +38,7 @@ const NAMES: Array[StringName] = [
 	&"daily_popup_shown", &"daily_popup_closed", &"daily_free_chest_claimed",
 	&"daily_ad_chest_requested", &"daily_ad_chest_earned", &"daily_dough_requested",
 	&"daily_dough_earned", &"daily_chest_result",
+	&"result_double_requested", &"result_double_earned",
 ]
 
 static var _listeners: Array[Callable] = []

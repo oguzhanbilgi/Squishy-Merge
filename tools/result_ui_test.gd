@@ -42,6 +42,9 @@ extends Node
 ##             bayt-aynı): Hamur = görev + sandık, çip kanonik. RESPONSIVE'de en uzun şerit (LV. 20 +
 ##             en uzun başarım + "6 GÖREV TAMAMLANDI · ÖDÜLÜ AL" — TASK/061: görev Hamur'u round'da VERİLMEZ, rozet
 ##             yalnız GÖREVLER penceresine yönlendirir) + 3 ödül her boyutta ve A36'da.
+##   x2        (owner kararı 2026-10-28) kazanılan sabit level: "x2 · +N" yalnız reklam hazırken; talep → token;
+##             yanlış / ikinci callback vermez; ödül → +N tam bir kez, buton gider; ödülsüz → yeniden basılabilir;
+##             kayıp / sonsuz / yalnız parça → buton yok; board değişimi teklifi düşürür.
 ##   PERFORMANS düğüm sayısı raporu; reveal sonrası sürekli efekt yalnız
 ##             Legendary'de (≤ 1), diğerlerinde 0.
 
@@ -71,6 +74,21 @@ var _saved: Dictionary = {}
 var _save_bytes: PackedByteArray = PackedByteArray()
 var _had_save: bool = false
 var _main: Node2D
+
+
+## "x2" testinin sahte ödüllü sağlayıcısı (gerçek reklam yok).
+class _DoubleProvider extends RefCounted:
+	var ready: bool = true
+	var calls: Array[int] = []
+
+	func is_rewarded_ready() -> bool:
+		return ready
+
+	func rewarded_note() -> String:
+		return ""
+
+	func show_rewarded_result_double(_main_node: Node, token: int) -> void:
+		calls.append(token)
 
 
 func _c(name: String, ok: bool) -> void:
@@ -117,6 +135,7 @@ func _ready() -> void:
 	await _test_navigation()
 	await _test_level10_endless()
 	await _test_revive_order()
+	await _test_result_double()
 	await _test_responsive()
 	await _test_performance()
 
@@ -813,6 +832,89 @@ func _test_revive_order() -> void:
 
 
 # --- Responsive ----------------------------------------------------------------------------
+
+func _present_real(level_path: String, won: bool, score: int, rewards: Array[ChestReward]) -> void:
+	_main._start_level(load(level_path))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_main._board.round_finished.disconnect(_main._on_round_finished)
+	GameState.reset_run()
+	GameState.add_score(score)
+	_main._board._finish(won)
+	_main._revive.hide_offer()
+	var level: LevelData = _main._current_level
+	_main._present_result(_main._result_seq, _main._round_generation, won, score, level.stars_earned(won, score), rewards,
+		false, false, 0, {})
+	await _settle(3)
+
+
+func _test_result_double() -> void:
+	print("-- sonuç x2 (owner kararı 2026-10-28)")
+	var result: CanvasLayer = _main._result
+	var provider := _DoubleProvider.new()
+	var old_provider: Object = _main._rewarded_provider
+	_main.set_rewarded_provider(provider)
+	var dough0: int = SaveManager.dough()
+	await _present_real(LEVEL_04, true, 260, [_dough(SkinData.Rarity.RARE), _skin(SkinData.Rarity.COMMON)])
+	_c("x2: kazanılan sabit level + reklam hazır -> buton 'x2 · +25' (yalnız Hamur)", result.double_offered()
+		and result.double_button().text == Localization.t("RES_DOUBLE_CTA", [25]) and _main._result_double_amount == 25)
+	await _tap(result.double_button())
+	await _settle(1)
+	_c("x2: dokunuş -> tek talep + token, buton kilitli", provider.calls.size() == 1
+		and provider.calls[0] == _main._result_double_pending_token and result.double_pending() and result.double_button().disabled)
+	result.double_requested.emit()
+	_main._on_result_double_requested()
+	_c("x2: açık talep varken ikinci istek yeni talep ÜRETMEZ", provider.calls.size() == 1)
+	var token: int = _main._result_double_pending_token
+	_c("x2: yanlış token ödül VERMEZ", not _main.grant_result_double(token + 99) and SaveManager.dough() == dough0)
+	_c("x2: ödül -> +25 tam bir kez (kayıt), buton gitti", _main.grant_result_double(token)
+		and SaveManager.dough() == dough0 + 25 and result.double_claimed() and not result.double_offered())
+	_c("x2: geç / çift callback ikinci +25 VERMEZ", not _main.grant_result_double(token) and SaveManager.dough() == dough0 + 25)
+	_main._on_result_double_requested()
+	_c("x2: kazanıldıktan sonra yeni talep yok", provider.calls.size() == 1 and not result.double_offered())
+	_c("x2: toplam tam +25 (sonuç başına 1)", SaveManager.dough() == dough0 + 25)
+	await _leave()
+	# Ödülsüz kapanış -> yeniden basılabilir.
+	provider.calls.clear()
+	await _present_real(LEVEL_04, true, 260, [_dough(SkinData.Rarity.COMMON)])
+	await _tap(result.double_button())
+	await _settle(1)
+	var t2: int = _main._result_double_pending_token
+	_main.notify_result_rewarded_unavailable("x")
+	await _settle(1)
+	_c("x2: ödülsüz kapanış -> Hamur yok, buton yeniden etkin", SaveManager.dough() == dough0 + 25
+		and result.double_offered() and not result.double_button().disabled and not _main.grant_result_double(t2))
+	# Board değişimi teklifi düşürür; geç ödül yok.
+	await _tap(result.double_button())
+	await _settle(1)
+	var t3: int = _main._result_double_pending_token
+	await _leave()
+	_c("x2: sonuç kapandı / board gitti -> teklif + talep düştü, geç ödül YOK", _main._result_double_amount == 0
+		and not _main.grant_result_double(t3) and SaveManager.dough() == dough0 + 25)
+	# Reklam hazır değil -> buton yok; hazır olunca belirir.
+	provider.ready = false
+	await _present_real(LEVEL_04, true, 260, [_dough(SkinData.Rarity.COMMON)])
+	_c("x2: reklam hazır değil -> buton YOK (çalışmayacak buton yok)", not result.double_offered())
+	provider.ready = true
+	_main._on_rewarded_availability_changed()
+	await _settle(1)
+	_c("x2: reklam hazır olunca buton belirdi", result.double_offered())
+	await _leave()
+	# Kayıp / Sonsuz / yalnız parça -> buton yok.
+	await _present_real(LEVEL_04, false, 50, [_consolation()])
+	_c("x2: kayıpta buton YOK", not result.double_offered())
+	await _leave()
+	await _present_real(ENDLESS, false, 900, [_dough(SkinData.Rarity.RARE)])
+	_c("x2: Sonsuz'da buton YOK", not result.double_offered())
+	await _leave()
+	await _present_real(LEVEL_04, true, 260, [_skin(SkinData.Rarity.COMMON)])
+	_c("x2: yalnız parça (Hamur 0) -> buton YOK", not result.double_offered())
+	await _leave()
+	_c("x2: kaynak — Hamur yalnız grant_result_double; ekran Hamur yazmaz",
+		not FileAccess.get_file_as_string("res://scripts/ui/round_result.gd").contains("add_dough")
+		and FileAccess.get_file_as_string("res://scripts/main.gd").contains("func grant_result_double("))
+	_main.set_rewarded_provider(old_provider)
+
 
 func _test_responsive() -> void:
 	print("-- responsive")

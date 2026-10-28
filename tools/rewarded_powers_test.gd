@@ -493,8 +493,8 @@ func _end_to_end() -> void:
 		and RewardedPolicy.grants_today(C) == 0 and _main._refill_pending_token == 0)
 	# Diğer reklam kotaları değişmedi.
 	var caps: Dictionary = AdPolicy.rewarded_caps()
-	_c("diğer kotalar AYNEN: devam 2/round, reklamlı sandık 2/gün, +150 Hamur 1/gün; güç 2/güç/gün × 4 güç",
-		caps["revive_per_round"] == 2 and caps["ad_chest_per_day"] == 2 and caps["ad_dough_per_day"] == 1
+	_c("diğer kotalar AYNEN: devam 2/round, reklamlı sandık 2/gün, +150 Hamur 3/gün (owner 2026-10-28); güç 2/güç/gün × 4 güç",
+		caps["revive_per_round"] == 2 and caps["ad_chest_per_day"] == 2 and caps["ad_dough_per_day"] == 3
 		and caps["ad_dough_amount"] == 150 and caps["power_refill_per_power_per_day"] == 2 and caps["power_kinds"] == 4)
 	_c("zorunlu geçiş reklamı AYNEN: 2 round + 300 sn + 60 sn bekleme", AdPolicy.FORCED_INTERSTITIAL_MIN_ROUNDS == 2
 		and AdPolicy.FORCED_INTERSTITIAL_MIN_INTERVAL_SEC == 300.0 and AdPolicy.FULLSCREEN_AD_COOLDOWN_SEC == 60.0)

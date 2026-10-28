@@ -170,6 +170,12 @@ var _daily_pending_kind: String = ""
 var _daily_pending_day: String = ""
 ## Sonuç ekranı geçişi (M8.9-02): round bitişi başına tam bir kez.
 var _result_seq: int = 0
+## Sonuç "x2" (owner kararı 2026-10-28, GAME_DESIGN §5.1) — refill / günlük token deseninin aynısı: açık sonuç başına
+## TEK teklif (`_result_double_amount`; 0 = yok), talep token'ı kabulde sıfırlanır (çift / geç / eski callback vermez);
+## sonuç kapanınca / board değişince teklif ve talep düşer. Hamur YALNIZ `grant_result_double` ile.
+var _result_double_token: int = 0
+var _result_double_pending_token: int = 0
+var _result_double_amount: int = 0
 ## Round kesinleştirme koruması (TASK/045): `_on_round_finished` round başına TAM bir
 ## kez işler — yinelenen bir round_finished sinyali / geri çağrısı XP'yi, turu,
 ## merge'leri ve sandıkları ikinci kez yazamaz. Yeni round (`_begin_round`) sıfırlar. TASK/053: Ayarlar kapısının
@@ -253,6 +259,7 @@ func _ready() -> void:
 	_result = ROUND_RESULT_SCENE.instantiate()
 	_result.retry_pressed.connect(_on_retry_pressed)
 	_result.exit_pressed.connect(_on_exit_pressed)
+	_result.double_requested.connect(_on_result_double_requested)
 	add_child(_result)
 
 	# Kayıttaki ses ayarı açılışta uygulanır (AudioManager SaveManager'dan
@@ -1746,6 +1753,8 @@ func _clear_board() -> void:
 	if _refill != null:
 		_refill.hide_refill()
 	_clear_refill_request()
+	# Sonuç "x2" teklifi bu board'un sonucuna aittir: board giderken düşer.
+	_clear_result_double()
 	# Board giderken açık bir reklam talebi varsa (pencere kapanmadan terk)
 	# iptal: geç gelen ödül callback'i hiçbir şey vermez.
 	_cancel_rewarded_request()
@@ -1830,6 +1839,8 @@ func _on_rewarded_availability_changed() -> void:
 		_refill.refresh(_power_provider_ready(), _provider_note())
 	if _daily_rewards != null and _daily_rewards.visible and not _daily_rewards.is_request_pending():
 		_daily_rewards.refresh(_daily_provider_ready(), _provider_note())
+	if _result != null and _result.visible and _result_double_amount > 0:
+		_result.set_double_offer(_result_double_amount, _result_double_provider_ready())
 
 
 func _set_ad_surface(surface: int) -> void:
@@ -2221,6 +2232,62 @@ func _present_result(seq: int, generation: int, won: bool, score: int, stars: in
 	_set_ad_surface(MonetizationManager.Surface.RESULT)
 	_result.show_result(_current_level, won, score, stars, rewards, new_record,
 		newly_unlocked, reached_tier, progress)
+	# Owner kararı 2026-10-28: kazanılan sabit level → "x2 +N" (yalnız reklam hazırken görünür; hazırlık değişince
+	# `_on_rewarded_availability_changed` tazeler). Tutorial'dan doğan round reklamsız (onboarding → sağlayıcı hazır değil).
+	_clear_result_double()
+	_result_double_amount = RewardedPolicy.result_double_amount(rewards, won, _current_level.is_endless)
+	if _result_double_amount > 0:
+		_result.set_double_offer(_result_double_amount, _result_double_provider_ready())
+		_ensure_rewarded()
+
+
+# --- Sonuç "x2" (owner kararı 2026-10-28 — GAME_DESIGN §5.1) ---
+#
+# INVARIANT: "x2" Hamur'u YALNIZCA grant_result_double ile verilir ve bu metodu yalnızca "ödül kazanıldı" callback'i
+# çağırmalıdır. Talep, yükleme / gösterim hatası, ödülsüz kapanış hiçbir şey vermez; sonuç başına bir kez.
+
+func _result_double_provider_ready() -> bool:
+	return _provider_ready("show_rewarded_result_double")
+
+
+func _on_result_double_requested() -> void:
+	if not _result.visible or _result_double_amount <= 0 or _result.double_claimed() or _result_double_pending_token != 0:
+		return
+	_result_double_token += 1
+	_result_double_pending_token = _result_double_token
+	AdEvents.emit(&"result_double_requested", {"dough": _result_double_amount})
+	if not _result_double_provider_ready():
+		notify_result_rewarded_unavailable(_unavailable_note())
+		return
+	_rewarded_provider.call("show_rewarded_result_double", self, _result_double_pending_token)
+
+
+## Sağlayıcının "ödül kazanıldı" callback'i. Kapılar: açık talep + token + açık sonuç + kazanılmamış teklif. Token
+## ÖNCE tüketilir; Hamur tek yazmada (SaveManager.add_dough).
+func grant_result_double(token: int) -> bool:
+	if _result_double_pending_token == 0 or token != _result_double_pending_token:
+		return false
+	_result_double_pending_token = 0
+	if not _result.visible or _result_double_amount <= 0 or _result.double_claimed():
+		return false
+	var amount: int = _result_double_amount
+	_result_double_amount = 0
+	SaveManager.add_dough(amount)
+	AdEvents.emit(&"result_double_earned", {"dough": amount})
+	_result.show_double_granted()
+	return true
+
+
+## Reklam yüklenemedi / gösterilemedi / ödül kazanılmadı: sonuç açık kalır, teklif (hazırsa) yeniden basılabilir.
+func notify_result_rewarded_unavailable(_message: String) -> void:
+	_result_double_pending_token = 0
+	if _result != null and _result.visible:
+		_result.double_unavailable(_result_double_provider_ready())
+
+
+func _clear_result_double() -> void:
+	_result_double_pending_token = 0
+	_result_double_amount = 0
 
 
 ## TASK/048: gecikmeli normal sonuç hâlâ kendisini zamanlayan round'a mı ait — arada board değişmedi mi

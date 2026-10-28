@@ -8,7 +8,8 @@ extends RefCounted
 ## Üç günlük sistem, her biri AYRI kota (yerel takvim gününe göre):
 ##   ÜCRETSİZ SANDIK     günde 1, reklam yok            → claim_free_chest()
 ##   REKLAMLI SANDIK     günde 2 BAŞARILI ödül          → grant_ad_chest()
-##   REKLAMLI +150 HAMUR günde 1 BAŞARILI ödül          → grant_ad_dough()
+##   REKLAMLI +150 HAMUR günde 3 BAŞARILI ödül          → grant_ad_dough()
+##                       (owner kararı 2026-10-28; önce günde 1 — aynı kart, kalan hak "n / 3")
 ## Mevcut ödüllü güç refill'i (RewardedPolicy, TASK/060: güç başına 2/gün) ve
 ## devam hakkı (2/round, board) bunlardan TAMAMEN bağımsızdır.
 ##
@@ -34,7 +35,8 @@ extends RefCounted
 
 const FREE_CHESTS_PER_DAY: int = 1
 const AD_CHESTS_PER_DAY: int = 2
-const AD_DOUGH_PER_DAY: int = 1
+## Owner kararı 2026-10-28: günde 3 (önce 1). Eski kayıttaki tek bool (`dough_ad_claimed`) SaveManager'da okunur.
+const AD_DOUGH_PER_DAY: int = 3
 const AD_DOUGH_AMOUNT: int = 150
 
 ## Test kancası: boş değilse "bugün" bu tarihtir (YYYY-MM-DD).
@@ -91,17 +93,18 @@ static func observe_day() -> String:
 # --- Durum (yalnız okur) ----------------------------------------------------------------
 
 ## Pencere / Mağaza kartı için tam durum. Anahtarlar: day_key,
-## free_chest_claimed, ad_chests_claimed, dough_ad_claimed, popup_seen_day,
-## free_chest_available, ad_chests_remaining, ad_dough_available,
+## free_chest_claimed, ad_chests_claimed, dough_ad_claimed, dough_ads_claimed (sayı), popup_seen_day,
+## free_chest_available, ad_chests_remaining, ad_dough_remaining, ad_dough_available,
 ## remaining_total (üç sistemde kalan ödül sayısı), all_done, clock_behind.
 static func state() -> Dictionary:
 	var key: String = day_key()
 	var s: Dictionary = SaveManager.daily_rewards_state(key)
 	s["free_chest_available"] = not bool(s["free_chest_claimed"])
 	s["ad_chests_remaining"] = maxi(0, AD_CHESTS_PER_DAY - int(s["ad_chests_claimed"]))
-	s["ad_dough_available"] = not bool(s["dough_ad_claimed"])
+	s["ad_dough_remaining"] = maxi(0, AD_DOUGH_PER_DAY - int(s["dough_ads_claimed"]))
+	s["ad_dough_available"] = int(s["ad_dough_remaining"]) > 0
 	s["remaining_total"] = (1 if s["free_chest_available"] else 0) \
-		+ int(s["ad_chests_remaining"]) + (1 if s["ad_dough_available"] else 0)
+		+ int(s["ad_chests_remaining"]) + int(s["ad_dough_remaining"])
 	s["all_done"] = int(s["remaining_total"]) == 0
 	s["clock_behind"] = is_clock_behind()
 	return s
@@ -115,8 +118,12 @@ static func ad_chests_remaining() -> int:
 	return maxi(0, AD_CHESTS_PER_DAY - int(SaveManager.daily_rewards_state(day_key())["ad_chests_claimed"]))
 
 
+static func ad_dough_remaining() -> int:
+	return maxi(0, AD_DOUGH_PER_DAY - int(SaveManager.daily_rewards_state(day_key())["dough_ads_claimed"]))
+
+
 static func ad_dough_available() -> bool:
-	return not bool(SaveManager.daily_rewards_state(day_key())["dough_ad_claimed"])
+	return ad_dough_remaining() > 0
 
 
 ## Otomatik pencere bugün henüz gösterilmedi mi? Günlük sistem kilitliyken
@@ -174,16 +181,16 @@ static func grant_ad_chest(request_day_key: String) -> DailyChestReward:
 	return reward
 
 
-## Reklamlı +150 Hamur — YALNIZ "ödül kazanıldı" callback'inden (Main).
+## Reklamlı +150 Hamur — YALNIZ "ödül kazanıldı" callback'inden (Main). Kota AD_DOUGH_PER_DAY (3/gün).
 static func grant_ad_dough(request_day_key: String) -> bool:
 	if not Onboarding.daily_rewards_unlocked():
 		return false
 	var key: String = day_key()
 	if request_day_key != key:
 		return false
-	if not SaveManager.grant_daily_ad_dough(key, AD_DOUGH_AMOUNT):
+	if not SaveManager.grant_daily_ad_dough(key, AD_DOUGH_AMOUNT, AD_DOUGH_PER_DAY):
 		return false
-	AdEvents.emit(&"daily_dough_earned", {"day_key": key, "dough": AD_DOUGH_AMOUNT})
+	AdEvents.emit(&"daily_dough_earned", {"day_key": key, "dough": AD_DOUGH_AMOUNT, "remaining": ad_dough_remaining()})
 	return true
 
 

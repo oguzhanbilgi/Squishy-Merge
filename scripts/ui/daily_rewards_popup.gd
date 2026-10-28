@@ -507,10 +507,12 @@ func refresh(provider_ready: bool, provider_note: String = "") -> void:
 	_free.disabled = not free_ok or _free_sent
 	_set_note(_free_note, "", false)
 
-	# B) +150 Hamur (reklam).
-	var dough_ok: bool = bool(state["ad_dough_available"])
+	# B) +150 Hamur (reklam; owner kararı 2026-10-28: 3/gün — kalan hak sandık kartı gibi "n / 3" rozette).
+	var dough_left: int = int(state["ad_dough_remaining"])
+	var dough_ok: bool = dough_left > 0
 	_apply_ad_card(_dough, _dough_status, _dough_status_label, _dough_note, dough_ok,
-		Localization.t(STATUS_READY if dough_ok else STATUS_CLAIMED), "daily_dough")
+		(STATUS_REMAINING % [dough_left, DailyRewards.AD_DOUGH_PER_DAY]) if dough_ok else Localization.t(STATUS_DONE),
+		"daily_dough", true)
 
 	# C) Reklamlı sandık (2/gün).
 	var left: int = int(state["ad_chests_remaining"])

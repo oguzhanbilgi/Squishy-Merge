@@ -42,7 +42,7 @@ const DAILY_REWARD_TYPES: Dictionary = {
 	&"daily_ad_chest_earned": "ad_chest",
 	&"daily_dough_earned": "ad_dough",
 }
-const PLACEMENTS: Array[String] = ["revive", "refill", "daily_chest", "daily_dough", "round_finish"]
+const PLACEMENTS: Array[String] = ["revive", "refill", "daily_chest", "daily_dough", "result_double", "round_finish"]
 
 ## Eklenti singleton'ı ya da test sahtesi (initialize / set_collection_enabled / set_consent / log_event /
 ## get_tcf_consent); null = no-op.

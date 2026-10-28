@@ -29,12 +29,14 @@
 |---|---|---|---|
 | **Ücretsiz günlük sandık** | günde **1** | `DailyRewards.claim_free_chest()` (tek transaction) | `SaveManager.daily_rewards.free_chest_claimed` |
 | **Reklamlı günlük sandık** | günde **2 BAŞARILI** ödül | `DailyRewards.grant_ad_chest(day_key)` — yalnız "ödül kazanıldı" | `daily_rewards.ad_chests_claimed` (0..2) |
-| **Reklamlı +150 Hamur** | günde **1 BAŞARILI** ödül | `DailyRewards.grant_ad_dough(day_key)` — yalnız "ödül kazanıldı" | `daily_rewards.dough_ad_claimed` |
+| **Reklamlı +150 Hamur** | günde **3 BAŞARILI** ödül (**owner kararı 2026-10-28**; önce 1) | `DailyRewards.grant_ad_dough(day_key)` — yalnız "ödül kazanıldı" | `daily_rewards.dough_ads_claimed` (0..3); eski bool `dough_ad_claimed` = tavan (eski kayıtta true → o gün 3/3, ek hak açılmaz) |
 | **Günlük giriş ödülü** (M5 / GAME_DESIGN §5.4, ekonomi değişmedi) | günde **1** (+15, seri) | `DailyReward.claim_if_new_day` — Main, pencereden ÖNCE; onboarding false iken no-op | `last_login_date` / `daily_streak` |
 | Ödüllü güç refill'i (TASK/060: güç başına) | ~~günde 1, DÖRT gücün toplamı~~ → **güç başına günde 2** (dört bağımsız sayaç) | `RewardedPolicy.grant(type)` | `rewarded_power_quota` (eski `rewarded_power_date/grants` yüklemede göç eder) |
 | Devam hakkı (M8.5-04, değişmedi) | round başına 2 | `GameBoard.grant_revive` | board sayacı |
 
-Hiçbiri diğerinin kotasını tüketmez (`daily_rewards_test` "bağımsızlık").
+Hiçbiri diğerinin kotasını tüketmez (`daily_rewards_test` "bağımsızlık"). 2026-10-28: +150 Hamur kartı aynı pencerede
+kalan hakkı sandık kartı gibi "n / 3" rozetiyle gösterir; alt yazı "Reklam izle · Günde 3". Sonuç ekranının "x2"
+Hamur'u (GAME_DESIGN §5.1, ADS_SYSTEM §21) bu ailelerden de BAĞIMSIZDIR.
 Talep, reklamın açılması, yüklenememesi, ödülsüz kapanması, iptal ve gösterim
 hatası hiçbir kotayı tüketmez ve hiçbir ödül vermez.
 

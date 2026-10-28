@@ -30,6 +30,11 @@ extends RefCounted
 
 ## Güç başına günlük başarılı ödül sınırı (owner, Issue #1 §3).
 const DAILY_GRANTS_PER_POWER: int = 2
+## SONUÇ EKRANI "x2" (owner kararı 2026-10-28, GAME_DESIGN §5.1): kazanılan SABİT level'ın sonucunda, oyuncunun açık
+## seçimiyle bir ödüllü reklam o round'un sandık Hamur'unu (`result_double_amount`) BİR KEZ daha verir. Sonuç başına
+## RESULT_DOUBLE_PER_RESULT (1); günlük kota YOK (her kazanılan level bir sonuç). Sonsuz / kayıp / meydan okuma /
+## tutorial yok; Hamur'u olmayan (yalnız parça çıkan) sonuçta buton yok. Bu kotadan ve günlük ödüllerden BAĞIMSIZ.
+const RESULT_DOUBLE_PER_RESULT: int = 1
 ## Kayıt bloğu sürümü.
 const QUOTA_VERSION: int = 1
 const KEY_VERSION: String = "version"
@@ -203,3 +208,15 @@ static func _clean_counts(raw: Variant) -> Dictionary:
 					count = int(number)
 		out[key] = count
 	return out
+
+
+## "x2" ile bir kez daha verilecek Hamur: kazanılan sabit level'da round'un sandıklarından gelen Hamur (parça ödülü
+## Hamur değildir; teselli yalnız kayıpta olduğu için girmez). Sonsuz / kayıp → 0 (buton yok).
+static func result_double_amount(rewards: Array, won: bool, endless: bool) -> int:
+	if not won or endless:
+		return 0
+	var total: int = 0
+	for reward: Variant in rewards:
+		if reward is ChestReward and not (reward as ChestReward).is_skin_reward():
+			total += maxi((reward as ChestReward).dough, 0)
+	return total

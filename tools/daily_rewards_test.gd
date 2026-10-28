@@ -168,8 +168,9 @@ func _test_day_key() -> void:
 	_c("observe_day yeni günü kayda işledi", key == DAY_A and SaveManager.daily_last_seen_day_key() == DAY_A
 		and _disk()["daily_rewards"]["last_seen_day_key"] == DAY_A)
 	var st: Dictionary = DailyRewards.state()
-	_c("taze gün: ücretsiz 1, reklamlı sandık 2, Hamur 1, toplam 4, bitmedi", st["free_chest_available"]
-		and st["ad_chests_remaining"] == 2 and st["ad_dough_available"] and st["remaining_total"] == 4
+	_c("taze gün: ücretsiz 1, reklamlı sandık 2, Hamur 3 (owner 2026-10-28), toplam 6, bitmedi", st["free_chest_available"]
+		and st["ad_chests_remaining"] == 2 and st["ad_dough_available"] and st["ad_dough_remaining"] == 3
+		and st["remaining_total"] == 6
 		and not st["all_done"] and not st["clock_behind"])
 	# Saat geriye: en yeni gün geçerli kalır.
 	DailyRewards.clock_override = DAY_BEFORE
@@ -191,7 +192,7 @@ func _test_day_key() -> void:
 	DailyRewards.clock_override = DAY_B
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
 	_c("gün değişti: durum sıfır (okuma), diske yazılmadı", DailyRewards.free_chest_available()
-		and DailyRewards.state()["remaining_total"] == 4 and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes)
+		and DailyRewards.state()["remaining_total"] == 6 and FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes)
 	DailyRewards.observe_day()
 	_c("observe_day ileri günü işledi", SaveManager.daily_last_seen_day_key() == DAY_B)
 	DailyRewards.clock_override = DAY_A
@@ -240,15 +241,30 @@ func _test_quotas_and_transactions() -> void:
 
 	# +150 Hamur.
 	var before3: int = SaveManager.dough()
-	_c("reklamlı +150: ilk başarı tam 150", DailyRewards.grant_ad_dough(DAY_A) and SaveManager.dough() == before3 + 150
-		and not DailyRewards.ad_dough_available())
-	_c("ikinci +150 BLOKE, Hamur değişmedi", not DailyRewards.grant_ad_dough(DAY_A) and SaveManager.dough() == before3 + 150)
+	_c("reklamlı +150: ilk başarı tam 150, kalan 2", DailyRewards.grant_ad_dough(DAY_A) and SaveManager.dough() == before3 + 150
+		and DailyRewards.ad_dough_remaining() == 2 and _disk()["daily_rewards"]["dough_ads_claimed"] == 1)
+	_c("2. ve 3. +150 (owner 2026-10-28: günde 3)", DailyRewards.grant_ad_dough(DAY_A) and DailyRewards.grant_ad_dough(DAY_A)
+		and SaveManager.dough() == before3 + 450 and not DailyRewards.ad_dough_available()
+		and _disk()["daily_rewards"]["dough_ad_claimed"] == true)
+	_c("dördüncü +150 BLOKE, Hamur değişmedi", not DailyRewards.grant_ad_dough(DAY_A) and SaveManager.dough() == before3 + 450)
+	# Eski kayıt (1/gün dönemi): sayaç yok, bool true -> o gün tavan (ek hak açılmaz); false -> 3 hak.
+	var legacy_raw: Dictionary = (SaveManager.data["daily_rewards"] as Dictionary).duplicate()
+	legacy_raw.erase("dough_ads_claimed")
+	legacy_raw["dough_ad_claimed"] = true
+	SaveManager.data["daily_rewards"] = legacy_raw
+	_c("eski kayıt bool true -> 0 hak (tavan)", DailyRewards.ad_dough_remaining() == 0 and not DailyRewards.grant_ad_dough(DAY_A))
+	legacy_raw["dough_ad_claimed"] = false
+	SaveManager.data["daily_rewards"] = legacy_raw.duplicate()
+	_c("eski kayıt bool false -> 3 hak", DailyRewards.ad_dough_remaining() == 3)
+	legacy_raw["dough_ad_claimed"] = true
+	SaveManager.data["daily_rewards"] = legacy_raw.duplicate()
+	SaveManager.save_game()
 	DailyRewards.clock_override = DAY_B
 	DailyRewards.observe_day()
 	var before4: int = SaveManager.dough()
 	_c("gün B: A gününün geç sandık callback'i -> null, Hamur yok", DailyRewards.grant_ad_chest(DAY_A) == null
 		and not DailyRewards.grant_ad_dough(DAY_A) and SaveManager.dough() == before4)
-	_c("gün B: kotalar yenilendi (1 / 2 / 1)", DailyRewards.free_chest_available() and DailyRewards.ad_chests_remaining() == 2
+	_c("gün B: kotalar yenilendi (1 / 2 / 3)", DailyRewards.free_chest_available() and DailyRewards.ad_chests_remaining() == 2
 		and DailyRewards.ad_dough_available())
 	_c("bütün gün B durumu all_done değil; A'da bittiydi", not DailyRewards.state()["all_done"])
 	DailyRewards.clock_override = DAY_A
@@ -262,7 +278,7 @@ func _test_quotas_and_transactions() -> void:
 	_c("günlük ödüller refill kotasını TÜKETMEDİ", RewardedPolicy.remaining_today(PowerUp.Type.BOMB) == 2)
 	_c("refill grant günlük kotaları TÜKETMEDİ", RewardedPolicy.grant(PowerUp.Type.BOMB)
 		and RewardedPolicy.remaining_today(PowerUp.Type.BOMB) == 1
-		and DailyRewards.ad_chests_remaining() == 1 and not DailyRewards.ad_dough_available() and not DailyRewards.free_chest_available())
+		and DailyRewards.ad_chests_remaining() == 1 and DailyRewards.ad_dough_remaining() == 2 and not DailyRewards.free_chest_available())
 	_c("günlük kota anahtarları kayıtta bağımsız alanlar", _disk()["daily_rewards"]["ad_chests_claimed"] == 1
 		and _disk()["rewarded_power_quota"]["grants"]["bomb"] == 1)
 	# Popup işareti ödül tüketmez.
@@ -362,7 +378,7 @@ func _test_loot() -> void:
 	_c("reçete sabitleri: 15 garanti, %30 skin, +15 bonus", DailyChestLoot.GUARANTEED_DOUGH == 15
 		and DailyChestLoot.SKIN_CHANCE_PERCENT == 30 and DailyChestLoot.EXHAUSTED_BONUS_DOUGH == 15
 		and DailyRewards.AD_DOUGH_AMOUNT == 150 and DailyRewards.AD_CHESTS_PER_DAY == 2
-		and DailyRewards.FREE_CHESTS_PER_DAY == 1 and DailyRewards.AD_DOUGH_PER_DAY == 1)
+		and DailyRewards.FREE_CHESTS_PER_DAY == 1 and DailyRewards.AD_DOUGH_PER_DAY == 3)
 	_c("level sonu sandık reçetesi DEĞİŞMEDİ (%%30 skin / 60-85-97-100, 10/25/60/150, teselli 5)",
 		ChestSystem.SKIN_REWARD_PERCENT == 30 and ChestSystem.RARITY_THRESHOLDS == [60, 85, 97, 100]
 		and ChestSystem.RARITY_DOUGH == [10, 25, 60, 150] and ChestSystem.CONSOLATION_DOUGH == 5
@@ -397,9 +413,9 @@ func _test_shop_and_modal() -> void:
 	shop.daily_button().pressed.emit()
 	await _settle(2)
 	_c("AÇ -> pencere açıldı (Mağaza kartı aynı pencere)", popup.visible and not popup.is_revealing())
-	_c("sağlayıcısız: ücretsiz AÇ aktif; reklamlı butonlar PASİF + 'henüz bağlı değil'; rozetler HAZIR / REKLAM HAZIRLANIYOR / 2 / 2 (kalan hak görünür)",
+	_c("sağlayıcısız: ücretsiz AÇ aktif; reklamlı butonlar PASİF + 'henüz bağlı değil'; rozetler HAZIR / 3 / 3 / 2 / 2 (kalan hak görünür)",
 		not popup.free_button().disabled and popup.dough_button().disabled and popup.chest_button().disabled
-		and popup.free_status_text() == Localization.t(popup.STATUS_READY) and popup.dough_status_text() == Localization.t(popup.STATUS_PREPARING)
+		and popup.free_status_text() == Localization.t(popup.STATUS_READY) and popup.dough_status_text() == "3 / 3"
 		and popup.chest_status_text() == "2 / 2" and popup.dough_note_text() == Localization.t(popup.NOTE_NO_PROVIDER)
 		and popup.chest_note_text() == Localization.t(popup.NOTE_NO_PROVIDER))
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
@@ -439,19 +455,20 @@ func _test_shop_and_modal() -> void:
 	_c("ALINDI durumunda AÇ hiçbir şey yapmaz", SaveManager.dough() == dough_after_reveal and not popup.is_revealing())
 	popup.close_popup()
 	await _settle(2)
-	_c("KAPAT -> pencere kapandı, Mağaza kartı '3 ödül kaldı'", not popup.visible
-		and shop.daily_status_text() == shop.DAILY_STATUS_LEFT % 3)
+	_c("KAPAT -> pencere kapandı, Mağaza kartı '5 ödül kaldı'", not popup.visible
+		and shop.daily_status_text() == shop.DAILY_STATUS_LEFT % 5)
 	# Bütün gün bitti -> kart BUGÜNLÜK TAMAMLANDI; pencerede BUGÜNLÜK BİTTİ / ALINDI.
 	DailyRewards.grant_ad_chest(DAY_A)
 	DailyRewards.grant_ad_chest(DAY_A)
-	DailyRewards.grant_ad_dough(DAY_A)
+	for i in DailyRewards.AD_DOUGH_PER_DAY:
+		DailyRewards.grant_ad_dough(DAY_A)
 	main._show_tab(3)
 	await _settle(2)
 	_c("hepsi alındı -> Mağaza kartı BUGÜNLÜK TAMAMLANDI", shop.daily_status_text() == shop.DAILY_STATUS_DONE)
 	main.open_daily_rewards()
 	await _settle(2)
 	_c("pencere: ALINDI / ALINDI / BUGÜNLÜK BİTTİ, bütün butonlar pasif, KAPAT var", popup.visible
-		and popup.free_status_text() == Localization.t(popup.STATUS_CLAIMED) and popup.dough_status_text() == Localization.t(popup.STATUS_CLAIMED)
+		and popup.free_status_text() == Localization.t(popup.STATUS_CLAIMED) and popup.dough_status_text() == Localization.t(popup.STATUS_DONE)
 		and popup.chest_status_text() == Localization.t(popup.STATUS_DONE) and popup.free_button().disabled
 		and popup.dough_button().disabled and popup.chest_button().disabled and popup.close_button().visible)
 	# Android geri kapatır.
@@ -497,11 +514,11 @@ func _test_main_integration() -> void:
 	await _settle(2)
 	_c("pencere açık, reklam henüz yüklenmedi -> reklamlı butonlar pasif + 'hazırlanıyor'", popup.visible
 		and popup.dough_button().disabled and popup.dough_note_text() == Localization.t(MonetizationManager.NOTE_PREPARING)
-		and popup.dough_status_text() == Localization.t(popup.STATUS_PREPARING))
+		and popup.dough_status_text() == "3 / 3")
 	var ad1: String = fake.complete_rewarded_load(true)
 	await _settle(1)
-	_c("reklam yüklendi -> pencere tazelendi: REKLAM İZLE aktif, HAZIR / 2 / 2", not popup.dough_button().disabled
-		and not popup.chest_button().disabled and popup.dough_status_text() == Localization.t(popup.STATUS_READY)
+	_c("reklam yüklendi -> pencere tazelendi: REKLAM İZLE aktif, 3 / 3 / 2 / 2", not popup.dough_button().disabled
+		and not popup.chest_button().disabled and popup.dough_status_text() == "3 / 3"
 		and popup.chest_status_text() == "2 / 2")
 
 	# +150 Hamur: talep -> show -> earned -> +150; çift/geç ödül yok.
@@ -519,12 +536,12 @@ func _test_main_integration() -> void:
 		and popup.chest_button().disabled)
 	_c("olay: rewarded_requested placement=daily_dough + daily_dough_requested", _events_named(&"daily_dough_requested").size() == 1
 		and _events_named(&"rewarded_requested")[-1]["placement"] == "daily_dough")
-	_c("gösterim sırasında Hamur/kota değişmedi", SaveManager.dough() == before and DailyRewards.ad_dough_available())
+	_c("gösterim sırasında Hamur/kota değişmedi", SaveManager.dough() == before and DailyRewards.ad_dough_remaining() == 3)
 	fake.emit_rewarded_showed(ad1)
 	fake.emit_rewarded_earned(ad1)
 	await _settle(2)
-	_c("ödül -> +150 tam bir kez, kota tüketildi, pencere açık ve tazelendi (ALINDI)", SaveManager.dough() == before + 150
-		and not DailyRewards.ad_dough_available() and popup.visible and popup.dough_status_text() == Localization.t(popup.STATUS_CLAIMED)
+	_c("ödül -> +150 tam bir kez, kota 1 azaldı, pencere açık ve tazelendi (2 / 3)", SaveManager.dough() == before + 150
+		and DailyRewards.ad_dough_remaining() == 2 and popup.visible and popup.dough_status_text() == "2 / 3"
 		and not popup.is_request_pending())
 	fake.emit_rewarded_earned(ad1)
 	_c("çift ödül callback'i ikinci +150 VERMEZ", SaveManager.dough() == before + 150)
@@ -582,6 +599,10 @@ func _test_main_integration() -> void:
 	_c("gösterim hatası -> 'gösterilemedi' notu, kota 1, buton yeni reklamla açılır", popup.note_text() == Localization.t(MonetizationManager.NOTE_SHOW_FAILED)
 		and DailyRewards.ad_chests_remaining() == 1 and not popup.is_request_pending() and SaveManager.dough() == before)
 	# Ödülsüz kapanış.
+	# Owner 2026-10-28: Hamur kotası 3/gün — kalan iki hak doğrudan tüketilir (kota dolu kartı sınamak için).
+	DailyRewards.grant_ad_dough(DAY_A)
+	DailyRewards.grant_ad_dough(DAY_A)
+	before = SaveManager.dough()
 	var ad5: String = fake.complete_rewarded_load(true)
 	await _settle(1)
 	popup.dough_button().pressed.emit()
@@ -764,8 +785,8 @@ func _test_unified_login() -> void:
 	SaveManager.save_game()
 	DailyRewards.auto_popup_enabled = false
 	main = await _boot_main(fake)
-	_c("giriş +15 sonrası: ücretsiz 1 / sandık 2 / Hamur 1 kotası dolu, refill Sarsıntı 0/2", SaveManager.dough() == 15
-		and DailyRewards.state()["remaining_total"] == 4 and RewardedPolicy.remaining_today(PowerUp.Type.SHAKE) == 2)
+	_c("giriş +15 sonrası: ücretsiz 1 / sandık 2 / Hamur 3 kotası dolu, refill Sarsıntı 0/2", SaveManager.dough() == 15
+		and DailyRewards.state()["remaining_total"] == 6 and RewardedPolicy.remaining_today(PowerUp.Type.SHAKE) == 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	DailyRewards.set_rng(rng)
@@ -851,8 +872,8 @@ func _test_auto_popup_and_onboarding() -> void:
 	var st: Dictionary = DailyRewards.state()
 	popup.close_popup()
 	await _settle(2)
-	_c("kapatmak hiçbir ödül tüketmez (4 ödül duruyor), olay daily_popup_closed", DailyRewards.state()["remaining_total"] == 4
-		and st["remaining_total"] == 4 and _events_named(&"daily_popup_closed").size() == 1)
+	_c("kapatmak hiçbir ödül tüketmez (6 ödül duruyor), olay daily_popup_closed", DailyRewards.state()["remaining_total"] == 6
+		and st["remaining_total"] == 6 and _events_named(&"daily_popup_closed").size() == 1)
 	main._show_tab(3)
 	main._show_tab(0)
 	await _settle(2)
@@ -1014,7 +1035,7 @@ func _test_first_day_rule() -> void:
 	_c("A: reklamlı +150 bloke", not DailyRewards.grant_ad_dough(DAY_A))
 	_c("A: otomatik pencere due değil", not DailyRewards.popup_due())
 	_c("A: kotalar tüketilmedi (hepsi duruyor)",
-		int(DailyRewards.state()["remaining_total"]) == 4)
+		int(DailyRewards.state()["remaining_total"]) == 6)
 
 	# B günü: normal döngü SIFIRDAN başlar.
 	DailyRewards.clock_override = DAY_B

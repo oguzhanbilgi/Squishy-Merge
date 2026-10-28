@@ -1263,3 +1263,22 @@ round + ≥ 300 aktif sn (+ 60 sn tam ekran bekleme), banner yüzeyleri, yaş / 
   - *Owner:* elle A36 oynanış testi PASS (ayrı `com.obappstudio.squishymerge.qa060` uygulaması, yalnız TEST reklamları).
 - **Masaüstü:** tam kapı `27b60e5` 59 / 59, 7601 kontrol, 0 FAIL, 0 SCRIPT ERROR (`27b60e5` yalnız test kodu; önceki tek kapı
   `20f1b27` 58 / 59 — `revive_test` zamanlama kararsızlığı, sonra test-only düzeltildi; PROJECT_STATUS §4.40).
+
+## 21. Daha fazla ödüllü reklam — sonuç "x2" + günlük +150 Hamur 3/gün (owner kararı 2026-10-28)
+
+- **Sonuç "▶ x2 +N"** (`RewardedKind.RESULT_DOUBLE`, yerleşim adı `result_double`): kazanılan SABİT level sonucunda,
+  round'un sandık Hamur'u N (`RewardedPolicy.result_double_amount`; N = 0 → buton yok) bir ödüllü reklamla bir kez daha.
+  Sonuç başına 1 (`RESULT_DOUBLE_PER_RESULT`), günlük tavan yok. Buton yalnız `is_rewarded_ready()` iken görünür (hazırlık
+  değişince `Main._on_rewarded_availability_changed` tazeler); ödül butonda izlemeden önce yazılı. Akış diğer ödüllülerle
+  aynı: Main token'ı → `show_rewarded_result_double(main, token)` → YALNIZ "ödül kazanıldı" → `Main.grant_result_double(token)`
+  (token önce tüketilir, açık sonuç + kazanılmamış teklif şartı, `SaveManager.add_dough` tek yazma). Ödülsüz kapanış /
+  yükleme / gösterim hatası → `notify_result_rewarded_unavailable`, buton (hazırsa) yeniden basılabilir. Board değişimi
+  (TEKRAR / HARİTA / yeni round — `_clear_board`) teklifi ve talebi düşürür, açık talep iptal edilir (geç ödül yok).
+  Sonuç ekranı terminal karar ekranıdır (TASK/048–050): geçiş reklamı molası sonuçtan ÖNCE biter; x2 reklamı sonuç
+  açıkken oyuncunun dokunuşuyla başlar (zorunlu reklam değil, tam ekran kuralı tek reklam). Reklamları Kaldır
+  (`no_ads`) ödüllü reklamı kapatmaz. Sonsuz / kayıp / meydan okuma / tutorial'da yok.
+- **Günlük reklamlı +150 Hamur: 1 → 3 / gün** (`DailyRewards.AD_DOUGH_PER_DAY`), aynı kart / pencere, kalan hak rozette.
+  Kayıt: `daily_rewards.dough_ads_claimed`; eski kayıt bool'u tavan sayılır.
+- Analitik: `ad_impression_rewarded` yerleşimine `result_double` eklendi. Testler: `daily_rewards_test`, `result_ui_test`,
+  `ad_policy_test` (kotalar `rewarded_caps()`).
+

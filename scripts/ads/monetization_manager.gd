@@ -11,6 +11,7 @@ extends Node
 ##   show_rewarded_revive(main) / show_rewarded_power(main, type, token)
 ##   show_rewarded_daily_chest(main, day_key, token) /
 ##   show_rewarded_daily_dough(main, day_key, token)
+##   show_rewarded_result_double(main, token)      (owner kararı 2026-10-28 — sonuç ekranı "x2 Hamur")
 ##   is_rewarded_ready() / rewarded_note() / ensure_rewarded()
 ##   cancel_rewarded_request() / set_surface(surface)
 ##   try_show_interstitial(break_name, continue_callback)
@@ -28,6 +29,8 @@ extends Node
 ##   - günlük reklamlı sandık / Hamur yalnız `Main.grant_daily_chest(day_key,
 ##     token)` / `Main.grant_daily_dough(day_key, token)` ile (günde 2 / 1;
 ##     kotayı DailyRewards tüketir)
+##   - sonuç ekranının "x2" Hamur'u yalnız `Main.grant_result_double(token)` ile (sonuç başına 1; owner
+##     kararı 2026-10-28 — kazanılan sabit level'ın sandık Hamur'u bir kez daha)
 ##   - hepsi YALNIZ SDK'nın "ödül kazanıldı" callback'iyle ve yalnız açık
 ##     talebin ad_id'siyle bir kez; kapanma / yüklenememe / gösterilememe /
 ##     çevrimdışı HİÇBİR ŞEY vermez ve kota tüketmez.
@@ -107,7 +110,7 @@ signal banner_slot_changed(px: float)
 
 enum AdsState { UNAVAILABLE, CONSENT_CHECKING, CONSENT_FORM, ADS_ALLOWED, ADS_NOT_ALLOWED, ERROR_WITH_PREVIOUS_STATE }
 enum RewardedState { IDLE, LOADING, READY, SHOWING, REWARD_EARNED, DISMISSED, FAILED }
-enum RewardedKind { NONE, REVIVE, REFILL, DAILY_CHEST, DAILY_DOUGH }
+enum RewardedKind { NONE, REVIVE, REFILL, DAILY_CHEST, DAILY_DOUGH, RESULT_DOUBLE }
 enum InterstitialState { IDLE, LOADING, READY, SHOWING, DISMISSED, FAILED }
 enum BannerState { IDLE, LOADING, LOADED, SHOWN, FAILED }
 enum Surface { NONE, HOME, MAP, SHOP, COLLECTION, GAMEPLAY, RESULT }
@@ -1081,6 +1084,11 @@ func show_rewarded_daily_dough(main: Node, day_key: String, token: int) -> void:
 	_show_rewarded(main, RewardedKind.DAILY_DOUGH, -1, token, day_key)
 
 
+## Sonuç ekranı "x2" (owner kararı 2026-10-28): bağlam = Main'in sonuç token'ı; ödül `Main.grant_result_double(token)`.
+func show_rewarded_result_double(main: Node, token: int) -> void:
+	_show_rewarded(main, RewardedKind.RESULT_DOUBLE, -1, token, "")
+
+
 func _show_rewarded(main: Node, kind: RewardedKind, type: int, token: int, day_key: String) -> void:
 	var ctx: Dictionary = _context(kind, type, day_key)
 	AdEvents.emit(&"rewarded_requested", ctx)
@@ -1149,6 +1157,8 @@ func _placement_name(kind: RewardedKind) -> String:
 			return "daily_chest"
 		RewardedKind.DAILY_DOUGH:
 			return "daily_dough"
+		RewardedKind.RESULT_DOUBLE:
+			return "result_double"
 	return "preload"
 
 
@@ -1173,6 +1183,9 @@ func _notify_unavailable(main: Variant, kind: RewardedKind, message: String) -> 
 		RewardedKind.DAILY_CHEST, RewardedKind.DAILY_DOUGH:
 			if main.has_method("notify_daily_rewarded_unavailable"):
 				main.notify_daily_rewarded_unavailable(_placement_name(kind), message)
+		RewardedKind.RESULT_DOUBLE:
+			if main.has_method("notify_result_rewarded_unavailable"):
+				main.notify_result_rewarded_unavailable(message)
 
 
 func _clear_request() -> void:
@@ -1312,6 +1325,9 @@ func _on_rewarded_earned(ad_id: String, reward_type: String, amount: int) -> voi
 		RewardedKind.DAILY_DOUGH:
 			if main.has_method("grant_daily_dough"):
 				main.grant_daily_dough(_request["day_key"], _request["token"])
+		RewardedKind.RESULT_DOUBLE:
+			if main.has_method("grant_result_double"):
+				main.grant_result_double(_request["token"])
 
 
 func _on_rewarded_dismissed(ad_id: String) -> void:

@@ -54,6 +54,9 @@ extends CanvasLayer
 
 signal retry_pressed
 signal exit_pressed
+## Owner kararı 2026-10-28 (GAME_DESIGN §5.1): kazanılan sabit level'da "▶ x2 +N" — oyuncunun açık seçimi; ekran Hamur
+## VERMEZ, yalnız talep yayar (Main → ödüllü reklam → YALNIZ "ödül kazanıldı" → `show_double_granted`).
+signal double_requested
 
 ## CHALLENGE_WIN / CHALLENGE_FAIL (TASK/047): günlük meydan okuma sonucu — `show_challenge_result`;
 ## ödül kartı / yıldız / XP şeridi yok, kendi kilitli kopyası (UI_VISUAL_SYSTEM §26).
@@ -115,6 +118,9 @@ const CHIP_SCORE: String = "RES_CHIP_SCORE"
 const CHIP_TARGET: String = "RES_CHIP_GOAL"
 const CHIP_RECORD: String = "RES_CHIP_RECORD"
 const CHIP_DOUGH: String = "RES_CHIP_DOUGH"
+## "x2 +N" ödüllü butonu (ödül izlemeden ÖNCE yazılı: +N Hamur). Sayılar her dilde aynı; anahtar core.csv'de.
+const DOUBLE_CTA: String = "RES_DOUBLE_CTA"
+const DOUBLE_MIN_WIDTH: float = 300.0
 ## TASK/047 günlük meydan okuma sonucu (owner'ın kilitli kopyası).
 const CHALLENGE_TITLE_WIN: String = "RES_CHALLENGE_DONE"
 const CHALLENGE_TITLE_FAIL: String = "RES_FAILED"
@@ -158,6 +164,11 @@ var _record_chip: PanelContainer
 var _dough_chip: PanelContainer
 var _primary: Button
 var _secondary: Button
+var _double_host: CenterContainer
+var _double: Button
+var _double_amount: int = 0
+var _double_claimed: bool = false
+var _double_pending: bool = false
 ## TASK/047 meydan okuma parçaları (normal modlarda gizli).
 var _challenge_body_row: HBoxContainer
 var _challenge_icon: TextureRect
@@ -314,6 +325,17 @@ func _build_footer() -> void:
 	_challenge_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_challenge_footer.visible = false
 	footer.add_child(_challenge_footer)
+	# Owner kararı 2026-10-28: "▶ x2 +N" (yalnız kazanılan sabit level + Hamur > 0 + ödüllü reklam HAZIR; sonuç başına 1).
+	_double_host = CenterContainer.new()
+	_double_host.name = "DoubleHost"
+	_double_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_double_host.visible = false
+	footer.add_child(_double_host)
+	_double = UiKit.button("", &"ButtonPrimary", "movie")
+	_double.name = "Double"
+	_double.custom_minimum_size = Vector2(DOUBLE_MIN_WIDTH, 0)
+	GestureGuard.on_pressed(_double, _on_double_pressed)
+	_double_host.add_child(_double)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, UiTokens.SPACE_XS)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -393,6 +415,7 @@ func hide_result() -> void:
 	_stop_ambient()
 	_clear_cards()
 	_progress_strip.settle()
+	_reset_double()
 
 
 ## `newly_unlocked`: bu round yeni bir level / Sonsuz kilidi açtı (Main
@@ -406,6 +429,7 @@ func show_result(level: LevelData, won: bool, score: int, stars: int,
 	var sequence: int = _sequence_id
 	_stop_ambient()
 	_clear_cards()
+	_reset_double()
 	_level = level
 	_rewards = rewards.duplicate()
 	_progress = progress.duplicate(true)
@@ -436,6 +460,7 @@ func show_challenge_result(outcome: Dictionary) -> void:
 	var sequence: int = _sequence_id
 	_stop_ambient()
 	_clear_cards()
+	_reset_double()
 	_level = null
 	_progress = {}
 	_configure_challenge(outcome)
@@ -904,6 +929,14 @@ func _on_secondary_pressed() -> void:
 		exit_pressed.emit()
 
 
+func _on_double_pressed() -> void:
+	if not visible or not _double_host.visible or _double_claimed or _double_pending or _double_amount <= 0:
+		return
+	_double_pending = true
+	_double.disabled = true
+	double_requested.emit()
+
+
 func _primary_exits() -> bool:
 	return _mode == Mode.WIN or _mode == Mode.CHALLENGE_WIN
 
@@ -925,6 +958,68 @@ func refresh_challenge_day_changed() -> void:
 	_configure_challenge(outcome)
 	_reveal_done = true
 	UiKit.modal_relayout(_frame)
+
+
+# --- "x2" (owner kararı 2026-10-28) ---------------------------------------------------
+
+## Main: bu sonucun "x2" teklifi. `amount` = round'un sandık Hamur'u (RewardedPolicy.result_double_amount; 0 → buton
+## yok), `ready` = ödüllü reklam ŞİMDİ gösterilebilir (çalışmayacak buton yok — M8.6-10 sözleşmesi). Kazanılmışsa /
+## talep açıksa durum korunur. Yalnız WIN modunda.
+func set_double_offer(amount: int, ready: bool) -> void:
+	if _double_claimed:
+		_double_host.visible = false
+		return
+	_double_amount = maxi(amount, 0)
+	var shown: bool = visible and _mode == Mode.WIN and _double_amount > 0 and (ready or _double_pending)
+	_double_host.visible = shown
+	if shown:
+		_double.text = Localization.t(DOUBLE_CTA, [_double_amount])
+		_double.disabled = _double_pending
+	UiKit.modal_relayout(_frame)
+
+
+## Reklam gösterilemedi / ödül kazanılmadı: talep kapanır, teklif (hazırsa) yeniden basılabilir.
+func double_unavailable(ready: bool) -> void:
+	_double_pending = false
+	set_double_offer(_double_amount, ready)
+
+
+## Ödül ZATEN kayda yazıldı (Main): buton gider, HAMUR çipi kanonik bakiyeye sayarak varır. Sonuç başına bir kez.
+func show_double_granted() -> void:
+	_double_pending = false
+	_double_claimed = true
+	_double_host.visible = false
+	UiKit.modal_relayout(_frame)
+	if _reveal_done:
+		_balance_shown = SaveManager.dough()
+		UiKit.set_pill_value(_dough_chip, GameplayHud._thousands(_balance_shown), true)
+	AudioManager.play(&"daily_reward")
+	Haptics.medium()
+
+
+func _reset_double() -> void:
+	_double_amount = 0
+	_double_claimed = false
+	_double_pending = false
+	if _double_host != null:
+		_double_host.visible = false
+		_double.disabled = false
+
+
+func double_button() -> Button:
+	return _double
+
+
+func double_offered() -> bool:
+	return _double_host.visible
+
+
+func double_claimed() -> bool:
+	return _double_claimed
+
+
+func double_pending() -> bool:
+	return _double_pending
 
 
 # --- Okuma (test / araç) --------------------------------------------------------
