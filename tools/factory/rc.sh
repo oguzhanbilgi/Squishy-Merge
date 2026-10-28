@@ -69,7 +69,7 @@ fi
 
 say "3/4 release gate (existing tools/release/release_android.sh check)"
 ( cd "$SRC" && APPDATA="$(cygpath -w "$OUT/appdata")" bash tools/release/release_android.sh check ) > "$OUT/release_check.txt" 2>&1
-GATE=$(grep -aoE "== release_check .*: [A-Z]+ ==" "$OUT/release_check.txt" | head -1)
+GATE=$(grep -aoE "== release_check .*: [A-Z_]+ ==" "$OUT/release_check.txt" | head -1)
 NCODE=$(grep -ac '\[CODE\]' "$OUT/release_check.txt"); NCFG=$(grep -ac '\[CONFIG\]' "$OUT/release_check.txt"); NOWN=$(grep -ac '\[OWNER\]' "$OUT/release_check.txt")
 say "  $GATE  CODE $NCODE · CONFIG $NCFG · OWNER $NOWN"
 
@@ -78,7 +78,9 @@ BILLING=$(grep -m1 -oE 'STORE_ENABLED_DEFAULT: bool = (true|false)' "$REPO/scrip
 KEY_OK=1; for v in GODOT_ANDROID_KEYSTORE_RELEASE_PATH GODOT_ANDROID_KEYSTORE_RELEASE_USER GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD; do [ -n "${!v:-}" ] || KEY_OK=0; done
 AAB_RESULT=""
 if [ $KEY_OK -eq 1 ] && [ "$NCODE$NCFG$NOWN" = "000" ]; then
-	( cd "$SRC" && bash tools/release/release_android.sh aab ) > "$OUT/aab.log" 2>&1 && {
+	# release_android.sh passes MSYS paths (/d/...) to godot.exe and relies on Git Bash converting them: undo common.sh's
+	# MSYS_NO_PATHCONV for this one call (with it set, Godot got "/d/dev/..." and refused the export folder)
+	( cd "$SRC" && env -u MSYS_NO_PATHCONV bash tools/release/release_android.sh aab ) > "$OUT/aab.log" 2>&1 && {
 		mkdir -p "$OUT/aab"; cp -p "$SRC"/build/release/*.aab "$OUT/aab/" 2>/dev/null
 		AAB_RESULT="built: $(ls "$OUT"/aab/*.aab 2>/dev/null | head -1)"; } || AAB_RESULT="aab export FAILED — $OUT/aab.log"
 else

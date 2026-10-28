@@ -45,7 +45,7 @@ extends RefCounted
 ## olması genç reklam işlemi engelini KALDIRMAZ.
 ##
 ## TASK/043 (owner iş kararı, 2026-09-27): nötr yaş ekranı + yaş bandı yönlendirmesi
-## (13–17 TEEN + T, 18+ UNSPECIFIED + MA, 13 altı / bilinmeyen reklamsız). Genç reklam
+## (13–17 TEEN + G, 18+ UNSPECIFIED + G — 2026-10-27 IARC 3+, önce T / MA; 13 altı / bilinmeyen reklamsız). Genç reklam
 ## işlemi engeli ancak İKİSİ birlikte doğruysa kalkar: owner stratejisi kayıtta
 ## (`[Audience] teen_ad_treatment = age_band_routing`, A36 kapısından sonra) VE kodun
 ## yönlendirme tablosu owner tablosuyla birebir (`AgeGate.routing_contract_problems`; fark
@@ -118,7 +118,7 @@ const IMPLEMENTED_AUDIENCE_DECISIONS: Array[String] = ["general_13_plus"]
 ## 13–17 yaş kullanıcıları da hedefleyen kitle kararları: bunlarda genç reklam
 ## işlemi / yargı bölgesi uyum stratejisi ayrıca çözülmeli (AUDIENCE_DECISION.md §2.2).
 const TEEN_AUDIENCE_DECISIONS: Array[String] = ["general_13_plus", "mixed_audience"]
-const TEEN_TREATMENT_BLOCKER: String = "UYUM: 13–17 genç reklam işlemi stratejisi kayda geçmedi — TASK/043 yaş bandı yönlendirmesi kodda (13–17 TFAT TEEN + derece T, 18+ UNSPECIFIED + MA, 13 altı / bilinmeyen reklamsız); owner stratejisi A36 kapısından sonra android_export.cfg [Audience] teen_ad_treatment = age_band_routing ile kaydedilir — AGE_BAND_ROUTING.md"
+const TEEN_TREATMENT_BLOCKER: String = "UYUM: 13–17 genç reklam işlemi stratejisi kayda geçmedi — TASK/043 yaş bandı yönlendirmesi kodda (13–17 TFAT TEEN + derece G, 18+ UNSPECIFIED + G, 13 altı / bilinmeyen reklamsız); owner stratejisi A36 kapısından sonra android_export.cfg [Audience] teen_ad_treatment = age_band_routing ile kaydedilir — AGE_BAND_ROUTING.md"
 ## Yargı bölgesi yaş yükümlülükleri (TASK/043 resmî araştırması, 2026-09-27): kendi beyanlı
 ## yaş ekranı bunları kendiliğinden karşılamaz; owner / hukuk değerlendirmesi kayda geçene
 ## kadar AÇIK (`[Audience] jurisdiction_age_review = recorded`).
@@ -263,7 +263,7 @@ static func evaluate(inputs: Dictionary) -> Dictionary:
 			if not bool(inputs.get("teen_ad_treatment_resolved", false)):
 				_add(blockers, CATEGORY_OWNER, TEEN_TREATMENT_BLOCKER)
 			else:
-				notes.append("13–17 genç reklam işlemi stratejisi: age_band_routing (nötr yaş ekranı; 13–17 TFAT TEEN + T, 18+ UNSPECIFIED + MA, 13 altı / bilinmeyen reklamsız; Play Age Signals reklamda YOK) — hukuki garanti DEĞİL, AGE_BAND_ROUTING.md")
+				notes.append("13–17 genç reklam işlemi stratejisi: age_band_routing (nötr yaş ekranı; 13–17 TFAT TEEN, 18+ UNSPECIFIED, iki bant da en yüksek reklam derecesi G — IARC 3+; 13 altı / bilinmeyen reklamsız; Play Age Signals reklamda YOK) — hukuki garanti DEĞİL, AGE_BAND_ROUTING.md")
 			if not bool(inputs.get("jurisdiction_age_review_recorded", false)):
 				_add(blockers, CATEGORY_OWNER, JURISDICTION_REVIEW_BLOCKER)
 	# TASK/043: kodun yaş bandı yönlendirmesi owner tablosundan saparsa CODE (girdi yoksa da).
