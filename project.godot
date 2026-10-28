@@ -56,5 +56,5 @@ textures/vram_compression/import_etc2_astc=true
 [squishy]
 
 release/android_package_id="com.obappstudio.squishymerge"
-release/android_version_code=1
+release/android_version_code=2
 privacy/policy_url="https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html"

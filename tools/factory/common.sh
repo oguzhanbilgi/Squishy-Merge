@@ -46,7 +46,9 @@ make_src_copy() {
 	[ -d "$REPO/.godot" ] && cp -r "$REPO/.godot" "$dest/.godot"
 	( cd "$LOCAL_INPUTS" && tar -c --exclude=./android/build/build --exclude=./android/build/.gradle ./android ) | tar -x -C "$dest"
 	cp "$LOCAL_INPUTS/export_presets.cfg" "$dest/export_presets.cfg"
-	rm -rf "$dest/_visual_source" "$dest/docs" "$dest/store"
+	# docs/licenses stays: billing_plugin_test compares the plugin LICENSE with its copy (docs/* is export-excluded anyway)
+	rm -rf "$dest/_visual_source" "$dest/store"
+	find "$dest/docs" -mindepth 1 -maxdepth 1 ! -name licenses -exec rm -rf {} +
 	mkdir -p "$dest/build"; : > "$dest/build/.gdignore"
 }
 
