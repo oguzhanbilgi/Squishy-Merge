@@ -124,8 +124,10 @@ func _plugin_files() -> void:
 		and FileAccess.get_file_as_bytes("res://docs/licenses/billing/godot-google-play-billing_LICENSE.txt")
 			== FileAccess.get_file_as_bytes(PLUGIN_DIR + "/LICENSE"))
 	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
-	_c("A eklenti project.godot'ta ETKİN DEĞİL (owner dosyası — değişiklik isteği ayrı), AdMob eklentisi etkin",
-		not enabled.has(PLUGIN_DIR + "/plugin.cfg") and enabled.has("res://addons/AdmobPlugin/plugin.cfg"))
+	# Owner kararı 2026-10-28: Play ürünleri ancak BILLING izinli bir build yüklenince oluşturulabiliyor -> eklenti
+	# export'ta etkin; ücretli mağaza bayrakları KAPALI kalır (servis kurulmaz, satın alma sunulmaz).
+	_c("A eklenti project.godot'ta ETKİN (owner, 2026-10-28 — BILLING izni için), AdMob eklentisi etkin",
+		enabled.has(PLUGIN_DIR + "/plugin.cfg") and enabled.has("res://addons/AdmobPlugin/plugin.cfg"))
 	# Kapı: değiştirilmiş kopya → CODE; eksik dosya → CODE; klasör yok → engel yok.
 	DirAccess.make_dir_recursive_absolute(TAMPER_DIR + "/bin/release")
 	DirAccess.make_dir_recursive_absolute(TAMPER_DIR + "/bin/debug")
@@ -399,10 +401,10 @@ func _export_facts() -> void:
 	var exporter: String = FileAccess.get_file_as_string(PLUGIN_DIR + "/export_plugin.gd")
 	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
 	_c("E AAR + billing-ktx YALNIZ EditorExportPlugin ile eklenir; o da yalnız ETKİN EditorPlugin'in _enter_tree'sinde "
-		+ "kaydolur — eklenti etkin değil → Gradle derlemesine AAR / bağımlılık girmez",
+		+ "kaydolur — eklenti etkin (owner 2026-10-28) → AAR / billing-ktx (BILLING izni) Gradle derlemesine girer",
 		exporter.contains("extends EditorPlugin") and exporter.contains("func _enter_tree():")
 		and exporter.contains("add_export_plugin(export_plugin)") and exporter.contains("func _get_android_libraries(")
-		and not enabled.has(PLUGIN_DIR + "/plugin.cfg"))
+		and enabled.has(PLUGIN_DIR + "/plugin.cfg"))
 	# Entegrasyon (dalga 4): Main servisi YALNIZ fabrikadan kurar (`BillingService.create` — bayrak kapalıyken null, eklenti /
 	# singleton yokken null) ve Mağaza'ya sözleşme yüzeyiyle verir (`set_billing`). Sarmalayıcıyı (BillingClient /
 	# PlayBillingBackend) hiçbir ekran ya da Main örneklemez; Ana Sayfa / Mağaza servisin sınıfını bilmez.

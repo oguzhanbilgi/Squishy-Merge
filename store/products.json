@@ -1,5 +1,5 @@
 {
-  "_note": "Play one-time product definitions (no prices: the owner sets them in Play Console). IDs must equal IapCatalog.",
+  "_note": "Play one-time product definitions, created by tools/factory/play_products.py. IDs must equal IapCatalog. Prices are never in game code; usdPrice = owner-approved base price (2026-10-28); Play converts it per region (convertRegionPrices).",
   "products": [
     {
       "productId": "starter_pack_v1",
@@ -14,7 +14,8 @@
           "title": "Başlangıç Paketi",
           "description": "Yeni oyunculara tek seferlik teklif: her güçten 3 adet (Bomba, Büyütücü, Sarsıntı, Temizleyici) ve 500 Hamur. 72 saat görünür; yalnızca bir kez alınabilir."
         }
-      }
+      },
+      "usdPrice": "0.99"
     },
     {
       "productId": "power_mini_v1",
@@ -29,7 +30,8 @@
           "title": "Mini Güç Paketi",
           "description": "Her güçten 3 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 12 güç)."
         }
-      }
+      },
+      "usdPrice": "0.99"
     },
     {
       "productId": "power_super_v1",
@@ -44,7 +46,8 @@
           "title": "Süper Güç Paketi",
           "description": "Her güçten 6 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 24 güç)."
         }
-      }
+      },
+      "usdPrice": "1.99"
     },
     {
       "productId": "power_mega_v1",
@@ -59,7 +62,8 @@
           "title": "Mega Güç Paketi",
           "description": "Her güçten 12 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 48 güç)."
         }
-      }
+      },
+      "usdPrice": "2.99"
     },
     {
       "productId": "dough_small_v1",
@@ -74,7 +78,8 @@
           "title": "Küçük Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 400 Hamur."
         }
-      }
+      },
+      "usdPrice": "0.99"
     },
     {
       "productId": "dough_large_v1",
@@ -89,7 +94,8 @@
           "title": "Büyük Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 1.200 Hamur."
         }
-      }
+      },
+      "usdPrice": "1.99"
     },
     {
       "productId": "dough_giant_v1",
@@ -104,7 +110,8 @@
           "title": "Dev Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 3.000 Hamur."
         }
-      }
+      },
+      "usdPrice": "3.99"
     },
     {
       "productId": "remove_ads_lifetime_v1",
@@ -119,7 +126,8 @@
           "title": "Reklamları Kaldır",
           "description": "Banner reklamları ve otomatik tam ekran reklamları kapatır. Ödül için kendi isteğinle izlediğin reklamlar kullanılabilir kalır."
         }
-      }
+      },
+      "usdPrice": "2.99"
     }
   ]
 }

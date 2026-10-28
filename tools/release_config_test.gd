@@ -407,11 +407,11 @@ func _test_paid_billing_gate() -> void:
 	_test_paid_flag_scan()
 	var inputs: Dictionary = ReleaseReadiness.project_inputs({"name": "Android Release AAB", "options": {}}, "release")
 	_c("this project today: paid flag OFF (defaults AND loaded statics), scan clean, record NOT verified (template), no Play "
-		+ "licensing key, billing plugin not enabled; project_inputs carry all of them",
+		+ "licensing key, billing plugin ENABLED for export (owner 2026-10-28: BILLING permission so Play allows products); project_inputs carry all of them",
 		not ReleaseReadiness.paid_billing_enabled_in_code() and not bool(inputs["paid_billing_enabled"])
 		and (inputs["paid_flag_problems"] as Array).is_empty() and not bool(inputs["billing_release_verified"])
 		and not (inputs["billing_release_problems"] as Array).is_empty() and not bool(inputs["play_license_key_ok"])
-		and not bool(inputs["billing_plugin_enabled"]) and not ReleaseReadiness.play_license_key_ok()
+		and bool(inputs["billing_plugin_enabled"]) and not ReleaseReadiness.play_license_key_ok()
 		and not ReleaseReadiness.billing_release_verified(ReleaseReadiness.BILLING_RELEASE_CFG)
 		and FileAccess.file_exists(ReleaseReadiness.BILLING_RELEASE_CFG))
 	var tool_script: Script = load("res://tools/release/make_billing_record.gd") as Script
