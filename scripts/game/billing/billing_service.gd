@@ -1,6 +1,6 @@
 class_name BillingService
 extends Node
-## Real-money purchase service — 8 products (IapCatalog; docs/monetization/IAP_CONTRACT.md §2) incl. the TASK/062 Starter
+## Real-money purchase service — every IapCatalog product (8 + owner 2026-10-28 additions; docs/monetization/IAP_CONTRACT.md §2) incl. the TASK/062 Starter
 ## Pack. Connection state machine + Play product details (prices) + one purchase flow at a time + restore + acknowledge /
 ## consume. Backend-agnostic (BillingBackend: PlayBillingBackend in production, FakeBillingBackend in tests). NOT an
 ## autoload: a node under Main (MonetizationManager.create pattern) — integration by the lead (bill/INTEGRATION_STEPS.md).
@@ -155,6 +155,16 @@ func price_text(product_id: String) -> String:
 	return String((_details.get(product_id, {}) as Dictionary).get("formatted_price", ""))
 
 
+## Play's price in micros (0 = unknown) and currency — ONLY for the Shop's honest value labels (IapCatalog.value_labels);
+## never shown as a price.
+func price_micros(product_id: String) -> int:
+	return int((_details.get(product_id, {}) as Dictionary).get("price_micros", 0))
+
+
+func price_currency(product_id: String) -> String:
+	return String((_details.get(product_id, {}) as Dictionary).get("currency_code", ""))
+
+
 func can_purchase(product_id: String) -> bool:
 	if not IapCatalog.is_known(product_id) or not _flag_for(product_id):
 		return false
@@ -166,6 +176,11 @@ func can_purchase(product_id: String) -> bool:
 		return false
 	if not IapCatalog.is_consumable(product_id) and owns(product_id):
 		return false
+	# Owner 2026-10-28: `no_ads` is never sold twice (Remove Ads ↔ the no-ads bundle).
+	if IapCatalog.removes_ads(product_id) and ads_removed():
+		return false
+	if product_id == IapCatalog.VALUE_PACK:
+		return is_value_offer_visible()
 	if product_id == StarterPack.PRODUCT_ID:
 		return StarterPack.is_offer_visible(SaveManager.starter_offer_block(), StarterPack.now_unix(), true,
 			_play_owned.has(product_id), SaveManager.starter_ledger_ok())
@@ -253,6 +268,21 @@ func is_offer_visible(now: int = -1) -> bool:
 
 func remaining_sec(now: int = -1) -> int:
 	return SaveManager.starter_offer_remaining(now if now >= 0 else StarterPack.now_unix())
+
+
+## Owner 2026-10-28 — the one-time Value Pack follow-up offer (StarterPack follow-up window: after the starter offer expired
+## unbought, the same 72 h rule once more). Visible = flag + verifiable + Play price + window ACTIVE + not owned.
+func is_value_offer_visible(now: int = -1) -> bool:
+	if not IapCatalog.store_enabled or not purchases_verifiable():
+		return false
+	if price_text(IapCatalog.VALUE_PACK).is_empty() or owns(IapCatalog.VALUE_PACK):
+		return false
+	var at: int = now if now >= 0 else StarterPack.now_unix()
+	return SaveManager.value_offer_state(at) == StarterPack.State.ACTIVE
+
+
+func value_remaining_sec(now: int = -1) -> int:
+	return SaveManager.value_offer_remaining(now if now >= 0 else StarterPack.now_unix())
 
 
 func buy_starter_pack() -> bool:

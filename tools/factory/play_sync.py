@@ -9,7 +9,7 @@ immediately. Standard library only.
 
 Dry-run (read-only; the temporary edit it opens is deleted, never committed):
   token -> app record (edits.insert) -> listings en-US / tr-TR -> icon / featureGraphic / phoneScreenshots (sha1) ->
-  tracks + releases -> testers (Google Groups) per test track -> one-time products vs store/products.json (8 SKUs)
+  tracks + releases -> testers (Google Groups) per test track -> one-time products vs store/products.json (all IapCatalog SKUs)
 --apply (factory.ps1 asks for typed confirmation first): writes ONLY what differs -- listing texts and graphics -- in one
   edit and commits it. It never uploads an AAB, never changes a track / rollout, never creates or activates a product
   (product definitions are written to build/factory/play/products_to_create.json for the owner).
@@ -218,7 +218,7 @@ def main():
         try:
             have = {p["productId"]: p for p in play.call("GET", API + "/oneTimeProducts").get("oneTimeProducts", [])}
             missing = [p for p in pids if p not in have]
-            row("one-time products", "%d/8 exist in Play; missing: %s" % (8 - len(missing), ",".join(missing) or "none"),
+            row("one-time products", "%d/%d exist in Play; missing: %s" % (len(pids) - len(missing), len(pids), ",".join(missing) or "none"),
                 "OK" if not missing else "MISSING")
             for pid in pids:
                 if pid in have:

@@ -234,6 +234,9 @@ const DEFAULT_DATA: Dictionary = {
 	## anahtarı (yinelenen callback / aynı jeton ikinci kez vermez). Ham jeton / sipariş kimliği SAKLANMAZ. Bozuk defter
 	## ONARILMAZ (ham değer kalır; hak verme reddedilir) — StarterPack.sanitize_ledger.
 	"iap": {"version": 1, "granted": []},
+	## Nazik Reklamları Kaldır önerisi (owner kararı 2026-10-28 — GAME_DESIGN §12.4): o günün GERÇEK geçiş reklamı sayısı
+	## (`day_key` günü; gün değişince okumada 0) ve önerinin gösterildiği gün. Ödül / satın alma değil, yalnız sıklık.
+	"remove_ads_nudge": {"day_key": "", "interstitials": 0, "offered_day": ""},
 }
 
 
@@ -1320,11 +1323,13 @@ func starter_offer_remaining(now: int) -> int:
 ## bu gözlemde bittiyse yazar — açılış / öne dönüş başına en çok bir yazma, normal gezinme yazmaz. Döner: yazma denendi mi.
 ## Bayrak = StarterPack.flags_on() (RC P1-5): teklifi gösteren kuralla AYNI — yalnız ücretli mağaza bayrağı açıkken de
 ## pencere başlar (eski çifte bakmak teklifi hiç başlatmıyordu).
-func observe_starter_offer(now: int) -> bool:
+## Owner kararı 2026-10-28: varsayılan başlangıç olayı İLK KAYBEDİLEN sabit level round'u — Main yalnız o anda
+## `lost_round = true` geçer (StarterPack.FIRST_LOSS); diğer gözlemler yalnız yüksek su işaretini ilerletir.
+func observe_starter_offer(now: int, lost_round: bool = false) -> bool:
 	if not StarterPack.flags_on() or not StarterPack.is_valid_unix(now):
 		return false
 	var block: Dictionary = starter_offer_block()
-	if StarterPack.should_start(block, now, onboarding_completed()):
+	if StarterPack.should_start(block, now, onboarding_completed(), lost_round):
 		data[StarterPack.KEY_BLOCK] = StarterPack.after_start(block, now)
 		save_game()
 		return true
@@ -1334,6 +1339,22 @@ func observe_starter_offer(now: int) -> bool:
 	data[StarterPack.KEY_BLOCK] = observed["block"]
 	save_game()
 	return true
+
+
+## Değer Paketi takip teklifi (owner kararı 2026-10-28) — StarterPack.State; Başlangıç Paketi alınmışsa INELIGIBLE, Değer
+## Paketi bu kayda verilmişse PURCHASED. YAZMAZ.
+func value_offer_state(now: int) -> int:
+	if iap_owns(IapCatalog.VALUE_PACK):
+		return StarterPack.State.PURCHASED
+	if starter_pack_owned():
+		return StarterPack.State.INELIGIBLE
+	return StarterPack.follow_up_state(starter_offer_block(), now, starter_ledger_ok())
+
+
+func value_offer_remaining(now: int) -> int:
+	if value_offer_state(now) != StarterPack.State.ACTIVE:
+		return 0
+	return StarterPack.follow_up_remaining_sec(starter_offer_block(), now, starter_ledger_ok())
 
 
 ## Başlangıç Paketi hakkı — eski API (TASK/062 Phase 1B): `grant_iap_checked(StarterPack.PRODUCT_ID, ...)` ile AYNI.
@@ -1366,8 +1387,16 @@ func grant_iap_checked(product_id: String, token_hash: String, purchase_state: i
 		return StarterGrantResult.ALREADY_OWNED
 	if not consumable and not starter and StarterPack.ledger_has_active_product(ledger, product_id):
 		return StarterGrantResult.ALREADY_OWNED
-	if acknowledged and (consumable or (starter and StarterPack.restore_policy == StarterPack.RestorePolicy.MARK_OWNED_ONLY)):
+	# Onaylı (başka kayıtta verilmiş) satın alma: tüketilebilir hiç; içerikli tüketilmeyenler (Başlangıç / Değer Paketi,
+	# reklamsız paket — owner 2026-10-28) StarterPack.restore_policy'ye göre — MARK_OWNED_ONLY'de içerik YOK; `no_ads` taşıyan
+	# ürünün hakkı yine yeniden türetilir (yalnız defter kaydı, Hamur yok).
+	var entitlement_only: bool = false
+	if acknowledged and consumable:
 		return StarterGrantResult.RESTORE_SKIPPED
+	if acknowledged and StarterPack.restore_policy == StarterPack.RestorePolicy.MARK_OWNED_ONLY:
+		if not IapCatalog.removes_ads(product_id):
+			return StarterGrantResult.RESTORE_SKIPPED
+		entitlement_only = true
 	var next_ledger: Dictionary = StarterPack.ledger_after_grant(ledger, product_id, token_hash, now)
 	if (next_ledger["granted"] as Array).size() > StarterPack.LEDGER_CAP:
 		return StarterGrantResult.LEDGER_FULL
@@ -1376,6 +1405,8 @@ func grant_iap_checked(product_id: String, token_hash: String, purchase_state: i
 		keys.append(StarterPack.KEY_BLOCK)
 	var before: Dictionary = _purchase_snapshot(keys)
 	var grant: Dictionary = IapCatalog.grant_of(product_id)
+	if entitlement_only:
+		grant = {"powers": {}, "dough": 0, "entitlement": String(grant.get("entitlement", ""))}
 	var powers: Dictionary = grant.get("powers", {})
 	if not powers.is_empty():
 		var stock: Dictionary = _powerup_stock().duplicate()
@@ -1428,9 +1459,13 @@ func iap_owns(product_id: String) -> bool:
 	return StarterPack.ledger_has_active_product(iap_ledger(), product_id)
 
 
-## `no_ads` hakkı: etkin reklamsız kaydı. Bozuk defter → false (fail-closed; reklamlar normal).
+## `no_ads` hakkı: etkin reklamsız kaydı (Reklamları Kaldır YA DA owner 2026-10-28 reklamsız paket). Bozuk defter → false
+## (fail-closed; reklamlar normal).
 func iap_ads_removed() -> bool:
-	return iap_owns(IapCatalog.REMOVE_ADS)
+	for id: String in IapCatalog.ad_free_ids():
+		if iap_owns(id):
+			return true
+	return false
 
 
 ## Tüketim (consume) Play'de başarılı: kayıt "consumed" olur ve büyüme sınırı uygulanır (StarterPack.prune_ledger). Normal
@@ -1457,7 +1492,7 @@ func note_iap_query(present: Array) -> bool:
 	var before_owned: bool = iap_ads_removed()
 	var changed: bool = false
 	for entry: Dictionary in ledger.get("granted", []):
-		if String(entry.get("product", "")) != IapCatalog.REMOVE_ADS:
+		if not IapCatalog.removes_ads(String(entry.get("product", ""))):
 			continue
 		var token_hash: String = String(entry["token_sha256"])
 		var missing: int = int(entry.get("missing", 0))
@@ -1479,6 +1514,46 @@ func note_iap_query(present: Array) -> bool:
 	if entitlement_changed:
 		iap_entitlements_changed.emit()
 	return entitlement_changed
+
+
+# --- Reklamları Kaldır önerisi (owner kararı 2026-10-28) ---
+
+func _nudge_raw() -> Dictionary:
+	var raw: Variant = data.get("remove_ads_nudge", {})
+	var out: Dictionary = {"day_key": "", "interstitials": 0, "offered_day": ""}
+	if raw is Dictionary:
+		out["day_key"] = String((raw as Dictionary).get("day_key", ""))
+		out["interstitials"] = maxi(_safe_int((raw as Dictionary).get("interstitials", 0), 0), 0)
+		out["offered_day"] = String((raw as Dictionary).get("offered_day", ""))
+	return out
+
+
+## `day_key` gününün gerçek geçiş reklamı sayısı (yalnız okur).
+func interstitials_on(day_key: String) -> int:
+	var raw: Dictionary = _nudge_raw()
+	return int(raw["interstitials"]) if String(raw["day_key"]) == day_key else 0
+
+
+## Gerçek geçiş reklamı gösterildi (MonetizationManager.interstitial_shown): günün sayacı +1, tek normal yazma.
+func note_interstitial_shown(day_key: String) -> void:
+	var raw: Dictionary = _nudge_raw()
+	if String(raw["day_key"]) != day_key:
+		raw["day_key"] = day_key
+		raw["interstitials"] = 0
+	raw["interstitials"] = int(raw["interstitials"]) + 1
+	data["remove_ads_nudge"] = raw
+	save_game()
+
+
+func remove_ads_nudge_offered_day() -> String:
+	return String(_nudge_raw()["offered_day"])
+
+
+func mark_remove_ads_nudge_offered(day_key: String) -> void:
+	var raw: Dictionary = _nudge_raw()
+	raw["offered_day"] = day_key
+	data["remove_ads_nudge"] = raw
+	save_game()
 
 
 # --- Günlük giriş (M5) ---

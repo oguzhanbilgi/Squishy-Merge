@@ -11,6 +11,11 @@ extends Node
 ##   POWER-UPS      existing Dough powers (screen) + PACKS sub-header + Mini / Super / Mega tiles (3 columns)
 ##   DOUGH          Small / Large / Giant tiles (3 columns)
 ##   REMOVE ADS     one wide card (LIFETIME tag, what is removed / what stays, owned → "✓ OWNED")
+## Owner 2026-10-28: SPECIAL OFFER also holds the one-time VALUE PACK (wide card) while its follow-up window is open
+## (`is_value_offer_visible`, after the starter offer expired unbought); REMOVE ADS also holds the NO ADS + DOUGH bundle
+## (hidden for Remove Ads owners; when the bundle is owned the plain Remove Ads card hides — `no_ads` is sold once).
+## Honest value labels on the power / Dough packs (`IapCatalog.value_labels` over Play's real price micros; none when
+## unknown). The starter countdown text only for the ADULT band (`StarterPack.countdown_allowed`).
 ## A card shows only with Play's price (`price_text` non-empty) — or, for an owned lifetime product, its owned plate.
 ##
 ## Purchase: card CTA → `StorePurchaseDialog` confirm (dismissable) → BUY closes the window, then ONE `purchase()` call
@@ -36,6 +41,9 @@ var _content: VBoxContainer
 var _categories: ShopCategoryBar
 var _billing: Node = null
 var _built: bool = false
+## True while `_build` runs: a card signal fired on entering the tree (e.g. the starter card's `expired` from its first
+## timer read) must not refresh a half-built store.
+var _building: bool = false
 var _offer_header: Control
 var _offer_card: StarterPackCard
 var _offer_spacer: Control
@@ -112,6 +120,7 @@ func is_built() -> bool:
 ## Paid sections are created the first time the store is available (never while unavailable / flag OFF).
 func _build() -> void:
 	_built = true
+	_building = true
 	var free_spacer: Control = _content.get_node("FreeSpacer")
 	var power_grid: Control = _content.get_node("PowerGrid")
 	var skins_header: Control = _content.get_node("SkinsHeader")
@@ -126,7 +135,8 @@ func _build() -> void:
 	_offer_card.buy_pressed.connect(func() -> void: _request(IapCatalog.STARTER_PACK))
 	_offer_card.expired.connect(refresh)
 	_offer_spacer = _spacer("OfferSpacer")  # i18n-ok düğüm adı
-	_insert_after(free_spacer, [_offer_header, _offer_card, _offer_spacer])
+	var value_card: StoreProductCard = _card(IapCatalog.VALUE_PACK, true)
+	_insert_after(free_spacer, [_offer_header, _offer_card, value_card, _offer_spacer])
 	# POWER-UPS packs right under the Dough power grid.
 	_packs_header = _sub_header("PacksHeader", "SHOP_PACKS")  # i18n-ok düğüm adı
 	_packs_grid = _grid("PackGrid")  # i18n-ok düğüm adı
@@ -146,6 +156,7 @@ func _build() -> void:
 	_content.add_child(_ads_spacer)
 	_content.add_child(_ads_header)
 	_content.add_child(_card(IapCatalog.REMOVE_ADS, true))
+	_content.add_child(_card(IapCatalog.NO_ADS_BUNDLE, true))
 	# Category chips at their places in the order.
 	_categories.add_category(KEY_OFFER, StoreText.t("SHOP_CAT_OFFER"), OFFER_ART, null,
 		_categories.keys().find(&"powers"))
@@ -157,6 +168,7 @@ func _build() -> void:
 	_dialog.confirmed.connect(_on_confirmed)
 	_dialog.visibility_changed.connect(func() -> void: overlay_changed.emit())
 	_screen.add_child(_dialog)
+	_building = false
 
 
 func _card(id: String, wide: bool) -> StoreProductCard:
@@ -245,12 +257,16 @@ func _insert_before(anchor: Control, nodes: Array) -> void:
 ## Visibility + state of every paid section / card / chip from the service (read-only). Called by the Shop on entry, on
 ## every service signal and after the offer timer runs out.
 func refresh() -> void:
+	if _building:
+		return
 	var on: bool = is_available()
 	if on and not _built:
 		_build()
 	if not _built:
 		return
-	var offer_shown: bool = on and _refresh_offer()
+	var starter_shown: bool = on and _refresh_offer()
+	var offer_shown: bool = starter_shown
+	_offer_card.visible = starter_shown
 	var packs_shown: bool = false
 	var dough_shown: bool = false
 	var ads_shown: bool = false
@@ -259,14 +275,18 @@ func refresh() -> void:
 		var shown: bool = on and _refresh_card(card)
 		card.visible = shown
 		match int(IapCatalog.find(id)["category"]):
+			IapCatalog.Category.SPECIAL_OFFER:
+				offer_shown = offer_shown or shown
 			IapCatalog.Category.POWER_UPS:
 				packs_shown = packs_shown or shown
 			IapCatalog.Category.DOUGH:
 				dough_shown = dough_shown or shown
 			IapCatalog.Category.REMOVE_ADS:
 				ads_shown = ads_shown or shown
-	for node: Control in [_offer_header, _offer_card, _offer_spacer]:
+	for node: Control in [_offer_header, _offer_spacer]:
 		node.visible = offer_shown
+	if on:
+		_apply_value_labels()
 	_packs_header.visible = packs_shown
 	_packs_grid.visible = packs_shown
 	for node: Control in [_dough_header, _dough_grid, _dough_spacer]:
@@ -293,6 +313,7 @@ func _refresh_offer() -> bool:
 	var pending: bool = st == StoreBillingPort.PurchaseStatus.PAYMENT_PENDING
 	if not (busy or pending or bool(_billing.is_offer_visible())):
 		return false
+	_offer_card.show_countdown = StarterPack.countdown_allowed()
 	_offer_card.set_price_text(price)
 	if pending:
 		_offer_card.set_mode(StarterPackCard.Mode.PAYMENT_PENDING)
@@ -308,11 +329,42 @@ func _refresh_card(card: StoreProductCard) -> bool:
 	var id: String = card.product_id()
 	var price: String = _price(id)
 	var lifetime_owned: bool = not IapCatalog.is_consumable(id) and _owns(id)
+	# Owner 2026-10-28: the Value Pack is an offer — shown only while its window is open (or its purchase is in flight /
+	# pending), never as an owned plate.
+	if id == IapCatalog.VALUE_PACK:
+		var st: int = _status(id)
+		var busy: bool = st == StoreBillingPort.PurchaseStatus.LAUNCHING or st == StoreBillingPort.PurchaseStatus.SAVE_PENDING \
+			or st == StoreBillingPort.PurchaseStatus.PAYMENT_PENDING
+		if lifetime_owned or price.is_empty() or not (busy or _value_offer_visible()):
+			return false
+	# `no_ads` is sold once: bundle hidden for Remove Ads owners, Remove Ads hidden once the bundle is owned.
+	if id == IapCatalog.NO_ADS_BUNDLE and _owns(IapCatalog.REMOVE_ADS):
+		return false
+	if id == IapCatalog.REMOVE_ADS and _owns(IapCatalog.NO_ADS_BUNDLE):
+		return false
 	if price.is_empty() and not lifetime_owned:
 		return false
 	card.set_price_text(price)
 	card.set_card_state(card_state_for(id))
 	return true
+
+
+func _value_offer_visible() -> bool:
+	return is_available() and _billing.has_method("is_value_offer_visible") and bool(_billing.is_value_offer_visible())
+
+
+## Owner 2026-10-28 honest labels: BEST VALUE / +N% from Play's real price micros (same currency); unknown → none.
+func _apply_value_labels() -> void:
+	var micros: Dictionary = {}
+	var currency: Dictionary = {}
+	if _billing.has_method("price_micros"):
+		for id: String in _cards:
+			micros[id] = int(_billing.price_micros(id))
+			currency[id] = String(_billing.price_currency(id)) if _billing.has_method("price_currency") else ""
+	var labels: Dictionary = IapCatalog.value_labels(micros, currency)
+	for id: String in _cards:
+		var info: Dictionary = labels.get(id, {})
+		(_cards[id] as StoreProductCard).set_value_labels(bool(info.get("best", false)), int(info.get("bonus_pct", 0)))
 
 
 ## Service state → card state (also used by tests).

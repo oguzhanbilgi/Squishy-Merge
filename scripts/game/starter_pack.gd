@@ -30,7 +30,8 @@ extends RefCounted
 ##
 ## OWNER KARARLARI (Phase 0 08_OWNER_DECISION_MATRIX — varsayılanlar Phase 0 önerisi, hepsi ONAY BEKLİYOR):
 ##   PRODUCT_ID         D-B1/D-P1 — Play Console'da owner oluşturur; "starter_pack_v1" yalnız öneri
-##   START_TRIGGER      D-E1 — öneri S2: onboarding tamamlanınca
+##   START_TRIGGER      D-E1 — OWNER KARARI 2026-10-28: oyuncunun İLK KAYBEDİLEN round'undan sonra (FIRST_LOSS; önce öneri S2:
+##                      onboarding tamamlanınca)
 ##   LEGACY_POLICY      D-E2 — öneri: bloksuz eski kayıt UYGUN DEĞİL
 ##   RESTORE_POLICY     D-B4 — öneri: Play'de sahip olunan (onaylı) ürün boş / yeni kayıtta BİR KEZ yeniden verilir
 ##   İade (refund)      D-B5 — yerel geri alma YOK (harcanmış güç / Hamur geri alınamaz); bkz. DOC_NOTES
@@ -78,10 +79,14 @@ const STATUS_PURCHASED: String = "purchased"
 const STATUSES: Array[String] = ["none", "active", "ineligible", "purchased"]
 
 ## Pencere ne zaman başlar (OWNER KARARI D-E1).
-##   ONBOARDING_COMPLETE  öneri S2 — tutorial bitince / atlanınca ilk gözlem noktası (Main: tamamlanma + açılış + öne dönüş)
+##   ONBOARDING_COMPLETE  eski öneri S2 — tutorial bitince / atlanınca ilk gözlem noktası (Main: tamamlanma + açılış + öne dönüş)
 ##   FIRST_LAUNCH         S1 — kaydın ilk gözlem noktası (tutorial süresini de sayar)
-enum StartTrigger { ONBOARDING_COMPLETE, FIRST_LAUNCH }
-const START_TRIGGER_DEFAULT: StartTrigger = StartTrigger.ONBOARDING_COMPLETE
+##   FIRST_LOSS           OWNER KARARI 2026-10-28 (varsayılan) — oyuncunun ilk KAYBEDİLEN sabit level round'u (Main
+##                        `_on_round_finished`: kayıp + Sonsuz değil + meydan okuma değil). Bayrak kapalıyken kayıp pencereyi
+##                        başlatmaz; mağaza açıldıktan sonraki ilk kayıp başlatır. ADULT'ta 72 saat geri sayım görünür, TEEN'de
+##                        (13–17) sayaç METNİ yok (`countdown_allowed`) — pencere yine sessizce geçerli.
+enum StartTrigger { ONBOARDING_COMPLETE, FIRST_LAUNCH, FIRST_LOSS }
+const START_TRIGGER_DEFAULT: StartTrigger = StartTrigger.FIRST_LOSS
 static var start_trigger: StartTrigger = START_TRIGGER_DEFAULT
 
 ## Bloğu OLMAYAN (Phase 1B öncesi) kayıt (OWNER KARARI D-E2).
@@ -217,12 +222,16 @@ static func state(block: Dictionary, now: int, ledger_ok: bool = true) -> State:
 	return State.ACTIVE
 
 
-## Pencere bu gözlemde başlamalı mı (START_TRIGGER)? Yalnız status none + geçerli saat.
-static func should_start(block: Dictionary, now: int, onboarding_done: bool) -> bool:
+## Pencere bu gözlemde başlamalı mı (START_TRIGGER)? Yalnız status none + geçerli saat. `lost_round`: bu gözlem bir
+## kaybedilen sabit level round'unun bitişi (FIRST_LOSS).
+static func should_start(block: Dictionary, now: int, onboarding_done: bool, lost_round: bool = false) -> bool:
 	if String(block.get("status", "")) != STATUS_NONE or not is_valid_unix(now):
 		return false
-	if start_trigger == StartTrigger.FIRST_LAUNCH:
-		return true
+	match start_trigger:
+		StartTrigger.FIRST_LAUNCH:
+			return true
+		StartTrigger.FIRST_LOSS:
+			return onboarding_done and lost_round
 	return onboarding_done
 
 
@@ -245,10 +254,12 @@ static func after_observe(block: Dictionary, now: int) -> Dictionary:
 	var seen: int = int(block.get("seen_max_unix", 0))
 	if now <= seen:
 		return out
-	var was_open: bool = seen - start < WINDOW_SEC
+	# Owner 2026-10-28: takip teklifi (Değer Paketi) başlangıç penceresinin ARDINDAN aynı uzunlukta bir pencere daha —
+	# gözlem FOLLOW_UP_END_SEC'e kadar sürer; iki sınır (72 sa / 144 sa) aşıldığı gözlemde hemen kalıcılaşır.
+	var was_open: bool = seen - start < FOLLOW_UP_END_SEC
 	if not was_open:
 		return out
-	var ends_now: bool = now - start >= WINDOW_SEC
+	var ends_now: bool = (seen - start < WINDOW_SEC and now - start >= WINDOW_SEC) or now - start >= FOLLOW_UP_END_SEC
 	if now - seen < SEEN_PERSIST_STEP_SEC and not ends_now:
 		return out
 	var next: Dictionary = block.duplicate()
@@ -276,6 +287,42 @@ static func is_offer_visible(block: Dictionary, now: int, details_loaded: bool, 
 ## Teklif bayrakları: eski Başlangıç Paketi çifti (billing + teklif) YA DA ücretli mağaza bayrağı (IapCatalog.store_enabled).
 static func flags_on() -> bool:
 	return (billing_enabled and offer_enabled) or IapCatalog.store_enabled
+
+
+# --- Takip teklifi: Değer Paketi (owner kararı 2026-10-28) ---------------------------------------------------------------
+#
+# Başlangıç Paketi ALINMADAN pencere biterse (EXPIRED) `value_pack_v1` aynı pencere kuralıyla bir kez sunulur: başlangıç
+# penceresinin bitişinden (start + WINDOW_SEC) itibaren WINDOW_SEC daha. Ayrı kayıt anahtarı YOK — aynı blok + aynı yüksek su
+# işareti (saat geri alınınca uzamaz). Başlangıç Paketi alınmışsa, blok uygun değilse ya da defter bozuksa takip teklifi yok.
+
+## Değer Paketi (IapCatalog.VALUE_PACK) penceresinin sonu (başlangıçtan saniye) = iki pencere.
+const FOLLOW_UP_END_SEC: int = WINDOW_SEC * 2
+
+
+## Takip teklifi durumu: NOT_STARTED (başlangıç penceresi sürüyor / başlamadı) · ACTIVE · EXPIRED · INELIGIBLE (başlangıç
+## paketi alındı / blok uygun değil / defter bozuk) · CLOCK_INVALID.
+static func follow_up_state(block: Dictionary, now: int, ledger_ok: bool = true) -> State:
+	var base: State = state(block, now, ledger_ok)
+	match base:
+		State.PURCHASED, State.INELIGIBLE, State.CLOCK_INVALID:
+			return State.INELIGIBLE if base == State.PURCHASED else base
+		State.NOT_STARTED, State.ACTIVE:
+			return State.NOT_STARTED
+	if elapsed_sec(block, now) >= FOLLOW_UP_END_SEC:
+		return State.EXPIRED
+	return State.ACTIVE
+
+
+static func follow_up_remaining_sec(block: Dictionary, now: int, ledger_ok: bool = true) -> int:
+	if follow_up_state(block, now, ledger_ok) != State.ACTIVE:
+		return 0
+	return maxi(FOLLOW_UP_END_SEC - elapsed_sec(block, now), 0)
+
+
+## Geri sayım METNİ gösterilebilir mi (owner kararı 2026-10-28; Play / politika: TEEN 13–17'ye aciliyet / FOMO baskısı yok):
+## yalnız ADULT yaş bandında. TEEN / bilinmeyen bantta pencere aynen geçerli, yalnız sayaç görünmez.
+static func countdown_allowed() -> bool:
+	return SaveManager.stored_age_band(AgeGate.today()) == AgeGate.Band.ADULT
 
 
 ## Kalan süre metni (TEXT-LIGHT, owner onayı bekliyor): > 24 saat "2G 5S" (gün · saat); ≤ 24 saat "05:12:09".

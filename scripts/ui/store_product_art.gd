@@ -6,7 +6,8 @@ extends Control
 ##   power packs   2×2 power-up art, each with a "×N" count chip (N = IapCatalog `powers`, each of the 4 power-ups)
 ##   dough packs   big Dough art + amount chip ("1.200")
 ##   remove ads    drawn "no ads" mark: candy disc + film picto + coral ring and slash
-##   starter pack  4 power-ups ×3 + Dough 500 in one row
+##   starter pack  4 power-ups ×3 + Dough 500 in one row (value pack: ×6 + 1.200 — owner 2026-10-28)
+##   no-ads bundle "no ads" mark + Dough tile with the amount (owner 2026-10-28)
 ## Counts come from `IapCatalog` (single source) — never typed here.
 
 const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
@@ -14,6 +15,8 @@ const DOUGH_ART: Texture2D = preload("res://assets/visual/ui/icon_dough.png")
 var _product_id: String = ""
 var _box: float = 120.0
 var _no_ads: bool = false
+## The no-ads mark's box when the art also shows Dough (bundle); empty = whole art.
+var _mark_rect: Rect2 = Rect2()
 
 
 static func create(product_id: String, box: float) -> StoreProductArt:
@@ -35,6 +38,16 @@ func setup(product_id: String, box: float) -> void:
 		child.queue_free()
 	var product: Dictionary = IapCatalog.find(product_id)
 	_no_ads = not product.is_empty() and not String(product["entitlement"]).is_empty()
+	_mark_rect = Rect2()
+	if _no_ads and int(product["dough"]) > 0:
+		# Owner 2026-10-28 bundle: mark (left) + Dough tile (right).
+		custom_minimum_size = Vector2(box * 1.8, box)
+		_mark_rect = Rect2(Vector2.ZERO, Vector2(box, box))
+		var tile: Control = _tile(DOUGH_ART, box * 0.78, StoreText.amount(int(product["dough"])))
+		tile.position = Vector2(box * 1.0, box * 0.11)
+		add_child(tile)
+		queue_redraw()
+		return
 	if product.is_empty() or _no_ads:
 		custom_minimum_size = Vector2(box, box)
 		queue_redraw()
@@ -132,8 +145,9 @@ func _tile(tex: Texture2D, cell: float, count_text: String) -> Control:
 func _draw() -> void:
 	if not _no_ads:
 		return
-	var c: Vector2 = size * 0.5
-	var d: float = minf(size.x, size.y) * 0.86
+	var area: Rect2 = _mark_rect if _mark_rect.has_area() else Rect2(Vector2.ZERO, size)
+	var c: Vector2 = area.position + area.size * 0.5
+	var d: float = minf(area.size.x, area.size.y) * 0.86
 	UiKit.draw_candy_circle(self, c, d, UiTokens.PINK, UiTokens.PINK.darkened(0.35), 4.0, 4.0,
 		UiTokens.DEPTH_RESTING, Color.WHITE, 4.0, 0.24)
 	var film: Texture2D = UiKit.icon_texture("movie")

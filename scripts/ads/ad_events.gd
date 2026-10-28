@@ -38,7 +38,7 @@ const NAMES: Array[StringName] = [
 	&"daily_popup_shown", &"daily_popup_closed", &"daily_free_chest_claimed",
 	&"daily_ad_chest_requested", &"daily_ad_chest_earned", &"daily_dough_requested",
 	&"daily_dough_earned", &"daily_chest_result",
-	&"result_double_requested", &"result_double_earned",
+	&"result_double_requested", &"result_double_earned", &"remove_ads_nudge_shown",
 ]
 
 static var _listeners: Array[Callable] = []

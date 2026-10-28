@@ -55,7 +55,9 @@ const SCHEMA_KEYS: Array[String] = ["age_ad_band", "daily_challenge", "daily_rew
 	# Yerelleştirme (2026-10-20): oyun dili ("en" varsayılan; Localization).
 	"language",
 	# Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): Ayarlar anahtarı + izin bir kez soruldu mu.
-	"notifications_enabled", "notification_permission_asked"]
+	"notifications_enabled", "notification_permission_asked",
+	# Owner 2026-10-28 (GAME_DESIGN §12.4): nazik Reklamları Kaldır önerisi — günün gerçek geçiş reklamı sayısı + gösterim günü.
+	"remove_ads_nudge"]
 
 var _fails: int = 0
 var _checks: int = 0
@@ -413,7 +415,7 @@ func _save_manager_integration() -> void:
 	for key in SCHEMA_KEYS:
 		expected.append(key)
 	expected.sort()
-	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap + language + bildirim (sabit %d anahtar)" % expected.size(), keys == expected)
+	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap + language + bildirim + remove_ads_nudge (sabit %d anahtar)" % expected.size(), keys == expected)
 
 	# Eski (TASK/043 dönemi) kayıt: normal yüklenir, TASK/044 + TASK/045 göçleri bellekte.
 	var legacy: Dictionary = {"highest_level_unlocked": 4, "level_stars": {"1": 2, "2": 3, "3": 3},

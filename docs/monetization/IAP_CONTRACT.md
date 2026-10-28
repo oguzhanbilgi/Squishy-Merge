@@ -13,6 +13,17 @@ backend, production AdMob ids, AAB upload, owner save changes, touching other QA
 > evidence — see `docs/ANDROID_RELEASE_CHECKLIST.md` #30–#35. GAME_DESIGN locked economy numbers are unchanged
 > (ALT-A / ALT-D are NOT approved).
 
+> **Owner decision 2026-10-28 (code on `sprint/integration-wave4`; store flag still OFF):** +2 products —
+> `no_ads_bundle_v1` (NON_CONSUMABLE, `no_ads` + 1.000 Dough, USD 4.99; never sold to a Remove Ads owner, and the plain
+> Remove Ads card hides for a bundle owner), and `value_pack_v1` (NON_CONSUMABLE, 6× each power + 1.200 Dough, USD 2.99; the
+> one-time follow-up offer in the 72 h after the starter offer expired unbought — `StarterPack.follow_up_state`, no new
+> save key). The starter window now starts
+> at the player's FIRST LOST fixed-level round (`StarterPack.FIRST_LOSS`); its countdown text shows only for ADULT.
+> §3's "no savings %" rule is refined: HONEST value labels only, computed from Play's real price micros
+> (`IapCatalog.value_labels`, `BillingService.price_micros` / `price_currency`), never invented; unknown → none.
+> Restore: acknowledged content non-consumables (starter / value pack / bundle) follow `StarterPack.restore_policy`; with
+> MARK_OWNED_ONLY the bundle still re-derives `no_ads` (ledger entry, no Dough). `iap_ads_removed()` = any `no_ads` product.
+
 ## 1. Catalog (single source: `IapCatalog`)
 8 products, no prices in code. NON_CONSUMABLE: `starter_pack_v1` (3× each power + 500 Dough, 72 h offer, once ever),
 `remove_ads_lifetime_v1` (entitlement `no_ads`). CONSUMABLE: `power_mini_v1` 3× each, `power_super_v1` 6× each,

@@ -40,6 +40,11 @@ const FORCED_INTERSTITIAL_MIN_INTERVAL_SEC: float = 300.0
 ## Herhangi bir tam ekran reklam kapanışından sonra geçiş reklamı beklemesi (aktif sn) — art arda iki tam ekran reklam
 ## yok. M8.9-02'den beri aynı.
 const FULLSCREEN_AD_COOLDOWN_SEC: float = 60.0
+## Owner kararı 2026-10-28 — nazik Reklamları Kaldır önerisi (GAME_DESIGN §12.4): o günün bu sayıncı GERÇEK geçiş
+## reklamından (SDK "gösterildi") sonra, sonraki sakin kabuk anında; günde en çok REMOVE_ADS_NUDGE_PER_DAY kez; sahiplerine
+## asla; yalnız ücretli mağaza açıkken; geri sayım yok.
+const REMOVE_ADS_NUDGE_AFTER_INTERSTITIALS: int = 3
+const REMOVE_ADS_NUDGE_PER_DAY: int = 1
 
 const GAME_BOARD_SCRIPT: String = "res://scripts/game/game_board.gd"
 

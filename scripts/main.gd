@@ -129,6 +129,8 @@ var _billing: BillingService = null
 static var billing_backend_override: BillingBackend = null
 ## Ana Sayfa OfferSlot'undaki Başlangıç Paketi kartı (yalnız servis varken ve teklif gösterilebilirken kurulur).
 var _home_offer: StarterPackCard = null
+## Owner kararı 2026-10-28 — nazik Reklamları Kaldır önerisi (yalnız ücretli mağaza açıkken kurulur).
+var _ads_nudge: RemoveAdsNudge = null
 
 ## --- Nötr yaş ekranı + yaş bandı yönlendirmesi (TASK/043 — AGE_BAND_ROUTING.md) ---
 ## Yalnız reklam yöneticisi varken (Android + eklenti) devrededir: yaş, reklam
@@ -254,6 +256,7 @@ func _ready() -> void:
 		_ads.set_ads_removed(SaveManager.iap_ads_removed())
 		add_child(_ads)
 		_ads.rewarded_availability_changed.connect(_on_rewarded_availability_changed)
+		_ads.interstitial_shown.connect(_on_interstitial_shown)
 		_ads.banner_slot_changed.connect(_on_banner_slot_changed)
 		set_rewarded_provider(_ads)
 	_result = ROUND_RESULT_SCENE.instantiate()
@@ -689,6 +692,7 @@ func _show_tab(tab: int, auto_daily: bool = true) -> void:
 	# gösterilmediyse (açılış oyun içindeyken ertelenmişse) şimdi.
 	if auto_daily:
 		_maybe_auto_open_daily_rewards()
+		_maybe_offer_remove_ads()
 
 
 # --- Ayarlar (M8.5-10) ---
@@ -921,6 +925,10 @@ func _notification(what: int) -> void:
 	if _daily_rewards != null and _daily_rewards.visible:
 		_daily_rewards.close_popup()
 		return
+	# Owner 2026-10-28: Reklamları Kaldır önerisi — geri kapatır (hiçbir şey alınmaz).
+	if _ads_nudge != null and _ads_nudge.visible:
+		_ads_nudge.close_nudge()
+		return
 	# TASK/046: GÖREVLER penceresi — geri kapatır, Ana Sayfa'da kalınır.
 	if _missions != null and _missions.handle_back():
 		return
@@ -1097,6 +1105,11 @@ func _setup_billing() -> void:
 	_screens[3].set_billing(_billing)
 	SaveManager.observe_starter_offer(StarterPack.now_unix())
 	_refresh_home_offer()
+	if IapCatalog.store_enabled:
+		_ads_nudge = RemoveAdsNudge.new()
+		_ads_nudge.buy_requested.connect(_on_nudge_buy)
+		_ads_nudge.closed.connect(func() -> void: settle_touch_input())
+		add_child(_ads_nudge)
 
 
 ## Testler / harness: kurulmuş servis (bayrak kapalıyken null).
@@ -1142,6 +1155,8 @@ func _refresh_home_offer() -> void:
 		_home_offer.buy_pressed.connect(_on_home_offer_buy)
 		_home_offer.expired.connect(_refresh_home_offer)
 		slot.add_child(_home_offer)
+	# Owner 2026-10-28: geri sayım metni yalnız ADULT bandında (TEEN'de aciliyet baskısı yok).
+	_home_offer.show_countdown = StarterPack.countdown_allowed()
 	_home_offer.set_price_text(_billing.price_text(IapCatalog.STARTER_PACK))
 	_home_offer.set_mode(mode as StarterPackCard.Mode)
 	slot.visible = true
@@ -1163,6 +1178,58 @@ func _home_offer_mode() -> int:
 	if busy or not _billing.can_purchase(id):
 		return StarterPackCard.Mode.BUSY
 	return StarterPackCard.Mode.OFFER
+
+
+## Owner kararı 2026-10-28 (GAME_DESIGN §12.4): o günün AdPolicy.REMOVE_ADS_NUDGE_AFTER_INTERSTITIALS. gerçek geçiş
+## reklamı sayıldı — öneri bir sonraki sakin kabuk anında (`_maybe_offer_remove_ads`).
+func _on_interstitial_shown() -> void:
+	SaveManager.note_interstitial_shown(DailyRewards.day_key())
+
+
+## Nazik Reklamları Kaldır önerisi: sakin kabuk anı (oyun / sonuç / tutorial / başka pencere / tam ekran reklam yok), ücretli
+## mağaza açık + fiyat yüklü, reklamsız DEĞİL, bugün ≥ 3 gerçek geçiş reklamı, bugün henüz gösterilmedi. Geri sayım YOK.
+func _maybe_offer_remove_ads() -> bool:
+	if _ads_nudge == null or _billing == null or not is_instance_valid(_billing) or not _billing.is_store_available():
+		return false
+	if SaveManager.iap_ads_removed() or _ads_nudge.visible or is_tutorial_active():
+		return false
+	var day: String = DailyRewards.day_key()
+	if SaveManager.interstitials_on(day) < AdPolicy.REMOVE_ADS_NUDGE_AFTER_INTERSTITIALS \
+			or SaveManager.remove_ads_nudge_offered_day() == day:
+		return false
+	if (_board != null and is_instance_valid(_board)) or _result.visible:
+		return false
+	if _ads != null and _ads.fullscreen_ad_active():
+		return false
+	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
+			_challenge_sheet, _age_panel]:
+		if layer != null and layer.visible:
+			return false
+	if (_screens.size() > 4 and _screens[4].has_open_overlay()) or (_screens.size() > 2 and _screens[2].is_detail_open()):
+		return false
+	if _screens.size() > 3 and _screens[3].store() != null and _screens[3].store().is_dialog_open():
+		return false
+	var prices: Dictionary = {}
+	for id: String in IapCatalog.ad_free_ids():
+		if _billing.can_purchase(id):
+			prices[id] = _billing.price_text(id)
+	if not _ads_nudge.open_nudge(prices):
+		return false
+	SaveManager.mark_remove_ads_nudge_offered(day)
+	settle_touch_input()
+	AdEvents.emit(&"remove_ads_nudge_shown", {"day_key": day})
+	return true
+
+
+func remove_ads_nudge() -> RemoveAdsNudge:
+	return _ads_nudge
+
+
+## Öneriden bir ürün: Mağaza açılır ve AYNI onay penceresi gelir (onaysız satın alma yok).
+func _on_nudge_buy(id: String) -> void:
+	_show_tab(3, false)
+	_screens[3].store().request_purchase(id)
+	_screens[3].scroll_to_section.call_deferred(ShopStore.KEY_ADS, false)
 
 
 ## Ana Sayfa kartının fiyatı: Mağaza açılır ve AYNI onay penceresi (StorePurchaseDialog) gelir — onaysız satın alma yok.
@@ -2142,6 +2209,12 @@ func _on_round_finished(won: bool) -> void:
 	# sandık / reklam YOK; terk edilen round bu yola hiç girmez.
 	var missions: Dictionary = SaveManager.record_mission_round(merges, fixed_cleared, false)
 	SaveManager.record_round_finished(GameState.highest_tier_created, xp_award)
+	# Owner kararı 2026-10-28: Başlangıç Paketi penceresi oyuncunun İLK KAYBEDİLEN sabit level round'uyla başlar
+	# (StarterPack.FIRST_LOSS; bayraklar kapalıyken hiçbir şey yazmaz). Tutorial round'u kaybedilemez; meydan okuma bu
+	# işleyiciye girmez.
+	if not won and not _current_level.is_endless and not is_tutorial_active():
+		if SaveManager.observe_starter_offer(StarterPack.now_unix(), true):
+			_refresh_home_offer()
 
 	var rewards: Array[ChestReward] = _collect_rewards(won, merges)
 	# Sonuç ekranının kompakt ilerleme özeti: yalnız BU round'un XP'si ve bu round'un

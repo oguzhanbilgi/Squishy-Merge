@@ -376,17 +376,20 @@ func _scenarios(product: String) -> void:
 # --- All 8 grants ---------------------------------------------------------------------------------------------------------
 
 func _all_grants() -> void:
-	print("-- all 8 products grant exactly IapCatalog.grant_of")
+	print("-- all catalog products grant exactly IapCatalog.grant_of")
 	var wrong: Array[String] = []
 	for id: String in IapCatalog.ids():
-		_boot_fresh({})
+		# Owner 2026-10-28: the Value Pack is sold only in its follow-up window (starter offer expired unbought).
+		_boot_fresh(_value_window() if id == IapCatalog.VALUE_PACK else {})
 		if not _s.purchase(id):
 			wrong.append(id + ":no-launch")
 			continue
 		_f.complete_purchase(id, BillingBackend.PurchaseState.PURCHASED, "g-" + id)
 		if _state() != _after(id, 1):
 			wrong.append(id)
-	_c("8/8 products: stocks + Dough exactly as the catalog (%s)" % str(wrong), wrong.is_empty())
+	_c("%d/%d products: stocks + Dough exactly as the catalog (%s)" % [IapCatalog.ids().size() - wrong.size(),
+		IapCatalog.ids().size(), str(wrong)], wrong.is_empty())
+	_owner_1028()
 	_boot_fresh({})
 	_s.purchase(IapCatalog.STARTER_PACK)
 	_f.complete_purchase(IapCatalog.STARTER_PACK, BillingBackend.PurchaseState.PURCHASED, "st1")
@@ -670,6 +673,68 @@ func _granted_once(product: String) -> bool:
 
 func _ads_removed_expected(product: String) -> bool:
 	return SaveManager.iap_ads_removed() == (product == N)
+
+
+func _value_window() -> Dictionary:
+	var start: int = T0 - StarterPack.WINDOW_SEC - 10
+	return {"starter_offer": {"version": 1, "status": "active", "start_unix": start, "seen_max_unix": start}}
+
+
+## Owner 2026-10-28: no-ads bundle (no_ads + 1.000, never sold twice), Value Pack follow-up window, honest value labels.
+func _owner_1028() -> void:
+	print("-- owner 2026-10-28: no-ads bundle / value pack / honest labels")
+	_boot_fresh({})
+	var b0: Array = _state()
+	var bundle_ok: bool = _s.can_purchase(IapCatalog.NO_ADS_BUNDLE) and _s.purchase(IapCatalog.NO_ADS_BUNDLE)
+	_f.complete_purchase(IapCatalog.NO_ADS_BUNDLE, BillingBackend.PurchaseState.PURCHASED, "nb1")
+	_c("bundle: no_ads ON + exactly +1.000 Dough, owned; Remove Ads and the bundle not purchasable again", bundle_ok
+		and SaveManager.iap_ads_removed() and _state() == [b0[0], b0[1], b0[2], b0[3], int(b0[4]) + 1000]
+		and _s.owns(IapCatalog.NO_ADS_BUNDLE) and not _s.can_purchase(IapCatalog.REMOVE_ADS)
+		and not _s.can_purchase(IapCatalog.NO_ADS_BUNDLE))
+	_boot_fresh({})
+	_s.purchase(IapCatalog.REMOVE_ADS)
+	_f.complete_purchase(IapCatalog.REMOVE_ADS, BillingBackend.PurchaseState.PURCHASED, "ra1")
+	_c("Remove Ads owner: the bundle is NOT purchasable (no_ads sold once)", SaveManager.iap_ads_removed()
+		and not _s.can_purchase(IapCatalog.NO_ADS_BUNDLE) and not _s.purchase(IapCatalog.NO_ADS_BUNDLE))
+	_boot_fresh({})
+	_c("value pack: hidden / not purchasable while the starter window is open", not _s.is_value_offer_visible()
+		and not _s.can_purchase(IapCatalog.VALUE_PACK))
+	_boot_fresh(_value_window())
+	var v0: Array = _state()
+	var visible_ok: bool = _s.is_value_offer_visible() and _s.value_remaining_sec() > 0 and _s.purchase(IapCatalog.VALUE_PACK)
+	_f.complete_purchase(IapCatalog.VALUE_PACK, BillingBackend.PurchaseState.PURCHASED, "vp1")
+	_c("value pack: in its follow-up window → 6 of each power + 1.200 Dough once; then gone", visible_ok
+		and _state() == [int(v0[0]) + 6, int(v0[1]) + 6, int(v0[2]) + 6, int(v0[3]) + 6, int(v0[4]) + 1200]
+		and not _s.is_value_offer_visible() and not _s.can_purchase(IapCatalog.VALUE_PACK))
+	var late: int = T0 - 2 * StarterPack.WINDOW_SEC - 10
+	_boot_fresh({"starter_offer": {"version": 1, "status": "active", "start_unix": late, "seen_max_unix": late}})
+	_c("value pack: after its window → not offered", not _s.is_value_offer_visible() and not _s.can_purchase(IapCatalog.VALUE_PACK))
+	_boot_fresh(_value_window())
+	_s.purchase(IapCatalog.VALUE_PACK)
+	_f.complete_purchase(IapCatalog.VALUE_PACK, BillingBackend.PurchaseState.PURCHASED, "vp2")
+	var granted_once: bool = _state()[4] == 500 + 1200
+	_f.complete_purchase(IapCatalog.VALUE_PACK, BillingBackend.PurchaseState.PURCHASED, "vp2")
+	_c("value pack: duplicate callback grants nothing twice", granted_once and _state()[4] == 500 + 1200)
+	var usd: Dictionary = {IapCatalog.DOUGH_SMALL: 990000, IapCatalog.DOUGH_LARGE: 1990000, IapCatalog.DOUGH_GIANT: 3990000,
+		IapCatalog.POWER_MINI: 990000, IapCatalog.POWER_SUPER: 1990000, IapCatalog.POWER_MEGA: 2990000}
+	var cur: Dictionary = {}
+	for id: String in usd:
+		cur[id] = "USD"
+	var labels: Dictionary = IapCatalog.value_labels(usd, cur)
+	_c("honest labels at the USD tiers: Large +49 % (not +50), Giant +86 % + BEST VALUE, Mega +32 % + BEST VALUE, "
+		+ "Super / Small / Mini none (%s)" % str(labels),
+		labels[IapCatalog.DOUGH_LARGE] == {"best": false, "bonus_pct": 49}
+		and labels[IapCatalog.DOUGH_GIANT] == {"best": true, "bonus_pct": 86}
+		and labels[IapCatalog.POWER_MEGA] == {"best": true, "bonus_pct": 32}
+		and labels[IapCatalog.POWER_SUPER] == {"best": false, "bonus_pct": 0}
+		and labels[IapCatalog.DOUGH_SMALL] == {"best": false, "bonus_pct": 0}
+		and labels[IapCatalog.POWER_MINI] == {"best": false, "bonus_pct": 0})
+	var partial: Dictionary = IapCatalog.value_labels({IapCatalog.DOUGH_LARGE: 1990000}, {})
+	cur[IapCatalog.DOUGH_GIANT] = "EUR"
+	var mixed: Dictionary = IapCatalog.value_labels(usd, cur)
+	_c("honest labels: unknown baseline price → none; another currency → that pack gets none",
+		partial.is_empty() and not mixed.has(IapCatalog.DOUGH_GIANT) and mixed[IapCatalog.DOUGH_LARGE]["best"] == true)
+	_drop()
 
 
 func _state() -> Array:

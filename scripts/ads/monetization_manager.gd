@@ -103,6 +103,9 @@ signal ads_state_changed(state: int)
 signal rewarded_availability_changed
 signal banner_state_changed(state: int)
 signal interstitial_state_changed(state: int)
+## Owner 2026-10-28: a REAL interstitial impression started (SDK "showed", once per ad — incl. the late one). Main counts the
+## day's interstitials for the gentle Remove Ads suggestion (AdPolicy.REMOVE_ADS_NUDGE_AFTER_INTERSTITIALS).
+signal interstitial_shown
 signal privacy_options_changed(required: bool)
 ## Banner yuvası değişti (onboarding tamamlanınca 0 → yuva); ekranlar yeniden
 ## yerleşir.
@@ -1729,6 +1732,7 @@ func _on_interstitial_showed(ad_id: String) -> void:
 			_interstitial_shows += 1
 			_interstitial_showed_id = ad_id
 			_reset_interstitial_gates()
+			interstitial_shown.emit()
 		return
 	if ad_id == _interstitial_showed_id:
 		# Aynı gösterimin yinelenen "gösterildi"si: ikinci sayım / sıfırlama yok.
@@ -1736,6 +1740,7 @@ func _on_interstitial_showed(ad_id: String) -> void:
 		return
 	_interstitial_shows += 1
 	_interstitial_showed_id = ad_id
+	interstitial_shown.emit()
 	AdEvents.emit(&"interstitial_showed", {"ad_id": ad_id, "natural_break": _break_name,
 		"active_elapsed_sec": _active_elapsed, "rounds": _interstitial_rounds})
 	# Gerçek tam ekran gösterim başladı: sayaç + saat şimdi sıfırlanır (gösterim sayıldı).

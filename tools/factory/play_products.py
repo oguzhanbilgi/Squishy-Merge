@@ -1,4 +1,4 @@
-"""Squishy Merge release factory -- create / update the 8 Play one-time products from store/products.json (stdlib only).
+"""Squishy Merge release factory -- create / update the Play one-time products (every IapCatalog SKU) from store/products.json (stdlib only).
 
   python tools/factory/play_products.py --root . [--only ID,ID] [--apply]
 

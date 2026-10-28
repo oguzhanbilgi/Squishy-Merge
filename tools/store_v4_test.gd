@@ -27,6 +27,7 @@ const TEST_PRICES: Dictionary = {
 	"starter_pack_v1": "TEST 4,99", "power_mini_v1": "TEST 0,99", "power_super_v1": "TEST 1,99",
 	"power_mega_v1": "TEST 3,99", "dough_small_v1": "TEST 0,49", "dough_large_v1": "TEST 1,49",
 	"dough_giant_v1": "TEST 2,99", "remove_ads_lifetime_v1": "TEST 5,99",
+	"no_ads_bundle_v1": "TEST 7,99", "value_pack_v1": "TEST 3,49",
 }
 ## Words a fake discount / old price / savings would need (EN + TR) — none may appear anywhere in the store.
 const DISCOUNT_WORDS: Array[String] = ["%", "% OFF", "SAVINGS", "SAVE UP", "BEST", "VALUE", "WAS ", "OLD PRICE",
@@ -62,6 +63,9 @@ func _ready() -> void:
 	SaveManager.data["onboarding_completed"] = true
 	SaveManager.data["last_login_date"] = Time.get_date_string_from_system()
 	SaveManager.data["dough"] = 335
+	# Owner 2026-10-28: the starter countdown text is shown only for the ADULT age band (TEEN: none).
+	SaveManager.data["age_ad_band"] = "ADULT"
+	SaveManager.data["next_age_transition_date"] = ""
 	get_window().size = Vector2i(720, 1280)
 	await _frames(2)
 	_c("store.csv translations registered for the test (en + tr)", LOCALE.register() == 2)
@@ -73,6 +77,7 @@ func _ready() -> void:
 	await _section_e()
 	await _section_f()
 	await _section_g()
+	await _section_h()
 	LOCALE.use("en")
 	SaveManager.data = _saved
 	var after: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) \
@@ -81,6 +86,62 @@ func _ready() -> void:
 	_finished = true
 	print("=== SONUC: %d/%d kontrol, %d kaldi ===" % [_checks - _fails, _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## Owner 2026-10-28: no-ads bundle, Value Pack follow-up card, honest value labels, TEEN countdown.
+func _section_h() -> void:
+	print("-- H: owner 2026-10-28 — bundle / value pack / honest labels / TEEN countdown")
+	LOCALE.use("en")
+	var shop: CanvasLayer = await _new_shop()
+	var d = _double()
+	shop.set_billing(d)
+	await _frames(3)
+	var bundle: StoreProductCard = _card(IapCatalog.NO_ADS_BUNDLE)
+	_c("H bundle: REMOVE ADS section shows NO ADS + DOUGH (TEST price, LIFETIME tag, 1.000 Dough art) next to Remove Ads",
+		bundle != null and bundle.visible and bundle.name_text() == "NO ADS + DOUGH" and bundle.button_text() == "TEST 7,99"
+		and bundle.tag_text() == "LIFETIME" and Array(bundle.art().count_texts()) == [StoreText.amount(1000)] and _card(IapCatalog.REMOVE_ADS).visible)
+	var value_card: StoreProductCard = _card(IapCatalog.VALUE_PACK)
+	_c("H value pack: hidden while its follow-up window is closed", value_card != null and not value_card.visible)
+	d.value_offer_open = true
+	d.products_changed.emit()
+	await _frames(2)
+	_c("H value pack: visible in SPECIAL OFFER (VALUE PACK, ONE-TIME, ×6 + 1,200, TEST price, buyable)",
+		value_card.visible and value_card.name_text() == "VALUE PACK" and value_card.tag_text() == "ONE-TIME"
+		and Array(value_card.art().count_texts()) == ["×6", "×6", "×6", "×6", StoreText.amount(1200)] and value_card.can_buy()
+		and _store().section_header(ShopStore.KEY_OFFER).visible)
+	_c("H labels: no Play micros → no value label anywhere", _card(IapCatalog.DOUGH_GIANT).value_texts().is_empty()
+		and _card(IapCatalog.POWER_MEGA).value_texts().is_empty())
+	d.micros = {IapCatalog.DOUGH_SMALL: 990000, IapCatalog.DOUGH_LARGE: 1990000, IapCatalog.DOUGH_GIANT: 3990000,
+		IapCatalog.POWER_MINI: 990000, IapCatalog.POWER_SUPER: 1990000, IapCatalog.POWER_MEGA: 2990000}
+	d.products_changed.emit()
+	await _frames(2)
+	_c("H labels at USD tiers: Giant BEST VALUE + '+86%', Large '+49%', Mega BEST VALUE + '+32%', Small / Mini / Super none",
+		Array(_card(IapCatalog.DOUGH_GIANT).value_texts()) == ["BEST VALUE", "+86%"]
+		and Array(_card(IapCatalog.DOUGH_LARGE).value_texts()) == ["+49%"]
+		and Array(_card(IapCatalog.POWER_MEGA).value_texts()) == ["BEST VALUE", "+32%"]
+		and _card(IapCatalog.DOUGH_SMALL).value_texts().is_empty() and _card(IapCatalog.POWER_SUPER).value_texts().is_empty()
+		and _card(IapCatalog.POWER_MINI).value_texts().is_empty())
+	_c("H the starter countdown shows for ADULT", not _store().offer_card().timer_text().is_empty())
+	SaveManager.data["age_ad_band"] = "TEEN"
+	SaveManager.data["next_age_transition_date"] = "2030-01-01"
+	_store().refresh()
+	await _frames(2)
+	_c("H TEEN (13–17): no countdown text (window still applies — card still offered)", _store().offer_card().visible
+		and _store().offer_card().timer_text().is_empty())
+	SaveManager.data["age_ad_band"] = "ADULT"
+	SaveManager.data["next_age_transition_date"] = ""
+	d.set_owned(IapCatalog.REMOVE_ADS, true)
+	await _frames(2)
+	_c("H Remove Ads owner: bundle hidden, Remove Ads ✓ OWNED", not bundle.visible
+		and _card(IapCatalog.REMOVE_ADS).card_state() == StoreProductCard.CardState.OWNED)
+	d.set_owned(IapCatalog.REMOVE_ADS, false)
+	d.set_owned(IapCatalog.NO_ADS_BUNDLE, true)
+	await _frames(2)
+	_c("H bundle owner: Remove Ads card hidden, bundle ✓ OWNED", not _card(IapCatalog.REMOVE_ADS).visible
+		and bundle.visible and bundle.card_state() == StoreProductCard.CardState.OWNED)
+	shop.set_billing(null)
+	d.queue_free()
+	await _frames(1)
 
 
 func _exit_tree() -> void:
@@ -328,6 +389,9 @@ func _section_b() -> void:
 	LOCALE.use("en")
 	await _frames(2)
 	var text: String = _all_text(shop)
+	# Product NAMES are not claims (owner 2026-10-28 "VALUE PACK"); honest value labels are checked in section H.
+	for id: String in IapCatalog.ids():
+		text = text.replace(StoreText.product_name(id), "")
 	var bad: Array[String] = []
 	for word in DISCOUNT_WORDS:
 		if text.contains(word):
@@ -335,7 +399,7 @@ func _section_b() -> void:
 	_c("no fake discount / old price / savings / currency invented by the UI (found: %s)" % str(bad), bad.is_empty())
 	var prices_ok: bool = true
 	for card: StoreProductCard in _store().cards().values():
-		if card.price_text() != String(TEST_PRICES[card.product_id()]):
+		if card.visible and card.price_text() != String(TEST_PRICES[card.product_id()]):
 			prices_ok = false
 	_c("every price on screen is the service's string verbatim", prices_ok)
 	for view: Vector2i in [Vector2i(720, 1280), Vector2i(720, 1560)]:
@@ -363,6 +427,8 @@ func _check_layout(shop: CanvasLayer, tag: String) -> void:
 	var inside: bool = true
 	var touch: bool = true
 	for card: StoreProductCard in _store().cards().values():
+		if not card.visible:
+			continue
 		var rect: Rect2 = card.get_global_rect()
 		rect.position.y = 0.0
 		if rect.position.x < content_rect.position.x - 0.5 or rect.end.x > content_rect.end.x + 0.5:

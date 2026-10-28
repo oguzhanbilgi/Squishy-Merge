@@ -173,6 +173,18 @@ func _model() -> void:
 		and int((obs2["block"] as Dictionary)["seen_max_unix"]) == T0 + StarterPack.SEEN_PERSIST_STEP_SEC
 		and bool(obs3["persist"]) and not bool(StarterPack.after_observe(active, T0 - 5000)["persist"])
 		and not bool(StarterPack.after_observe(StarterPack.default_block(), T0 + 9999)["persist"]))
+	# Owner 2026-10-28: takip teklifi (Değer Paketi) — başlangıç penceresi bittikten sonra aynı uzunlukta bir pencere.
+	_c("A takip teklifi: başlangıç ACTIVE iken NOT_STARTED; W..2W ACTIVE (kalan 2W − geçen); 2W'de EXPIRED; satın alınmış / "
+		+ "uygun değil → INELIGIBLE; gözlem 2W'ye kadar sürer ve 2W'yi geçen gözlem YAZAR",
+		StarterPack.follow_up_state(active, T0 + 10) == StarterPack.State.NOT_STARTED
+		and StarterPack.follow_up_state(active, T0 + W) == StarterPack.State.ACTIVE
+		and StarterPack.follow_up_remaining_sec(active, T0 + W + 3600) == W - 3600
+		and StarterPack.follow_up_state(active, T0 + 2 * W) == StarterPack.State.EXPIRED
+		and StarterPack.follow_up_state(_block("purchased", T0, T0), T0 + W + 5) == StarterPack.State.INELIGIBLE
+		and StarterPack.follow_up_state(inel, T0 + W + 5) == StarterPack.State.INELIGIBLE
+		and bool(StarterPack.after_observe(_block("active", T0, T0 + W + 5), T0 + W + 5 + StarterPack.SEEN_PERSIST_STEP_SEC)["persist"])
+		and bool(StarterPack.after_observe(_block("active", T0, T0 + 2 * W - 10), T0 + 2 * W + 1)["persist"])
+		and not bool(StarterPack.after_observe(_block("active", T0, T0 + 2 * W + 1), T0 + 3 * W)["persist"]))
 	_c("A süre metni: > 24 saat '2G 5S', ≤ 24 saat 'SS:DD:ss', negatif 00:00:00",
 		StarterPack.format_remaining(2 * 86400 + 5 * 3600 + 59) == "2G 5S"
 		and StarterPack.format_remaining(3725) == "01:02:05" and StarterPack.format_remaining(86400) == "24:00:00"
@@ -258,8 +270,11 @@ func _window() -> void:
 		and String(SaveManager.starter_offer_block()["status"]) == "none" and _bytes(PATH) == before
 		and SaveManager.starter_offer_state(T0) == StarterPack.State.NOT_STARTED)
 	SaveManager.complete_onboarding("2026-10-14")
-	_c("C onboarding tamam → ilk gözlem pencereyi başlatır (TEK yazma): disk active, start = şimdi",
-		SaveManager.observe_starter_offer(T0) and _disk_block() == _block("active", T0, T0)
+	_c("C owner 2026-10-28 FIRST_LOSS (varsayılan): onboarding tamam ama kayıp yok → gözlem pencereyi BAŞLATMAZ",
+		StarterPack.START_TRIGGER_DEFAULT == StarterPack.StartTrigger.FIRST_LOSS and not SaveManager.observe_starter_offer(T0)
+		and String(_disk_block()["status"]) == "none")
+	_c("C ilk KAYBEDİLEN round gözlemi pencereyi başlatır (TEK yazma): disk active, start = şimdi",
+		SaveManager.observe_starter_offer(T0, true) and _disk_block() == _block("active", T0, T0)
 		and SaveManager.starter_offer_remaining(T0) == W)
 	_c("C ikinci gözlem (aynı an) yazmaz; kalan süre zamanla azalır", not SaveManager.observe_starter_offer(T0 + 60)
 		and SaveManager.starter_offer_remaining(T0 + 3600) == W - 3600)
@@ -280,8 +295,8 @@ func _window() -> void:
 		and not SaveManager.observe_starter_offer(T0) and SaveManager.starter_offer_state(T0) == StarterPack.State.INELIGIBLE)
 	StarterPack.legacy_policy = StarterPack.LegacyPolicy.ONE_TIME_WINDOW
 	SaveManager.load_game()
-	_c("C eski kayıt politikası ONE_TIME_WINDOW: 'none' → ilk gözlemde tek seferlik 72 saat",
-		String(SaveManager.starter_offer_block()["status"]) == "none" and SaveManager.observe_starter_offer(T0)
+	_c("C eski kayıt politikası ONE_TIME_WINDOW: 'none' → ilk kayıp gözleminde tek seferlik 72 saat",
+		String(SaveManager.starter_offer_block()["status"]) == "none" and SaveManager.observe_starter_offer(T0, true)
 		and String(_disk_block()["status"]) == "active")
 	StarterPack.legacy_policy = StarterPack.LEGACY_POLICY_DEFAULT
 	_clean()
@@ -306,13 +321,13 @@ func _store_flag_window() -> void:
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled and StarterPack.flags_on()
 	var waits: bool = not SaveManager.observe_starter_offer(T0) and String(_disk_block()["status"]) == "none"
 	SaveManager.complete_onboarding("2026-10-14")
-	var started: bool = SaveManager.observe_starter_offer(T0) and _disk_block() == _block("active", T0, T0) \
+	var started: bool = SaveManager.observe_starter_offer(T0, true) and _disk_block() == _block("active", T0, T0) \
 		and SaveManager.starter_offer_state(T0) == StarterPack.State.ACTIVE and SaveManager.starter_offer_remaining(T0) == W
 	_boot()
 	var card: bool = _s.card_state(T0 + 5) == BillingService.CardState.OFFER and _s.can_purchase(StarterPack.PRODUCT_ID)
 	_drop()
 	_c("C RC P1-5: yalnız ücretli mağaza bayrağı AÇIK (eski çift kapalı), YENİ kayıt / tohumsuz blok: onboarding öncesi "
-		+ "başlamaz; onboarding sonrası ilk gözlem pencereyi başlatır (disk active, kalan 72 s); kart OFFER + satın alınabilir",
+		+ "başlamaz; onboarding sonrası ilk kayıp gözlemi pencereyi başlatır (disk active, kalan 72 s); kart OFFER + satın alınabilir",
 		fresh and waits and started and card)
 	IapCatalog.store_enabled = false
 	_reset({"starter_offer": StarterPack.default_block()})

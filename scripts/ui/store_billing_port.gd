@@ -84,3 +84,18 @@ func is_offer_visible(_now: int = -1) -> bool:
 ## Starter offer: seconds left in the 72 h window.
 func remaining_sec(_now: int = -1) -> int:
 	return 0
+
+
+# --- OPTIONAL surface (owner 2026-10-28; not in METHODS — the store checks `has_method`) ----------------------------------
+## Value Pack follow-up offer visible (after the starter offer expired unbought, same window rules once more).
+func is_value_offer_visible(_now: int = -1) -> bool:
+	return false
+
+
+## Play price in micros / currency (honest value labels only; 0 / "" = unknown → no label).
+func price_micros(_product_id: String) -> int:
+	return 0
+
+
+func price_currency(_product_id: String) -> String:
+	return ""

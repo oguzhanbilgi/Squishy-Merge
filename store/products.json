@@ -288,6 +288,78 @@
         }
       },
       "usdPrice": "2.99"
+    },
+    {
+      "productId": "no_ads_bundle_v1",
+      "kind": "non-consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "No Ads + Dough",
+          "description": "Turns off banner ads and the automatic full-screen ads, plus 1,000 Dough. Rewarded ads that you choose to watch stay available."
+        },
+        "tr-TR": {
+          "title": "Reklamsız + Hamur",
+          "description": "Banner reklamları ve otomatik tam ekran reklamları kapatır, üstüne 1.000 Hamur verir. Kendi seçtiğin ödüllü reklamlar kalır."
+        },
+        "es-ES": {
+          "title": "Sin anuncios + Masa",
+          "description": "Quita los banners y los anuncios automáticos a pantalla completa y añade 1000 Masa. Los anuncios con premio que elijas ver siguen disponibles."
+        },
+        "de-DE": {
+          "title": "Werbefrei + Teig",
+          "description": "Schaltet Banner und automatische Vollbildwerbung ab und gibt 1.000 Teig dazu. Belohnungsvideos, die du selbst startest, bleiben verfügbar."
+        },
+        "fr-FR": {
+          "title": "Sans pub + Pâte",
+          "description": "Supprime les bannières et les pubs plein écran automatiques, avec 1 000 Pâte en plus. Les pubs récompensées que tu choisis restent disponibles."
+        },
+        "it-IT": {
+          "title": "Senza annunci + Pasta",
+          "description": "Disattiva i banner e gli annunci automatici a schermo intero e aggiunge 1.000 Pasta. Gli annunci con premio che scegli restano disponibili."
+        },
+        "id": {
+          "title": "Tanpa Iklan + Adonan",
+          "description": "Mematikan iklan banner dan iklan layar penuh otomatis, plus 1.000 Adonan. Iklan berhadiah yang kamu pilih tetap tersedia."
+        }
+      },
+      "usdPrice": "4.99"
+    },
+    {
+      "productId": "value_pack_v1",
+      "kind": "non-consumable",
+      "multiQuantityEnabled": false,
+      "listings": {
+        "en-US": {
+          "title": "Value Pack",
+          "description": "One-time offer: 6 of each power-up (Bomb, Upgrader, Shake, Cleaner) and 1,200 Dough. Shown for 72 hours after the Starter Pack offer ends; can be bought only once."
+        },
+        "tr-TR": {
+          "title": "Avantaj Paketi",
+          "description": "Tek seferlik teklif: her güçten 6 adet (Bomba, Büyütücü, Sarsıntı, Temizleyici) ve 1.200 Hamur. Başlangıç Paketi teklifi bitince 72 saat görünür; yalnızca bir kez alınabilir."
+        },
+        "es-ES": {
+          "title": "Pack ventaja",
+          "description": "Oferta única: 6 de cada poder (Bomba, Mejora, Sacudida, Limpiador) y 1200 Masa. Visible 72 horas tras terminar el Pack de inicio; solo se compra una vez."
+        },
+        "de-DE": {
+          "title": "Vorteilspaket",
+          "description": "Einmaliges Angebot: 6 von jedem Power-up (Bombe, Upgrade, Beben, Besen) und 1.200 Teig. 72 Stunden sichtbar nach dem Starterpaket; nur einmal kaufbar."
+        },
+        "fr-FR": {
+          "title": "Pack avantage",
+          "description": "Offre unique : 6 de chaque bonus (Bombe, Gonfleur, Secousse, Balai) et 1 200 Pâte. Visible 72 h après la fin du Pack de départ ; achat unique."
+        },
+        "it-IT": {
+          "title": "Pacco vantaggio",
+          "description": "Offerta unica: 6 di ogni power-up (Bomba, Upgrade, Scossa, Scopa) e 1.200 Pasta. Visibile 72 ore dopo il Kit iniziale; acquistabile una sola volta."
+        },
+        "id": {
+          "title": "Paket Hemat",
+          "description": "Penawaran sekali: 6 tiap power-up (Bom, Pembesar, Guncang, Pembersih) dan 1.200 Adonan. Tampil 72 jam setelah Paket Pemula berakhir; hanya bisa dibeli sekali."
+        }
+      },
+      "usdPrice": "2.99"
     }
   ]
 }

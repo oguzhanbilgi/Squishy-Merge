@@ -221,9 +221,9 @@ func _f_no_raw_keys(files: Dictionary) -> void:
 			var text: String = String(texts[label])
 			if text.is_empty() or known.has(text) or RegEx.create_from_string("^[A-Z][A-Z0-9]*_[A-Z0-9_]+$").search(text) != null:
 				raw.append("%s:%s=%s" % [locale, label, text])
-	_c("F: 8 ürün (ad + açıklama), %d parça, 4 nadirlik, %d tier, başarım + unvan adları iki dilde çevrili (ham anahtar yok) %s"
-		% [SkinLibrary.all().size(), TierConfig.TIERS.size(), str(raw.slice(0, 8))],
-		IapCatalog.ids().size() == 8 and raw.is_empty())
+	_c("F: %d ürün (ad + açıklama; 8 + owner 2026-10-28 eklemeleri), %d parça, 4 nadirlik, %d tier, başarım + unvan adları iki dilde çevrili (ham anahtar yok) %s"
+		% [IapCatalog.ids().size(), SkinLibrary.all().size(), TierConfig.TIERS.size(), str(raw.slice(0, 8))],
+		IapCatalog.ids().size() >= 8 and raw.is_empty())
 
 
 func _gd_files(dir_path: String, out: PackedStringArray) -> void:

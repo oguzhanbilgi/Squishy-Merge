@@ -240,7 +240,7 @@ func _test_events() -> void:
 	for i in AdEvents.RECENT_LIMIT + 20:
 		AdEvents.emit(&"banner_impression", {"i": i})
 	_c("son olay tamponu sınırlı (RECENT_LIMIT)", AdEvents.recent().size() == AdEvents.RECENT_LIMIT)
-	_c("olay adları listesi görev tanımıyla aynı (12 + 8 interstitial + 8 günlük + 2 sonuç x2 = 30)", AdEvents.NAMES.size() == 30
+	_c("olay adları listesi görev tanımıyla aynı (12 + 8 interstitial + 8 günlük + 2 sonuç x2 + 1 öneri = 31)", AdEvents.NAMES.size() == 31
 		and AdEvents.NAMES.has(&"rewarded_earned") and AdEvents.NAMES.has(&"banner_clicked")
 		and AdEvents.NAMES.has(&"interstitial_skipped_not_ready") and AdEvents.NAMES.has(&"daily_chest_result"))
 	AdEvents.clear_recent()

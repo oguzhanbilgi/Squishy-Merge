@@ -16,6 +16,13 @@ var backend: FakeBillingBackend = FakeBillingBackend.new()
 var store_enabled: bool = true
 var offer_open: bool = true
 var offer_remaining: int = 71 * 3600 + 58 * 60
+## Owner 2026-10-28: Value Pack follow-up offer open (tests / shots set it).
+var value_offer_open: bool = false
+## Owner 2026-10-28: Dough Jar amount the double reports (tests / shots set it; the real service reads SaveManager).
+var jar_amount: int = 0
+## {product_id: micros} / currency for honest value labels (empty = unknown → no label).
+var micros: Dictionary = {}
+var currency_code: String = "USD"
 var _connected: bool = false
 var _prices: Dictionary = {}
 var _status: Dictionary = {}
@@ -89,6 +96,10 @@ func can_purchase(product_id: String) -> bool:
 		return false
 	if product_id == IapCatalog.STARTER_PACK and not offer_open:
 		return false
+	if IapCatalog.removes_ads(product_id) and ads_removed():
+		return false
+	if product_id == IapCatalog.VALUE_PACK and not value_offer_open:
+		return false
 	return true
 
 
@@ -112,7 +123,10 @@ func owns(product_id: String) -> bool:
 
 
 func ads_removed() -> bool:
-	return owns(IapCatalog.REMOVE_ADS)
+	for id: String in IapCatalog.ad_free_ids():
+		if owns(id):
+			return true
+	return false
 
 
 func restore() -> void:
@@ -126,6 +140,19 @@ func is_offer_visible(_now: int = -1) -> bool:
 
 func remaining_sec(_now: int = -1) -> int:
 	return offer_remaining if offer_open else 0
+
+
+func is_value_offer_visible(_now: int = -1) -> bool:
+	return (is_store_available() and value_offer_open and not price_text(IapCatalog.VALUE_PACK).is_empty()
+		and not owns(IapCatalog.VALUE_PACK))
+
+
+func price_micros(product_id: String) -> int:
+	return int(micros.get(product_id, 0)) if is_store_available() else 0
+
+
+func price_currency(product_id: String) -> String:
+	return currency_code if micros.has(product_id) else ""
 
 
 # --- Backend → status ----------------------------------------------------------------------------------------------------

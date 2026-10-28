@@ -35,6 +35,9 @@ const TICK_SEC: float = 1.0
 ## Kalan süre kaynağı: () -> int saniye (BillingService.remaining_sec / SaveManager.starter_offer_remaining). Boşsa
 ## süre cipi gizli.
 var remaining_provider: Callable = Callable()
+## Owner kararı 2026-10-28: geri sayım METNİ yalnız ADULT bandında (`StarterPack.countdown_allowed`); false → süre cipi
+## gizli (TEEN 13–17: aciliyet / FOMO baskısı yok), pencere ve `expired` aynen çalışır.
+var show_countdown: bool = true
 
 var _offer: OfferCard
 var _chip: PanelContainer
@@ -177,7 +180,7 @@ func refresh_timer() -> void:
 		return
 	var left: int = int(remaining_provider.call())
 	_chip_label.text = StoreText.remaining(left) if _localized else StarterPack.format_remaining(left)
-	_chip.visible = true
+	_chip.visible = show_countdown
 	_place()
 	if left <= 0 and _mode == Mode.OFFER and not _expired_sent:
 		_expired_sent = true

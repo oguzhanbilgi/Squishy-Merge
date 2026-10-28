@@ -17,6 +17,9 @@ extends Node
 ##   D no_ads                       Reklamları Kaldır satın alındı → banner kalkar (yuva 0), hazır geçiş reklamı atılır,
 ##                                 otomatik geçiş reklamı engelli (no_ads), ödüllü reklam hazır kalır
 ##   E yaşam döngüsü               öne dönüş → servis uzlaşır (queryPurchases); yeni Main açılışı kayıttaki hakla no_ads
+##   F owner 2026-10-28            Başlangıç Paketi penceresi İLK KAYBEDİLEN round'la başlar; nazik Reklamları Kaldır önerisi
+##                                 günün 3. gerçek geçiş reklamından sonra sakin kabukta, günde bir kez, satın alma yine onay
+##                                 penceresinden; reklamsız sahibine yok
 ## RC P1-3: sahte satın almalar süreç içi TEST RSA anahtarıyla imzalı; açık yarısı proje ayarına YALNIZ bellekte konur
 ## (sonda geri alınır).
 
@@ -77,6 +80,7 @@ func _ready() -> void:
 	await _c_consumable()
 	await _d_no_ads()
 	await _e_lifecycle()
+	await _f_owner_1028()
 
 	await _teardown()
 	_c("son: kayıt yolu / bayraklar / saat / geçersiz kılmalar geri alındı, test klasörü silindi, sahibin kayıt ailesi aynı",
@@ -151,13 +155,15 @@ func _b_flag_on() -> void:
 		var card: StoreProductCard = cards[id]
 		if card.is_visible_in_tree():
 			shown.append(id)
-		if card.price_button().title() != service.price_text(id):
-			prices_ok = false
+			if card.price_button().title() != service.price_text(id):
+				prices_ok = false
 	var offer: StarterPackCard = shop.store().offer_card()
 	if offer != null and offer.is_visible_in_tree():
 		shown.append(IapCatalog.STARTER_PACK)
-	_c("B: Mağaza'da 8 ücretli kart görünür (7 ürün + Başlangıç Paketi) %s" % str(shown), shown.size() == 8
-		and cards.size() == 7)
+	# Owner 2026-10-28: + Reklamsız + Hamur paketi (görünür); Değer Paketi yalnız takip penceresinde (burada başlangıç
+	# penceresi açık → gizli).
+	_c("B: Mağaza'da 9 ücretli kart görünür (8 ürün + Başlangıç Paketi; Değer Paketi penceresi kapalı → gizli) %s" % str(shown),
+		shown.size() == 9 and cards.size() == 9 and not shown.has(IapCatalog.VALUE_PACK))
 	_c("B: kart fiyatları Play'in biçimlendirilmiş metni (AYNEN), Başlangıç Paketi CTA'sı da",
 		prices_ok and offer != null and offer.price_text() == service.price_text(IapCatalog.STARTER_PACK)
 		and offer.can_buy())
@@ -277,6 +283,83 @@ func _e_lifecycle() -> void:
 	await _boot(null)
 	_c("E: bayrak KAPALI yeni açılış — servis yok ama kayıttaki no_ads hakkı reklam yöneticisine geldi (çevrimdışı)",
 		_main.billing_service() == null and _main._ads != null and _main._ads.ads_removed())
+	await _shutdown()
+
+
+# --- F) Owner 2026-10-28 ---------------------------------------------------------------------------------------------
+
+func _f_owner_1028() -> void:
+	print("-- F: owner 2026-10-28 — ilk kayıp penceresi + Reklamları Kaldır önerisi")
+	IapCatalog.store_enabled = true
+	_write_save({"starter_offer": StarterPack.default_block()})
+	_bill_fake = FakeBillingBackend.new()
+	_bill_fake.auto_connect = true
+	_bill_fake.auto_details = true
+	_bill_fake.details = _all_details()
+	await _boot(_bill_fake)
+	_c("F: açılış gözlemi (kayıp yok) Başlangıç Paketi penceresini BAŞLATMAZ (FIRST_LOSS)",
+		String(SaveManager.starter_offer_block()["status"]) == "none" and not _main._screens[0].offer_slot().visible)
+	_main._start_level(load("res://resources/levels/level_04.tres"))
+	await _settle(2)
+	var board: Node2D = _main._board
+	board._revives_used = board.MAX_REVIVES_PER_ROUND
+	board._trigger_overflow_fail()
+	await _settle(3)
+	_c("F: ilk KAYBEDİLEN sabit level round'u pencereyi başlatır (active, start = şimdi, kalan 72 saat)",
+		String(SaveManager.starter_offer_block()["status"]) == "active"
+		and int(SaveManager.starter_offer_block()["start_unix"]) == T0 + 60
+		and SaveManager.starter_offer_remaining(T0 + 60) == StarterPack.WINDOW_SEC)
+	_main.abandon_run()
+	await _settle(3)
+	var nudge: RemoveAdsNudge = _main.remove_ads_nudge()
+	var day: String = DailyRewards.day_key()
+	_main._ads.interstitial_shown.emit()
+	_main._ads.interstitial_shown.emit()
+	_main._show_tab(0)
+	await _settle(2)
+	_c("F: 2 gerçek geçiş reklamı → öneri YOK", nudge != null and not nudge.visible and SaveManager.interstitials_on(day) == 2)
+	_main._ads.interstitial_shown.emit()
+	_main._show_tab(0)
+	await _settle(2)
+	_c("F: 3. geçiş reklamından sonraki sakin kabuk anı → öneri açık (Reklamları Kaldır + Reklamsız + Hamur, Play fiyatı), "
+		+ "bugün işaretlendi", nudge.visible and nudge.shown_products() == [IapCatalog.REMOVE_ADS, IapCatalog.NO_ADS_BUNDLE]
+		and nudge.buy_button(IapCatalog.NO_ADS_BUNDLE).text == _main.billing_service().price_text(IapCatalog.NO_ADS_BUNDLE)
+		and SaveManager.remove_ads_nudge_offered_day() == day)
+	var launches: int = _bill_fake.launch_calls.size()
+	_press(nudge.buy_button(IapCatalog.NO_ADS_BUNDLE))
+	await _settle(3)
+	var dialog: StorePurchaseDialog = _main._screens[SHOP_TAB].store().dialog()
+	_c("F: öneriden ürün → Mağaza + AYNI onay penceresi, satın alma henüz başlamadı", not nudge.visible
+		and _main._active_tab == SHOP_TAB and dialog.is_open() and _bill_fake.launch_calls.size() == launches)
+	dialog.close()
+	_main._show_tab(0)
+	await _settle(2)
+	_c("F: aynı gün ikinci kez öneri YOK", not nudge.visible)
+	SaveManager.mark_remove_ads_nudge_offered("")
+	_main._ads.interstitial_shown.emit()
+	_main._start_level(load("res://resources/levels/level_04.tres"))
+	await _settle(2)
+	_main._show_tab(0)
+	_c("F: oyun sürerken (board var) öneri açılmaz", not nudge.visible)
+	_main.abandon_run()
+	await _settle(2)
+	_main._last_back_msec = -100000
+	if nudge.visible:
+		_main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(1)
+	_c("F: Android geri öneriyi kapatır", not nudge.visible)
+	SaveManager.mark_remove_ads_nudge_offered("")
+	var owned: bool = _main.billing_service().purchase(IapCatalog.REMOVE_ADS)
+	_bill_fake.complete_purchase(IapCatalog.REMOVE_ADS, BillingBackend.PurchaseState.PURCHASED, "nudge-ra")
+	await _settle(2)
+	_main._show_tab(0)
+	await _settle(2)
+	_c("F: reklamsız sahibine öneri ASLA", owned and SaveManager.iap_ads_removed() and not nudge.visible)
+	await _shutdown()
+	IapCatalog.store_enabled = false
+	_write_save({})
+	await _boot(null)
+	_c("F: bayrak KAPALI → öneri düğümü hiç yok", _main.remove_ads_nudge() == null)
 	await _shutdown()
 
 

@@ -611,6 +611,21 @@ koleksiyona girer (vitrine otomatik eklenmez; gameplay'i değiştirmez).
 > §5.7.4 taslağı tarihsel. Dil: İngilizce varsayılan, Türkçe ikinci dil (terim tablosu `docs/monetization/IAP_CONTRACT.md`
 > ve yerelleştirme kaynakları).
 
+> **OWNER KARARI (2026-10-28) — Reklamsız paket + Başlangıç zamanlaması + dürüst etiketler:**
+> - **Reklamsız + Hamur** (`no_ads_bundle_v1`, tek seferlik, taban fiyat USD 4.99): `no_ads` hakkı + **1.000 Hamur**.
+>   Reklamları Kaldır sahibine gösterilmez; paket sahibine düz Reklamları Kaldır kartı gizlenir (hak bir kez satılır).
+> - **Başlangıç Paketi penceresi** artık ilk açılışta / onboarding'de DEĞİL, oyuncunun **İLK KAYBEDİLEN sabit level
+>   round'unda** başlar (`StarterPack.FIRST_LOSS`; önce: onboarding tamamlanınca). Süre **72 saat** (değişmedi); geri
+>   sayım METNİ yalnız ADULT bandında, **TEEN'de (13–17) sayaç yok** (pencere sessizce geçerli).
+> - **Avantaj Paketi** (`value_pack_v1`, tek seferlik, USD 2.99): Başlangıç Paketi alınmadan pencere bitince, aynı
+>   kuralla **72 saat daha** bir kez: **her güçten ×6 + 1.200 Hamur**.
+> - **Dürüst etiketler (Mağaza):** "EN AVANTAJLI" ve "+N%" yalnız Play'in GERÇEK fiyatından hesaplanır
+>   (`IapCatalog.value_labels`, aynı para birimi; bilinmiyorsa etiket yok). USD tabanında: Küçük 400/$0.99 = 404,0 Hamur/$
+>   taban → **Büyük 1.200/$1.99 = 603,0/$ → +49 %** (istenen "+50 %" matematikte TUTMUYOR: 1,4925; bu yüzden +49 %),
+>   **Dev 3.000/$3.99 = 751,9/$ → +86 % + EN AVANTAJLI**; güç: Mini 12/$0.99 taban → Süper 24/$1.99 −0,5 % (etiket yok),
+>   **Mega 48/$2.99 → +32 % + EN AVANTAJLI**. Etiketler %5 altında gösterilmez.
+> - Nazik Reklamları Kaldır önerisi §12.4.
+
 > **GÜNCELLEME (owner, M8.5-05):** "Gerçek para / IAP YOK" ifadesi artık
 > yalnızca SKİNLER için geçerli — skinler hiçbir zaman gerçek parayla
 > satılmayacak. Güçler için gerçek para **Power Pack**'ler PLANLANDI ama
@@ -1817,6 +1832,14 @@ dikeyde ≤ %4 sıkıştırılır, düğümler aynı dönüşümle).
   bastırılır; art arda iki tam ekran reklam yok. Ödüllü ile geçiş aynı anda
   olamaz (tek tam ekran reklam).
 - Test birimi Google'ın resmi interstitial test kimliği; gerçek kimlik YOK.
+
+### 12.4 Nazik Reklamları Kaldır önerisi (owner kararı 2026-10-28)
+Oyuncunun o günkü **3. gerçek geçiş reklamından** (SDK "gösterildi"; `AdPolicy.REMOVE_ADS_NUDGE_AFTER_INTERSTITIALS`)
+sonra, bir sonraki **sakin kabuk anında** (oyun / sonuç / tutorial / başka pencere / tam ekran reklam yok) küçük,
+kapatılabilir bir kart: Reklamları Kaldır + Reklamsız + Hamur, Play fiyatıyla. **Günde en çok 1**
+(`REMOVE_ADS_NUDGE_PER_DAY`), reklamsız sahibine asla, **geri sayım / "son şans" yok**, yalnız ücretli mağaza açıkken.
+Ürüne dokunmak Mağaza'nın AYNI onay penceresini açar (onaysız satın alma yok). Kayıt: `remove_ads_nudge`
+{day_key, interstitials, offered_day}.
 
 ### 12.3 Onboarding dikişi ve ilk gün kuralı (M8.10 — UYGULANDI)
 Kayıt alanları `onboarding_completed` + `onboarding_completed_day`: yeni kayıt

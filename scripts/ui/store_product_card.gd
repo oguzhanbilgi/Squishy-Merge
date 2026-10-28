@@ -11,7 +11,9 @@ extends Control
 ##   └──────────────┘                                           └───────────────────────────────────────────────┘
 ##
 ## RULES: the price text is ONLY what the caller passes from Play (`set_price_text`); empty price → no CTA (the screen
-## hides the card anyway). No discount / old price / savings / value tag. The card never buys or grants: it emits
+## hides the card anyway). No discount / old price / invented savings. Owner 2026-10-28: HONEST value labels only —
+## "BEST VALUE" (gold) and "+N%" (mint) chips over the art, computed by the store from Play's real prices
+## (`IapCatalog.value_labels`; nothing shown when unknown). The card never buys or grants: it emits
 ## `buy_requested(product_id)` only in AVAILABLE; every other state shows a disabled CTA with a short word or an owned
 ## plate. States come from the billing service (screen maps `status()` / `can_purchase()` / `owns()`).
 
@@ -49,6 +51,10 @@ var _action: Control
 var _buy: SquishyButton
 var _plate: PanelContainer
 var _plate_label: Label
+## Owner 2026-10-28 honest value labels (overlay on the art; no layout effect).
+var _best_chip: PanelContainer
+var _bonus_chip: PanelContainer
+var _bonus_pct: int = 0
 
 
 static func create(product_id: String, wide: bool = false) -> StoreProductCard:
@@ -134,6 +140,9 @@ func setup(product_id: String, wide: bool) -> void:
 		_build_wide()
 	else:
 		_build_tile()
+	_best_chip = _overlay_chip("BestValue", UiTokens.GOLD, UiTokens.TEXT_ON_ACCENT)  # i18n-ok düğüm adı
+	_bonus_chip = _overlay_chip("Bonus", UiTokens.MINT, UiTokens.TEXT_ON_ACCENT)  # i18n-ok düğüm adı
+	_art_holder.resized.connect(_place_chips)
 	_column.minimum_size_changed.connect(_sync_min)
 	resized.connect(_place)
 	retranslate()
@@ -202,7 +211,27 @@ func retranslate() -> void:
 	_tag.visible = _wide and not tag_key.is_empty()
 	if _desc_label != null:
 		_desc_label.text = StoreText.product_desc(_product_id)
+	if _best_chip != null:
+		_retranslate_chips()
 	_apply()
+
+
+## Owner 2026-10-28: honest value labels from the store (IapCatalog.value_labels over Play's real prices). `best` →
+## "BEST VALUE"; `bonus_pct` > 0 → "+N%" vs the category's smallest pack. Both hidden by default.
+func set_value_labels(best: bool, bonus_pct: int) -> void:
+	_bonus_pct = maxi(bonus_pct, 0)
+	_best_chip.visible = best
+	_bonus_chip.visible = _bonus_pct > 0
+	_retranslate_chips()
+	_place_chips()
+
+
+func value_texts() -> PackedStringArray:
+	var out := PackedStringArray()
+	for chip: PanelContainer in [_best_chip, _bonus_chip]:
+		if chip.visible:
+			out.append((chip.get_meta(&"label") as Label).text)
+	return out
 
 
 ## Short wiggle + pop when the purchase is granted (screen calls it; feedback only).
@@ -308,6 +337,47 @@ func _place_action() -> void:
 		(_action.size.y - _plate.size.y) * 0.5)
 
 
+func _overlay_chip(chip_name: String, color: Color, text_color: Color) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.name = chip_name
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box: StyleBoxFlat = UiKit.v3_chip(color, 2)
+	box.content_margin_left = 10.0
+	box.content_margin_right = 10.0
+	box.content_margin_top = 1.0
+	box.content_margin_bottom = 3.0
+	chip.add_theme_stylebox_override("panel", box)
+	var label := UiType.v3_label("", UiType.V3_BADGE, false, HORIZONTAL_ALIGNMENT_CENTER, 15)
+	label.add_theme_color_override("font_color", text_color)
+	chip.add_child(label)
+	chip.set_meta(&"label", label)
+	chip.visible = false
+	chip.minimum_size_changed.connect(_place_chips)
+	add_child(chip)
+	return chip
+
+
+## Hidden chips carry no text (nothing "invented" sits in the tree when no honest label applies).
+func _retranslate_chips() -> void:
+	(_best_chip.get_meta(&"label") as Label).text = StoreText.t("IAP_TAG_BEST_VALUE") if _best_chip.visible else ""
+	(_bonus_chip.get_meta(&"label") as Label).text = Localization.t("IAP_BONUS_PCT", [_bonus_pct]) \
+		if _bonus_chip.visible else ""
+
+
+## BEST VALUE centred at the top of the art, +N% at the art's right edge (inside the card, no layout effect).
+func _place_chips() -> void:
+	if _best_chip == null or _art_holder == null:
+		return
+	var origin: Vector2 = _column.position + _art_holder.position
+	if _art_holder.get_parent() != _column:
+		origin = _art_holder.get_global_transform().origin - get_global_transform().origin
+	_best_chip.size = _best_chip.get_combined_minimum_size()
+	_best_chip.position = Vector2(origin.x + (_art_holder.size.x - _best_chip.size.x) * 0.5, origin.y - 4.0)
+	_bonus_chip.size = _bonus_chip.get_combined_minimum_size()
+	_bonus_chip.position = Vector2(minf(origin.x + _art_holder.size.x - _bonus_chip.size.x * 0.6,
+		size.x - _bonus_chip.size.x - 4.0), origin.y + _art_holder.size.y * 0.42)
+
+
 func _sync_min() -> void:
 	var inner: Vector2 = _column.get_combined_minimum_size()
 	var w: float = TILE_WIDTH if not _wide else inner.x + PAD * 2.0
@@ -320,6 +390,7 @@ func _place() -> void:
 		return
 	_column.position = Vector2(PAD, PAD)
 	_column.size = Vector2(maxf(size.x - PAD * 2.0, 0.0), maxf(size.y - PAD * 2.0 - UiTokens.LIP_CARD, 0.0))
+	_place_chips.call_deferred()
 
 
 func _draw() -> void:
