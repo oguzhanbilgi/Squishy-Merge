@@ -378,10 +378,14 @@ func _test_settings_sizes() -> void:
 			and panel.get_global_rect().encloses(settings._about.get_global_rect()) \
 			and panel.get_global_rect().encloses(settings._close.get_global_rect()) \
 			and _children_inside(frame.get_meta(&"body"), panel.get_global_rect())
-		_c("%dx%d: gizlilik açık — metin, sürüm, Kapat panelde; pencere ekranda; gövde kaydırılmıyor"
-			% [view.x, view.y], inside and screen.encloses(frame_rect)
-			and frame_rect.position.y - UiKit.MODAL_TOPPER_OVERHANG >= 0.0
-			and not bool(frame.get_meta(&"body_scrolls")))
+		# Bildirimler satırı (owner 2026-10-28, §5.4.2): 1280 px tuvalde (720×1280 / 540×960) gizlilik metni AÇIKKEN
+		# gövde artık güvenli yüksekliği aşıp KAYDIRILIR (tasarlanmış davranış) — metin, sürüm, Kapat yine panelde.
+		# Uzun tuvallerde (1560+) hâlâ kaydırma yok.
+		var tall: bool = canvas.y >= 1500.0
+		_c("%dx%d: gizlilik açık — metin, sürüm, Kapat panelde; pencere ekranda; %s"
+			% [view.x, view.y, "gövde kaydırılmıyor" if tall else "gövde kaydırılabilir"], inside
+			and screen.encloses(frame_rect) and frame_rect.position.y - UiKit.MODAL_TOPPER_OVERHANG >= 0.0
+			and (not tall or not bool(frame.get_meta(&"body_scrolls"))))
 		_c("%dx%d: metin ≥ 19 px gövde yazısı (küçültülmedi), satırlar ≥ 48 px"
 			% [view.x, view.y], settings._privacy_text.get_theme_font_size("font_size") >= 19
 			and settings._sfx_toggle.size.y >= 48.0)
@@ -425,7 +429,7 @@ func _test_settings_sizes() -> void:
 			and privacy_rect.end.y <= host_rect.end.y and privacy_rect.end.y > host_rect.position.y))
 	UiKit.set_modal_height_cap(frame, 0.0)
 	await _settle(2)
-	_c("tavan kalkınca gövde kaydırılmıyor", not bool(frame.get_meta(&"body_scrolls")))
+	_c("tavan kalkınca pencere 640'ın üstüne büyür (güvenli yüksekliğe kadar)", frame.size.y > 640.5)
 	_main.close_settings()
 	await _resize(VIEWS[0])
 

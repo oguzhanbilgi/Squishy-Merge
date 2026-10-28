@@ -3,6 +3,8 @@ extends CanvasLayer
 ##
 ##   Ses Efektleri   gerçek anahtar: SFX bus'ını susturur, kayda yazar
 ##   Titreşim        gerçek anahtar (M8.5-15): Haptics'i kapatır, kayda yazar
+##   Bildirimler     gerçek anahtar (owner 2026-10-28, GAME_DESIGN §5.4.2): günlük ödül hatırlatıcısı; kapalı → bekleyen
+##                   hatırlatıcı iptal, yenisi kurulmaz (Main `notifications_toggled` → DailyReminder.refresh)
 ##   Language / Dil  (yerelleştirme, 2026-10-20) English | Türkçe: dokununca dil kayda denetimli yazılır
 ##                   (`Localization.change_language`) ve yeniden başlatmadan uygulanır — açık ekran / pencere
 ##                   metinleri `Localization.locale_changed` ile tazelenir. Kayıt yazılamazsa dil DEĞİŞMEZ ve satırın
@@ -42,13 +44,15 @@ extends CanvasLayer
 ## dokunma alanları arasında ≥ 12 px. Metinler (gizlilik / yaş / politika) bilerek açık kalır (§29: yasal / uyum).
 ##
 ## Kayıt sözleşmesi DEĞİŞMEDİ: yalnız `SaveManager.set_sfx_enabled` /
-## `set_haptics_enabled` yazar (anahtar dokunuşunda); açılış/kapanış yazmaz.
+## `set_haptics_enabled` / `set_notifications_enabled` yazar (anahtar dokunuşunda); açılış/kapanış yazmaz.
 ## Katman 13: Mola (12) üstünde — ikisi de açıksa Ayarlar önde ve Mola'nın
 ## girdisi karartmanın arkasında kalır (M8.6-07 z-order bulgusu).
 
 signal closed
 ## TASK/043: "Yaş bilgisi → Güncelle" — Main nötr yaş ekranını yeniden giriş kipinde açar.
 signal age_info_requested
+## §5.4.2: Bildirimler anahtarı kayda yazıldı — Main hatırlatıcıyı yeniden değerlendirir.
+signal notifications_toggled(on: bool)
 
 ## Metinler çeviri anahtarı (localization/core.csv, SET_ öneki); görünen metin `Localization.t` / `bind`.
 ## Gizlilik metni (2026-10-20): eski "Uygulama içi satın alma yok." cümlesi 8 ürünlük owner kararıyla doğru değildi —
@@ -78,6 +82,7 @@ const LANGUAGE_PICKER_MARK: String = "  ›"  # i18n-ok: sembol
 var _frame: Control
 var _sfx_toggle: UiToggle
 var _haptics_toggle: UiToggle
+var _notifications_toggle: UiToggle
 var _privacy_button: Button
 ## Genişleyen gizlilik bloğu (metin plakası). Adı ui_smoke_test ile aynı.
 var _privacy: PanelContainer
@@ -129,6 +134,12 @@ func _ready() -> void:
 	GestureGuard.own(_haptics_toggle)
 	_haptics_toggle.toggled.connect(_on_haptics_toggled)
 	body.add_child(_row("vibration", "SET_VIBRATION", _haptics_toggle))
+	body.add_child(UiKit.settings_divider())
+	_notifications_toggle = _make_toggle()
+	_notifications_toggle.name = "NotificationsToggle"
+	GestureGuard.own(_notifications_toggle)
+	_notifications_toggle.toggled.connect(_on_notifications_toggled)
+	body.add_child(_row("bell", "SET_NOTIFICATIONS", _notifications_toggle))
 	body.add_child(UiKit.settings_divider())
 	_build_language_row(body)
 	body.add_child(UiKit.settings_divider())
@@ -353,6 +364,7 @@ func open_panel() -> void:
 	_language_list.visible = false
 	_apply_language_selection()
 	_haptics_toggle.set_on(SaveManager.haptics_enabled())
+	_notifications_toggle.set_on(SaveManager.notifications_enabled())
 	_set_privacy_open(false)
 	_apply_privacy_options_visibility()
 	_apply_privacy_policy_visibility()
@@ -402,6 +414,16 @@ func _on_haptics_toggled(on: bool) -> void:
 	# Açınca hissedilir bir onay (destekleyen cihazda); kapatınca zaten yok.
 	if on:
 		Haptics.medium()
+
+
+func _on_notifications_toggled(on: bool) -> void:
+	if not visible:
+		return
+	if not GestureGuard.allows(_notifications_toggle):
+		_notifications_toggle.set_on(SaveManager.notifications_enabled())
+		return
+	SaveManager.set_notifications_enabled(on)
+	notifications_toggled.emit(on)
 
 
 func _toggle_privacy() -> void:
@@ -531,6 +553,10 @@ func privacy_options_button() -> Button:
 
 func is_privacy_open() -> bool:
 	return _privacy.visible
+
+
+func notifications_toggle() -> UiToggle:
+	return _notifications_toggle
 
 
 func language_row() -> HBoxContainer:

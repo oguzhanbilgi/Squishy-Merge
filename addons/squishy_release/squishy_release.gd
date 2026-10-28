@@ -19,6 +19,9 @@ extends EditorPlugin
 
 const BLOCKED_DEPENDENCY: String = "squishymerge.release-blocked:see-docs-ANDROID_RELEASE_CHECKLIST:m9"
 const READINESS_PATH: String = "res://tools/release/release_readiness.gd"
+## Bildirim eklentisinin AAR'ından gelen, birleşik manifest'ten silinen Play kısıtlı izinleri (aşağıda).
+const STRIPPED_PERMISSIONS: Array[String] = ["android.permission.SCHEDULE_EXACT_ALARM",
+	"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"]
 
 var _export_plugin: ReleaseGateExportPlugin
 
@@ -60,6 +63,17 @@ class ReleaseGateExportPlugin extends EditorExportPlugin:
 		if String(_result.get("status", "")) == "BLOCKED":
 			return PackedStringArray([BLOCKED_DEPENDENCY])
 		return PackedStringArray()
+
+	## Günlük ödül hatırlatıcısı (owner kararı 2026-10-28, GAME_DESIGN §5.4.2): bildirim eklentisinin AAR'ı Play'in
+	## kısıtlı iki iznini de bildiriyor (SCHEDULE_EXACT_ALARM, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS). Bir oyun
+	## hatırlatıcısı ikisini de taşımaz: birleşik manifest'ten `tools:node="remove"` ile silinir (her Android export'u,
+	## debug dahil). Eklenti izin yoksa kesin olmayan alarma düşer (setAndAllowWhileIdle); oyun bu iki API'yi hiç
+	## çağırmaz. Gradle şablon manifest'i `xmlns:tools`'u zaten bildiriyor.
+	func _get_android_manifest_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+		var out: String = ""
+		for permission: String in STRIPPED_PERMISSIONS:
+			out += "<uses-permission android:name=\"%s\" tools:node=\"remove\" />\n" % permission
+		return out
 
 	func _export_end() -> void:
 		_result = {}

@@ -559,6 +559,26 @@ açılır (ikisi AYNI pencere/durum).
 Durumlar: HAZIR / ALINDI / REKLAM HAZIRLANIYOR / 2 / 2 · 1 / 2 / BUGÜNLÜK
 BİTTİ. Ayrıntı: docs/monetization/DAILY_REWARDS.md.
 
+### 5.4.2 Günlük ödül hatırlatıcısı — yerel bildirim (owner kararı 2026-10-28)
+
+Tek yerel bildirim: **"Günlük ödülün hazır!"** (başlık "Squishy Merge"; metin oyuncunun o anki
+oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zamanlanır
+(`DailyReminder`, eklenti godot-notification-scheduler v5.2, MIT).
+
+- **En fazla BİR** bekleyen hatırlatıcı: uygulama arka plana giderken kurulur, öne dönüşte
+  iptal edilip yeniden kurulur (ücretsiz sandık alınınca da).
+- **Saat:** bir sonraki yerel **19:00**. Bugünün ücretsiz sandığı alındıysa (ya da günlük sistem
+  bugün kilitliyse — tutorial günü) **yarın 19:00**; değilse bugün 19:00 en az **2 saat** uzaktaysa
+  bugün, yoksa yarın 19:00. Onboarding bitmeden hiçbir şey kurulmaz.
+- **İzin (Android 13+):** bir kez; ilk açılışta DEĞİL — oyuncunun **ilk kazandığı level'dan sonra,
+  sonuç ekranı kapanıp** kabuğa dönülünce (oyun / reklam / pencere açıkken sorulmaz; o an
+  uygun değilse bir sonraki sonuç kapanışında). "Soruldu" kayıtta; reddedilirse yeniden sorulmaz.
+- **Ayarlar → Bildirimler** anahtarı (varsayılan açık): kapalı → bekleyen iptal, yenisi kurulmaz.
+- **Play izinleri:** eklenti AAR'ının bildirdiği kısıtlı iki izin **SCHEDULE_EXACT_ALARM** ve
+  **REQUEST_IGNORE_BATTERY_OPTIMIZATIONS** birleşik manifest'ten silinir (`addons/squishy_release`,
+  `tools:node="remove"`); hatırlatıcı kesin olmayan alarmla gelir (birkaç dakika kayabilir).
+  Kalan: POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED (yeniden başlatmada yeniden kurma), WAKE_LOCK.
+
 ### 5.5 Level haritası
 - Level'lar bir yol üzerinde sıralı düğümler; kilitli level bulanık/gri,
   açılınca kısa bir "unlock" animasyonu

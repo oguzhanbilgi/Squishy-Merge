@@ -53,7 +53,9 @@ const SCHEMA_KEYS: Array[String] = ["age_ad_band", "daily_challenge", "daily_rew
 	# TASK/062 Phase 1B: Başlangıç Paketi penceresi + satın alma defteri (StarterPack).
 	"starter_offer", "iap",
 	# Yerelleştirme (2026-10-20): oyun dili ("en" varsayılan; Localization).
-	"language"]
+	"language",
+	# Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): Ayarlar anahtarı + izin bir kez soruldu mu.
+	"notifications_enabled", "notification_permission_asked"]
 
 var _fails: int = 0
 var _checks: int = 0
@@ -411,7 +413,7 @@ func _save_manager_integration() -> void:
 	for key in SCHEMA_KEYS:
 		expected.append(key)
 	expected.sort()
-	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap + language (sabit %d anahtar)" % expected.size(), keys == expected)
+	_c("şema aynı: yeni kaydın anahtarları = TASK/045 şeması + TASK/046 missions + TASK/047 daily_challenge + TASK/062 starter_offer / iap + language + bildirim (sabit %d anahtar)" % expected.size(), keys == expected)
 
 	# Eski (TASK/043 dönemi) kayıt: normal yüklenir, TASK/044 + TASK/045 göçleri bellekte.
 	var legacy: Dictionary = {"highest_level_unlocked": 4, "level_stars": {"1": 2, "2": 3, "3": 3},
@@ -427,6 +429,8 @@ func _save_manager_integration() -> void:
 	_c("eski kayıt normal yüklendi (kanonik): Hamur 335, level 4, güç stoğu aynı", SaveManager.load_source()
 		== SaveFile.Source.CANONICAL and SaveManager.dough() == 335 and SaveManager.highest_level_unlocked() == 4
 		and SaveManager.powerup_count(PowerUp.Type.BOMB) == 2)
+	_c("bildirim anahtarları eski kayıtta yok → varsayılan: hatırlatıcı AÇIK, izin henüz sorulmadı (§5.4.2)",
+		SaveManager.notifications_enabled() and not SaveManager.notification_permission_asked())
 	_c("TASK/044 göçü: equipped_skin → vitrinin ilk yuvası, anahtar bellekten silindi",
 		_showcase_rare02() and not SaveManager.data.has("equipped_skin"))
 	_c("TASK/045 göçü: XP bootstrap %d (merge + 10·yıldız + 20·level)" % expected_xp,

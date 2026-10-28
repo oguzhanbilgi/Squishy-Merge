@@ -138,6 +138,8 @@ var _home_offer: StarterPackCard = null
 ## HİÇ gelmez — panel yalnız türetilmiş bandı yayar.
 var _age_band: int = AgeGate.Band.UNKNOWN
 var _age_panel: CanvasLayer
+## Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): yerel bildirim; masaüstünde no-op.
+var _reminder: DailyReminder
 ## TASK/046.1: yaş ekranı açılırken bırakılan reklam yüzeyi (kapanınca geri gelir); -1 = yok.
 var _surface_before_age: int = -1
 ## Test kancası: true iken `_quit_app` uygulamayı kapatmaz (yalnız sayar). TASK/046.1: tek
@@ -325,6 +327,11 @@ func _ready() -> void:
 	_settings.closed.connect(_on_settings_closed)
 	_settings.set_privacy_options_source(_ads)
 	add_child(_settings)
+	# Hatırlatıcı (§5.4.2): Ayarlar → Bildirimler değişince bekleyen iptal / yeniden kurulur.
+	_reminder = DailyReminder.new()
+	_reminder.name = "DailyReminder"
+	add_child(_reminder)
+	_settings.notifications_toggled.connect(_reminder.refresh.unbind(1))
 
 	_pause = PAUSE_MENU_SCENE.instantiate()
 	_pause.resume_pressed.connect(resume_game)
@@ -845,6 +852,9 @@ func _notification(what: int) -> void:
 		# Öne dönüş (M8.9-02): gün değişmiş olabilir — en yeni gün kayda işlenir,
 		# günlük pencere o gün için henüz gösterilmediyse uygun ekranda açılır.
 		DailyRewards.observe_day()
+		# §5.4.2: bekleyen hatırlatıcı iptal + bugünün durumuna göre yeniden (en fazla bir).
+		if _reminder != null:
+			_reminder.refresh()
 		# TASK/046: görev dönemi de değişmiş olabilir — görünen GÖREVLER rozeti / penceresi tazelenir. TASK/061: kapanan
 		# dönemin alınmamış ödülleri ÖNCE tam bir kez teslim edilir (teslim yoksa kayıt yazılmaz).
 		_settle_missions_period()
@@ -862,6 +872,11 @@ func _notification(what: int) -> void:
 			_billing.on_app_resumed()
 			_refresh_home_offer()
 		_maybe_auto_open_daily_rewards()
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		# §5.4.2: arka plana giderken hatırlatıcı son duruma göre kurulur (sandık az önce alınmış olabilir).
+		if _reminder != null:
+			_reminder.refresh()
 		return
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
 		return
@@ -1440,6 +1455,9 @@ func _on_daily_free_chest_requested() -> void:
 		return
 	_daily_rewards.show_reveal(reward)
 	_refresh_shell_dough()
+	# §5.4.2: bugünün sandığı alındı — bekleyen hatırlatıcı yarın 19:00'a kayar.
+	if _reminder != null:
+		_reminder.refresh()
 
 
 func _on_daily_ad_dough_requested() -> void:
@@ -2251,3 +2269,21 @@ func _on_exit_pressed() -> void:
 	_clear_board()
 	# Oyundan çıkınca haritaya dönülür — oynanan yerin yanına.
 	_show_tab(1)
+	_maybe_request_notification_permission()
+
+
+## §5.4.2: bildirim izni (Android 13+) tek sefer — ilk kazanılan level'dan sonra sonuç kapanıp kabuğa dönülünce. Oyun,
+## tutorial, reklam ya da herhangi bir pencere (yaş ekranı, günlük pencere…) açıksa sorulmaz; bir sonraki sonuç
+## kapanışında yeniden denenir. Kural / tek sefer kaydı DailyReminder'da.
+func _maybe_request_notification_permission() -> void:
+	if _reminder == null or not DailyReminder.permission_due():
+		return
+	if (_board != null and is_instance_valid(_board)) or is_tutorial_active() or _result.visible:
+		return
+	if _ads != null and _ads.fullscreen_ad_active():
+		return
+	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
+			_challenge_sheet, _age_panel]:
+		if layer != null and layer.visible:
+			return
+	_reminder.maybe_request_permission()

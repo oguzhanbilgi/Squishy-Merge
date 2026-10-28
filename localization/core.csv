@@ -6,6 +6,7 @@ UI_OK,OK,TAMAM,OK,OK,OK,OK,OK
 SET_TITLE,SETTINGS,AYARLAR,AJUSTES,OPTIONEN,RÉGLAGES,OPZIONI,SETELAN
 SET_SFX,Sound Effects,Ses Efektleri,Sonidos,Soundeffekte,Bruitages,Effetti sonori,Efek Suara
 SET_VIBRATION,Vibration,Titreşim,Vibración,Vibration,Vibration,Vibrazione,Getaran
+SET_NOTIFICATIONS,Notifications,Bildirimler,Avisos,Mitteilungen,Notifications,Notifiche,Notifikasi
 SET_LANGUAGE,Language,Dil,Idioma,Sprache,Langue,Lingua,Bahasa
 SET_PRIVACY,Privacy,Gizlilik,Privacidad,Datenschutz,Vie privée,Privacy,Privasi
 SET_SHOW,Show,Göster,Ver,Zeigen,Voir,Mostra,Lihat
@@ -185,3 +186,5 @@ AGE_MONTH_11,November,Kasım,noviembre,November,novembre,novembre,November
 AGE_MONTH_12,December,Aralık,diciembre,Dezember,décembre,dicembre,Desember
 DAILY_LIMIT_REACHED,You've hit today's limit — it resets tomorrow.,"Bugünkü hakkın doldu, yarın yenilenir.",Llegaste al límite de hoy — se reinicia mañana.,Tageslimit erreicht — morgen geht's weiter.,Limite du jour atteinte — retour demain.,Limite di oggi raggiunto — si azzera domani.,Batas hari ini tercapai — reset besok.
 DAILY_DOUGH_ADDED,+%d Dough added!,+%d Hamur eklendi!,¡+%d Masa añadida!,+%d Teig erhalten!,+%d Pâte ajoutée !,+%d Pasta aggiunta!,+%d Adonan masuk!
+NOTIF_DAILY_READY,Your daily reward is ready!,Günlük ödülün hazır!,¡Tu recompensa diaria está lista!,Deine tägliche Belohnung ist bereit!,Ta récompense du jour est prête !,La tua ricompensa giornaliera è pronta!,Hadiah harianmu sudah siap!
+NOTIF_CHANNEL_DAILY,Daily rewards,Günlük ödüller,Recompensas diarias,Tägliche Belohnungen,Récompenses du jour,Ricompense giornaliere,Hadiah harian

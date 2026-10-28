@@ -100,6 +100,7 @@ func _ready() -> void:
 	_test_request_configuration_path()
 	_test_tfat_api()
 	_test_age_band_routing_gate()
+	_test_notification_permissions()
 	await _test_privacy_policy_row()
 
 	for key in KEYSTORE_ENV:
@@ -1312,6 +1313,34 @@ func _test_age_band_routing_gate() -> void:
 	_c("kapı yaş kodunu yalnız saf tablolardan okur (AgeGate autoload'a dokunmaz — export eklentisinde de derlenir)",
 		gate_src.contains("AgeGate.routing_contract_problems()") and gate_src.contains("AgeGate.ad_route(band)")
 		and not FileAccess.get_file_as_string("res://scripts/game/age_gate.gd").contains("SaveManager."))
+
+
+# --- Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2) -------------------------------------------
+
+## Bildirim eklentisi (godot-notification-scheduler v5.2) export'ta etkin; AAR'ın bildirdiği Play kısıtlı iki izin
+## (SCHEDULE_EXACT_ALARM, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) squishy_release export eklentisince birleşik
+## manifest'ten silinir; oyun kodu kesin alarm / pil optimizasyonu API'lerini hiç çağırmaz. (Gerçek APK'da doğrulama:
+## factory preview + manifest grep — bu test kaynak sözleşmesini tutar.)
+func _test_notification_permissions() -> void:
+	print("-- §5.4.2: bildirim eklentisi + kısıtlı izinlerin silinmesi")
+	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
+	var cfg: String = FileAccess.get_file_as_string("res://addons/NotificationSchedulerPlugin/plugin.cfg")
+	_c("bildirim eklentisi [editor_plugins]'de etkin, sürüm 5.2 (AAR export edilir)",
+		enabled.has("res://addons/NotificationSchedulerPlugin/plugin.cfg") and cfg.contains("version=\"5.2\"")
+		and FileAccess.file_exists("res://addons/NotificationSchedulerPlugin/bin/release/NotificationSchedulerPlugin-release.aar"))
+	var gate: String = FileAccess.get_file_as_string("res://addons/squishy_release/squishy_release.gd")
+	_c("squishy_release iki kısıtlı izni tools:node=\"remove\" ile siliyor (her Android export'u)",
+		gate.contains("func _get_android_manifest_element_contents(") and gate.contains("tools:node=\\\"remove\\\"")
+		and gate.contains("\"android.permission.SCHEDULE_EXACT_ALARM\"")
+		and gate.contains("\"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\"")
+		and not gate.contains("\"android.permission.POST_NOTIFICATIONS\""))
+	var hits: PackedStringArray = PackedStringArray()
+	for path in _files_under("res://scripts", ["gd"]):
+		var text: String = FileAccess.get_file_as_string(path)
+		for needle in ["schedule_exact_alarm_permission", "battery_optimizations_permission", "open_app_info_settings"]:
+			if text.contains(needle):
+				hits.append("%s (%s)" % [path, needle])
+	_c("oyun kodu kesin alarm / pil optimizasyonu API'lerini çağırmıyor %s" % str(hits), hits.is_empty())
 
 
 static func _files_under(root: String, extensions: Array) -> PackedStringArray:

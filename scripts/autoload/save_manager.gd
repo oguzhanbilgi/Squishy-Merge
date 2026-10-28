@@ -151,6 +151,11 @@ const DEFAULT_DATA: Dictionary = {
 	## Titreşim (M8.5-15). Mobilde varsayılan AÇIK; eski kayıtlarda anahtar
 	## yok, DEFAULT_DATA üzerine yazıldığı için otomatik true kalıyor.
 	"haptics_enabled": true,
+	## Günlük ödül hatırlatıcısı (owner kararı 2026-10-28, GAME_DESIGN §5.4.2 — DailyReminder). `notifications_enabled`:
+	## Ayarlar → Bildirimler anahtarı (eski kayıtta anahtar yok → DEFAULT_DATA true). `notification_permission_asked`:
+	## Android 13+ bildirim izni bir kez soruldu mu (ilk kazanılan level'dan sonra, sonuç kapanınca; tek sefer).
+	"notifications_enabled": true,
+	"notification_permission_asked": false,
 	## Oyun dili (yerelleştirme, 2026-10-20 owner kararı — Localization): "en" / "tr". Eski kayıtta anahtar yok →
 	## DEFAULT_DATA "en" (telefon Türkçe olsa bile). Geçersiz değer okunurken `en`'e çevrilir (Localization.normalize),
 	## diske yazılmaz. Yalnız `set_language_checked` yazar (Ayarlar → Language / Dil).
@@ -1513,6 +1518,27 @@ func haptics_enabled() -> bool:
 func set_haptics_enabled(enabled: bool) -> void:
 	data["haptics_enabled"] = enabled
 	Haptics.set_enabled(enabled)
+	save_game()
+
+
+func notifications_enabled() -> bool:
+	return bool(data.get("notifications_enabled", true))
+
+
+## Ayarlar → Bildirimler anahtarının tek yazma noktası. Uygulamak (bekleyen hatırlatıcıyı iptal / yeniden kurmak)
+## DailyReminder'ın işi (Main bağlar).
+func set_notifications_enabled(enabled: bool) -> void:
+	data["notifications_enabled"] = enabled
+	save_game()
+
+
+func notification_permission_asked() -> bool:
+	return bool(data.get("notification_permission_asked", false))
+
+
+## Bildirim izni soruldu — tek sefer, geri alınmaz (DailyReminder).
+func mark_notification_permission_asked() -> void:
+	data["notification_permission_asked"] = true
 	save_game()
 
 
