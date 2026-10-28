@@ -47,7 +47,7 @@ const EXPECTED: Array = [
 	["merge_1000", "Bin Bir Squish", "Toplam 1000 birleşme yap.", "merges", 1000, "efsane_birlestirici"],
 	["stars_5", "İlk Parıltılar", "Toplam 5 yıldız kazan.", "stars", 5, ""],
 	["stars_15", "Yıldız Avcısı", "Toplam 15 yıldız kazan.", "stars", 15, "yildiz_avcisi"],
-	["stars_30", "Gökyüzü Tamam", "30 yıldızın tamamını kazan.", "stars", 30, "yildiz_ustasi"],
+	["stars_30", "Gökyüzü Tamam", "30 yıldız kazan.", "stars", 30, "yildiz_ustasi"],
 	["levels_3", "Yolculuk Başlıyor", "3 bölümü tamamla.", "levels", 3, ""],
 	["levels_10", "Harita Ustası", "10 bölümün tamamını tamamla.", "levels", 10, "harita_ustasi"],
 	["collection_5", "İlk Raf", "5 Squishy keşfet.", "collection", 5, ""],

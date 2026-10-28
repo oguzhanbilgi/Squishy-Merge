@@ -35,7 +35,7 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 		"metric": METRIC_STARS, "target": 5},
 	{"id": &"stars_15", "name": "Yıldız Avcısı", "description": "Toplam 15 yıldız kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_STARS, "target": 15},
-	{"id": &"stars_30", "name": "Gökyüzü Tamam", "description": "30 yıldızın tamamını kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
+	{"id": &"stars_30", "name": "Gökyüzü Tamam", "description": "30 yıldız kazan.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_STARS, "target": 30},
 	{"id": &"levels_3", "name": "Yolculuk Başlıyor", "description": "3 bölümü tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_LEVELS, "target": 3},

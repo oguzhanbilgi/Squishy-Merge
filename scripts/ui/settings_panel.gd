@@ -72,6 +72,9 @@ const TOGGLE_TRACK: Vector2 = Vector2(96, 52)
 const TOGGLE_HIT: Vector2 = Vector2(96, UiTokens.TOUCH_COMPACT)
 const ROW_BUTTON: Vector2 = Vector2(132, UiTokens.TOUCH_COMPACT)
 const CLOSE_TEXT: String = "UI_CLOSE"
+## Pencerenin altında en az bu kadar pay (tuval px): masaüstünde güvenli alanın altı 0 ölçülür; uzun gizlilik metni
+## (Firebase cümlesi, 2026-10-28) pencereyi alt gezinme bölgesine uzatmasın — gövde kaydırılır.
+const BOTTOM_GUARD: float = 120.0
 ## Dil seçici (owner kararı 2026-10-28, yedi dil): satırda seçili dili yazan tek düğme; dokununca altında dil listesi.
 const LANGUAGE_PICKER: Vector2 = Vector2(232, UiTokens.TOUCH_COMPACT)
 ## Listedeki her dil düğmesi: tam genişlik, satır düğmesi yüksekliği.
@@ -370,7 +373,9 @@ func open_panel() -> void:
 	_apply_privacy_policy_visibility()
 	_apply_age_info_visibility()
 	visible = true
-	UiKit.modal_relayout(_frame)
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	UiKit.set_modal_height_cap(_frame, view.y - UiKit.safe_top(view) - maxf(UiKit.bottom_inset(view), BOTTOM_GUARD)
+		- 2.0 * UiKit.MODAL_OUTER_MARGIN - float(_frame.get_meta(&"overhang", UiKit.MODAL_RIBBON_OVERHANG)))
 	(_frame.get_meta(&"scroll") as ScrollContainer).scroll_vertical = 0
 	UiMotion.modal_open(_frame, _dim)
 	AudioManager.play(&"ui_modal_open")

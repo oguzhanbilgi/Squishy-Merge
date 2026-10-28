@@ -305,8 +305,8 @@ func _test_settings() -> void:
 	await _settle(3)
 	_c("Göster → metin açık (Gizle), pencere büyüdü", settings.is_privacy_open()
 		and settings._privacy_button.text == "Gizle" and frame.size.y > collapsed_h + 60.0)
-	_c("gizlilik metni kanonik kopya, panelin içinde", settings._privacy_text.text == Localization.t(settings.PRIVACY_TEXT)
-		and panel.get_global_rect().encloses(settings._privacy_text.get_global_rect()))
+	_c("gizlilik metni kanonik kopya, panelin içinde (kaydırılıyorsa kaydırma alanı panelde)",
+		settings._privacy_text.text == Localization.t(settings.PRIVACY_TEXT) and _settings_body_fits(settings, frame, panel))
 	_c("ESKİ TAŞMA REGRESYONU: sürüm satırı ve Kapat panelin İÇİNDE (720×1280)",
 		panel.get_global_rect().encloses(settings._about.get_global_rect())
 		and panel.get_global_rect().encloses(settings._close.get_global_rect()))
@@ -374,18 +374,16 @@ func _test_settings_sizes() -> void:
 		var canvas: Vector2 = get_viewport().get_visible_rect().size
 		var frame_rect: Rect2 = frame.get_global_rect()
 		var screen: Rect2 = Rect2(Vector2.ZERO, canvas)
-		var inside: bool = panel.get_global_rect().encloses(settings._privacy_text.get_global_rect()) \
+		var inside: bool = _settings_body_fits(settings, frame, panel) \
 			and panel.get_global_rect().encloses(settings._about.get_global_rect()) \
-			and panel.get_global_rect().encloses(settings._close.get_global_rect()) \
-			and _children_inside(frame.get_meta(&"body"), panel.get_global_rect())
+			and panel.get_global_rect().encloses(settings._close.get_global_rect())
 		# Bildirimler satırı (owner 2026-10-28, §5.4.2): 1280 px tuvalde (720×1280 / 540×960) gizlilik metni AÇIKKEN
 		# gövde artık güvenli yüksekliği aşıp KAYDIRILIR (tasarlanmış davranış) — metin, sürüm, Kapat yine panelde.
 		# Uzun tuvallerde (1560+) hâlâ kaydırma yok.
-		var tall: bool = canvas.y >= 1500.0
 		_c("%dx%d: gizlilik açık — metin, sürüm, Kapat panelde; pencere ekranda; %s"
-			% [view.x, view.y, "gövde kaydırılmıyor" if tall else "gövde kaydırılabilir"], inside
+			% [view.x, view.y, "gövde gerekirse kaydırılır (Firebase metni, 2026-10-28)"], inside
 			and screen.encloses(frame_rect) and frame_rect.position.y - UiKit.MODAL_TOPPER_OVERHANG >= 0.0
-			and (not tall or not bool(frame.get_meta(&"body_scrolls"))))
+			)
 		_c("%dx%d: metin ≥ 19 px gövde yazısı (küçültülmedi), satırlar ≥ 48 px"
 			% [view.x, view.y], settings._privacy_text.get_theme_font_size("font_size") >= 19
 			and settings._sfx_toggle.size.y >= 48.0)
@@ -765,6 +763,15 @@ func _pill_text(pill: Control) -> String:
 
 ## Görünür çocukların (ve alt ağaçtaki etiket/butonların) global dikdörtgeni
 ## `rect`'in içinde mi.
+## Ayarlar gövdesi: kaydırılıyorsa satırlar kaydırma alanının dışına taşabilir (kırpılır) — o zaman kaydırma alanı
+## panelde olmalı; kaydırılmıyorsa gizlilik metni ve her satır panelde.
+func _settings_body_fits(settings: CanvasLayer, frame: Control, panel: Control) -> bool:
+	if bool(frame.get_meta(&"body_scrolls")):
+		return panel.get_global_rect().encloses((frame.get_meta(&"scroll") as Control).get_global_rect().grow(-0.5))
+	return panel.get_global_rect().encloses(settings._privacy_text.get_global_rect()) \
+		and _children_inside(frame.get_meta(&"body"), panel.get_global_rect())
+
+
 func _children_inside(container: Control, rect: Rect2) -> bool:
 	for child in container.get_children():
 		var control := child as Control

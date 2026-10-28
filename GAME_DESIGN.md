@@ -196,8 +196,7 @@ kurulumu L18'de %50, L27'de %70 ölçtü):
 | 30 | 400 | tier 8 + 5000 skor | %50 (final; L10'dan 30 px geniş) |
 
 İlerleme metinleri level sayısından türetilir: yıldız toplamı x/90, profil LEVEL x/30. Başarımlar DEĞİŞMEDİ
-(`levels_10`, `stars_30` hedefleri aynen; `stars_30`'un "30 yıldızın tamamı" açıklaması artık 90 yıldızın 30'u
-anlamına geliyor — metin değişikliği owner onayı bekliyor).
+(`levels_10`, `stars_30` hedefleri aynen; `stars_30` açıklaması owner onayıyla 2026-10-28'de "30 yıldız kazan." oldu — 90 yıldızın 30'u).
 
 Level datası bir Godot Resource (`.tres`) olarak tanımlanır — kod değişmeden
 yeni level eklenebilmeli (data-driven, owner'ın istediği gibi).
@@ -1097,7 +1096,7 @@ geri yazılmaz.
 | `merge_1000` | Bin Bir Squish | Toplam 1000 birleşme yap. | 1000 merge | Efsane Birleştirici |
 | `stars_5` | İlk Parıltılar | Toplam 5 yıldız kazan. | 5 yıldız | — |
 | `stars_15` | Yıldız Avcısı | Toplam 15 yıldız kazan. | 15 yıldız | Yıldız Avcısı |
-| `stars_30` | Gökyüzü Tamam | 30 yıldızın tamamını kazan. | 30 yıldız | Yıldız Ustası |
+| `stars_30` | Gökyüzü Tamam | 30 yıldız kazan. (owner 2026-10-28: artık 90 yıldız var; önce "30 yıldızın tamamını kazan.") | 30 yıldız | Yıldız Ustası |
 | `levels_3` | Yolculuk Başlıyor | 3 bölümü tamamla. | 3 level | — |
 | `levels_10` | Harita Ustası | 10 bölümün tamamını tamamla. | 10 level | Harita Ustası |
 | `collection_5` | İlk Raf | 5 Squishy keşfet. | 5 parça | — |
