@@ -394,7 +394,7 @@ func _d_scanner() -> void:
 func _e_runtime() -> void:
 	print("-- E: oyun içi EN varsayılan + açık pencereyle EN ↔ TR")
 	_write_save(_fixture())
-	_c("E: Türkçe telefon + temiz dil → en", _relaunch("tr_TR") == "en")
+	_c("E: İngilizce telefon + temiz dil → en (seçim yoksa telefonun dili, owner 2026-10-28)", _relaunch("en_US") == "en")
 	get_window().size = SIZES[0]
 	await get_tree().process_frame
 	_main = MAIN_SCENE.instantiate()

@@ -1,22 +1,24 @@
 class_name Localization
 extends RefCounted
-## Oyun içi dil (EN varsayılan + TR) — Godot'un yerleşik çeviri sistemi (TranslationServer + CSV), üçüncü parti yok.
+## Oyun içi dil (EN varsayılan + TR; owner 2026-10-28: + ES DE FR IT ID) — Godot'un yerleşik çeviri sistemi
+## (TranslationServer + CSV), üçüncü parti yok.
 ## Sözleşme: docs/monetization/IAP_CONTRACT.md §5.
 ##
-##   Kaynak     `res://localization/*.csv` (`keys,en,tr`; UPPER_SNAKE anahtar + alan öneki: UI_ NAV_ HOME_ MAP_ GAME_ ...).
+##   Kaynak     `res://localization/*.csv` (`keys,en,tr,es,de,fr,it,id`; UPPER_SNAKE anahtar + alan öneki: UI_ NAV_ HOME_ MAP_ GAME_ ...).
 ##              Dosyalar sahibine göre bölünür (LOC `core.csv`, STORE `store.csv` ...). Godot içe aktarırken her CSV'den
 ##              `<ad>.<dil>.translation` üretir; `ensure_loaded()` klasördeki HER `.translation`'ı açılışta kaydeder —
 ##              yeni bir CSV için project.godot'a dokunulmaz.
-##   Dil        İlk açılış HER ZAMAN `en` (telefon Türkçe olsa bile). Kayıttaki `language` anahtarı (SaveManager, ek alan)
-##              sonraki açılışta kazanır; eksik / geçersiz / desteklenmeyen → `en`. Eksik anahtar → İngilizce (Godot
-##              fallback `en`), o da yoksa anahtarın kendisi (testler tarar).
+##   Dil        Oyuncu bir dil seçtiyse (kayıttaki `language`, SaveManager) o dil. Seçmediyse (boş / eksik / geçersiz)
+##              telefonun dili, desteklenen yedi dilden biriyse; değilse `en` (owner kararı 2026-10-28 — önce her zaman
+##              `en`). Açılış diske yazmaz. Eksik anahtar → İngilizce (Godot fallback `en`), o da yoksa anahtarın kendisi
+##              (testler tarar).
 ##   Değişim    `change_language()` önce kaydı denetimli yazar (SaveFile.Outcome); FAILED'de dil DEĞİŞMEZ (oyuncuya
 ##              söylenir, kalıcıymış gibi davranılmaz). Uygulanınca: `bind()` ile bağlı statik metinler yeniden yazılır,
 ##              sonra `locale_changed` yayılır — açık ekran / pencere dinamik metinlerini (sayı, durum) yeniden kurar.
 ##              Yeniden başlatma yok; ilerleme / ekonomi / sayı biçimi değişmez.
 ##
-## Özel adlar (çevrilmez): oyun adı "Squishy Merge", geliştirici "Obappstudio", dil adları ("English" / "Türkçe" —
-## her dil kendi adıyla görünür).
+## Özel adlar (çevrilmez): oyun adı "Squishy Merge", geliştirici "Obappstudio", dil adları (her dil kendi adıyla:
+## "English", "Türkçe", "Español", ...).
 ##
 ## Kullanım:
 ##   label.text = Localization.t("HOME_PLAY")                 # dinamik yer: ekran `locale_changed`'de yeniden kurar
@@ -32,9 +34,10 @@ extends RefCounted
 ## Varsayılan (ilk açılış, geçersiz kayıt, eksik anahtar fallback'i).
 const DEFAULT_LOCALE: String = "en"
 ## Desteklenen diller (sıra = Ayarlar'daki sıra).
-const SUPPORTED: PackedStringArray = ["en", "tr"]
+const SUPPORTED: PackedStringArray = ["en", "tr", "es", "de", "fr", "it", "id"]
 ## Her dil kendi adıyla (endonym) — çevrilmez.
-const LANGUAGE_NAMES: Dictionary = {"en": "English", "tr": "Türkçe"}
+const LANGUAGE_NAMES: Dictionary = {"en": "English", "tr": "Türkçe", "es": "Español", "de": "Deutsch", "fr": "Français",
+	"it": "Italiano", "id": "Bahasa Indonesia"}
 ## Çeviri dosyalarının klasörü (özyinelemesiz).
 const DIR: String = "res://localization/"
 ## Kayıttaki anahtar (SaveManager.DEFAULT_DATA, ayarların yanında).
@@ -50,7 +53,7 @@ class LocaleHub extends RefCounted:
 	signal changed(locale: String)
 
 
-## Dil uygulandı (değiştiyse). Argüman: yeni dil kodu ("en" / "tr").
+## Dil uygulandı (değiştiyse). Argüman: yeni dil kodu (SUPPORTED'dan biri).
 static var locale_changed: Signal
 static var _hub: LocaleHub
 ## Kaydedilmiş `.translation` yolları (iki kez eklenmez).
@@ -116,7 +119,7 @@ static func normalize(code: Variant) -> String:
 	return DEFAULT_LOCALE
 
 
-## Uygulanan dil ("en" / "tr").
+## Uygulanan dil (SUPPORTED'dan biri).
 static func current() -> String:
 	return _current if not _current.is_empty() else normalize(TranslationServer.get_locale())
 
@@ -140,10 +143,19 @@ static func apply(code: Variant, notify: bool = true) -> String:
 	return locale
 
 
-## Açılış: SaveManager'daki kayıtlı dil (yoksa `en`) — telefonun dili BİLEREK okunmaz (owner kararı 2026-10-20).
-## Sinyal yaymaz (henüz ekran yok). SaveManager._ready çağırır.
+## Açılış: oyuncunun seçtiği dil (kayıtta geçerli bir kod) kazanır; seçim yoksa telefonun dili (açılıştaki
+## `TranslationServer` yereli = işletim sistemi dili), desteklenmiyorsa `en` (owner kararı 2026-10-28). Sinyal yaymaz
+## (henüz ekran yok), diske yazmaz. SaveManager._ready çağırır.
 static func bootstrap(saved: Variant) -> String:
-	return apply(saved, false)
+	return apply(saved if is_supported(saved) else TranslationServer.get_locale(), false)
+
+
+## Değer desteklenen bir dili açıkça adlandırıyor mu ("tr", "TR", "tr_TR", "es-ES" evet; "", "xx", 42 hayır)?
+static func is_supported(code: Variant) -> bool:
+	if typeof(code) != TYPE_STRING and typeof(code) != TYPE_STRING_NAME:
+		return false
+	var text: String = String(code).strip_edges().to_lower().replace("-", "_")
+	return SUPPORTED.has(text) or (text.contains("_") and SUPPORTED.has(text.get_slice("_", 0)))
 
 
 ## Oyuncunun seçimi (Ayarlar): kaydı denetimli yazar, kalıcıysa uygular. Dönüş SaveFile.Outcome:

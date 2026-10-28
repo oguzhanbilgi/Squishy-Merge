@@ -1,7 +1,7 @@
-keys,en,tr
-AD_NOTE_PREPARING,Getting the ad ready…,Reklam hazırlanıyor…
-AD_NOTE_UNAVAILABLE,Ads aren't available right now.,Reklam şu anda kullanılamıyor.
-AD_NOTE_SHOWING,Showing an ad…,Reklam gösteriliyor…
-AD_NOTE_NOT_EARNED,Watch the whole ad to get the reward.,Ödül için reklamın tamamını izlemen gerekiyor.
-AD_NOTE_SHOW_FAILED,"The ad couldn't be shown, try again.","Reklam gösterilemedi, tekrar dene."
-AD_NOTE_NO_BACKEND,Rewarded ads aren't available on this device.,Ödüllü reklam bu cihazda kullanılamıyor.
+keys,en,tr,es,de,fr,it,id
+AD_NOTE_PREPARING,Getting the ad ready…,Reklam hazırlanıyor…,Preparando anuncio…,Werbung lädt…,Préparation de la pub…,Preparo l'annuncio…,Menyiapkan iklan…
+AD_NOTE_UNAVAILABLE,Ads aren't available right now.,Reklam şu anda kullanılamıyor.,Ahora no hay anuncios disponibles.,Werbung ist gerade nicht verfügbar.,Aucune pub dispo pour le moment.,Annunci non disponibili ora.,Iklan sedang tidak tersedia.
+AD_NOTE_SHOWING,Showing an ad…,Reklam gösteriliyor…,Mostrando anuncio…,Werbung läuft…,Pub en cours…,Annuncio in corso…,Menampilkan iklan…
+AD_NOTE_NOT_EARNED,Watch the whole ad to get the reward.,Ödül için reklamın tamamını izlemen gerekiyor.,Mira el anuncio completo para recibir el premio.,Schau die ganze Werbung für die Belohnung.,Regarde toute la pub pour avoir la récompense.,Guarda tutto l'annuncio per il premio.,Tonton iklan sampai habis untuk dapat hadiah.
+AD_NOTE_SHOW_FAILED,"The ad couldn't be shown, try again.","Reklam gösterilemedi, tekrar dene.",No se pudo mostrar el anuncio. Reintenta.,"Werbung fehlgeschlagen, versuch's erneut.","La pub n'a pas pu s'afficher, réessaie.","Impossibile mostrare l'annuncio, riprova.","Iklan gagal ditampilkan, coba lagi."
+AD_NOTE_NO_BACKEND,Rewarded ads aren't available on this device.,Ödüllü reklam bu cihazda kullanılamıyor.,No hay anuncios con premio en este dispositivo.,Werbevideos sind auf diesem Gerät nicht verfügbar.,Pubs récompensées indisponibles sur cet appareil.,Annunci con premio non disponibili qui.,Iklan berhadiah tidak tersedia di perangkat ini.

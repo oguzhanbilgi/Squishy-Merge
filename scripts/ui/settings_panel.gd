@@ -68,8 +68,12 @@ const TOGGLE_TRACK: Vector2 = Vector2(96, 52)
 const TOGGLE_HIT: Vector2 = Vector2(96, UiTokens.TOUCH_COMPACT)
 const ROW_BUTTON: Vector2 = Vector2(132, UiTokens.TOUCH_COMPACT)
 const CLOSE_TEXT: String = "UI_CLOSE"
-## Dil düğmesi (English | Türkçe): satır düğmesi yüksekliği, iki düğme yan yana.
-const LANGUAGE_BUTTON: Vector2 = Vector2(116, UiTokens.TOUCH_COMPACT)
+## Dil seçici (owner kararı 2026-10-28, yedi dil): satırda seçili dili yazan tek düğme; dokununca altında dil listesi.
+const LANGUAGE_PICKER: Vector2 = Vector2(232, UiTokens.TOUCH_COMPACT)
+## Listedeki her dil düğmesi: tam genişlik, satır düğmesi yüksekliği.
+const LANGUAGE_BUTTON: Vector2 = Vector2(0, UiTokens.TOUCH_COMPACT)
+## Seçici düğmesinde dil adının yanındaki işaret (fontlarda "›" var, "▾" yok).
+const LANGUAGE_PICKER_MARK: String = "  ›"  # i18n-ok: sembol
 
 var _frame: Control
 var _sfx_toggle: UiToggle
@@ -97,8 +101,10 @@ var _age_info_button: Button
 var _age_info_visible: bool = false
 var _about: Label
 var _close: SquishyButton
-## Dil satırı: dil kodu → düğme; kayıt hatası yazısı (varsayılan gizli).
+## Dil satırı: seçici düğmesi + açılır liste (dil kodu → düğme); kayıt hatası yazısı (varsayılan gizli).
 var _language_row: HBoxContainer
+var _language_picker: Button
+var _language_list: PanelContainer
 var _language_buttons: Dictionary = {}
 var _language_status: Label
 
@@ -228,21 +234,17 @@ func _row(icon_role: String, key: String, control: Control) -> HBoxContainer:
 	return row
 
 
-## Language / Dil satırı: iki düğme (English | Türkçe — her dil kendi adıyla), seçili olan birincil renkte. Picto
-## paketinde dünya / dil ikonu yok: kuyucukta "Aa" yazısı (yer tutucu; owner ikonu gelirse `settings_row` rolü).
+## Language / Dil satırı: seçili dili yazan tek düğme (her dil kendi adıyla); dokununca altında yedi dilin listesi
+## açılır (gizlilik metni gibi pencere içi plaka — iç içe pencere / ayrı geri tuşu yolu yok), seçili olan birincil
+## renkte; seçim listeyi kapatır. Picto paketinde dünya / dil ikonu yok: kuyucukta "Aa" yazısı (yer tutucu; owner
+## ikonu gelirse `settings_row` rolü).
 func _build_language_row(body: VBoxContainer) -> void:
-	var segment := HBoxContainer.new()
-	segment.name = "LanguageSegment"
-	segment.add_theme_constant_override("separation", UiTokens.SPACE_SM)
-	segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for code: String in Localization.SUPPORTED:
-		var button: Button = UiKit.button(Localization.language_name(code), &"ButtonSecondary")
-		button.name = "Language_" + code
-		button.custom_minimum_size = LANGUAGE_BUTTON
-		GestureGuard.on_pressed(button, _on_language_pressed.bind(code))
-		segment.add_child(button)
-		_language_buttons[code] = button
-	_language_row = _row("info", "SET_LANGUAGE", segment)
+	_language_picker = UiKit.button(Localization.language_name(Localization.current()) + LANGUAGE_PICKER_MARK,
+		&"ButtonSecondary")
+	_language_picker.name = "LanguagePicker"
+	_language_picker.custom_minimum_size = LANGUAGE_PICKER
+	GestureGuard.on_pressed(_language_picker, _toggle_language_list)
+	_language_row = _row("info", "SET_LANGUAGE", _language_picker)
 	_language_row.name = "LanguageRow"
 	var picto: Control = _language_row.get_meta(&"icon")
 	picto.visible = false
@@ -254,6 +256,26 @@ func _build_language_row(body: VBoxContainer) -> void:
 	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picto.get_parent().add_child(glyph)
 	body.add_child(_language_row)
+	_language_list = UiKit.flat_plate("frame_round20", UiTokens.CREAM_DEEP)
+	_language_list.name = "LanguageList"
+	_language_list.add_theme_stylebox_override("panel",
+		UiKit.style("frame_round20", UiTokens.CREAM_DEEP, Vector4(14, 12, 14, 12)))
+	_language_list.visible = false
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", UiTokens.SPACE_SM)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_language_list.add_child(column)
+	for code: String in Localization.SUPPORTED:
+		var button: Button = UiKit.button(Localization.language_name(code), &"ButtonSecondary")
+		button.name = "Language_" + code
+		button.custom_minimum_size = LANGUAGE_BUTTON
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Liste kaydırılabilir gövdede: sürükleme kaydırır, basış iptal olur (M8.6-06 dersi).
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		GestureGuard.on_pressed(button, _on_language_pressed.bind(code))
+		column.add_child(button)
+		_language_buttons[code] = button
+	body.add_child(_language_list)
 	_language_status = UiKit.label(Localization.t("ERR_LANGUAGE_SAVE"), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	Localization.bind(_language_status, "ERR_LANGUAGE_SAVE")
 	_language_status.name = "LanguageStatus"
@@ -266,13 +288,34 @@ func _build_language_row(body: VBoxContainer) -> void:
 
 func _apply_language_selection() -> void:
 	var current: String = Localization.current()
+	_language_picker.text = Localization.language_name(current) + LANGUAGE_PICKER_MARK
 	for code: String in _language_buttons:
 		var button: Button = _language_buttons[code]
 		button.theme_type_variation = &"ButtonPrimary" if code == current else &"ButtonSecondary"
 		button.set_meta(&"selected", code == current)
 
 
-## Dil düğmesi: kayıt denetimli yazılır; FAILED → dil değişmez + hata yazısı. Aynı dile dokunuş yazmaz.
+## Seçici düğmesi: dil listesini açar / kapar.
+func _toggle_language_list() -> void:
+	if not visible:
+		return
+	AudioManager.play(&"ui_tap")
+	_set_language_list_open(not _language_list.visible)
+
+
+func _set_language_list_open(open: bool) -> void:
+	_language_list.visible = open
+	if visible:
+		UiKit.modal_relayout(_frame)
+	if open:
+		# Kısa ekranda liste gövdenin altında kalabilir: açılınca görünür alana kaydır.
+		await get_tree().process_frame
+		if is_instance_valid(_language_list) and _language_list.visible:
+			(_frame.get_meta(&"scroll") as ScrollContainer).ensure_control_visible(_language_list)
+
+
+## Dil düğmesi: kayıt denetimli yazılır; FAILED → dil değişmez + hata yazısı (liste açık kalır). Aynı dile dokunuş
+## yazmaz. Başarılı seçim listeyi kapatır.
 func _on_language_pressed(code: String) -> void:
 	if not visible:
 		return
@@ -280,7 +323,7 @@ func _on_language_pressed(code: String) -> void:
 	var outcome: int = Localization.change_language(code)
 	_language_status.visible = outcome == SaveFile.Outcome.FAILED
 	_apply_language_selection()
-	UiKit.modal_relayout(_frame)
+	_set_language_list_open(outcome == SaveFile.Outcome.FAILED)
 
 
 ## Dil uygulandı (bu pencereden ya da başka yerden): bağlı metinler zaten yeniden yazıldı; burada dinamik olanlar.
@@ -307,6 +350,7 @@ func _make_toggle() -> UiToggle:
 func open_panel() -> void:
 	_sfx_toggle.set_on(SaveManager.sfx_enabled())
 	_language_status.visible = false
+	_language_list.visible = false
 	_apply_language_selection()
 	_haptics_toggle.set_on(SaveManager.haptics_enabled())
 	_set_privacy_open(false)
@@ -493,8 +537,17 @@ func language_row() -> HBoxContainer:
 	return _language_row
 
 
+## Listedeki dil düğmesi (liste kapalıyken görünmez — önce `language_picker()`).
 func language_button(code: String) -> Button:
 	return _language_buttons.get(code) as Button
+
+
+func language_picker() -> Button:
+	return _language_picker
+
+
+func language_list() -> PanelContainer:
+	return _language_list
 
 
 func language_status() -> Label:

@@ -154,7 +154,7 @@ const DEFAULT_DATA: Dictionary = {
 	## Oyun dili (yerelleştirme, 2026-10-20 owner kararı — Localization): "en" / "tr". Eski kayıtta anahtar yok →
 	## DEFAULT_DATA "en" (telefon Türkçe olsa bile). Geçersiz değer okunurken `en`'e çevrilir (Localization.normalize),
 	## diske yazılmaz. Yalnız `set_language_checked` yazar (Ayarlar → Language / Dil).
-	"language": "en",
+	"language": "",   # boş = oyuncu seçmedi -> telefonun dili (Localization.bootstrap, owner 2026-10-28)
 	## İlk açılış / tutorial dikişi (M8.9-02; tutorial M8.10).
 	## YENİ kayıt: false — banner, interstitial, günlük ödül penceresi ve
 	## ödüllü reklam sunumu tutorial bitene kadar kapalı. ESKİ kayıt (anahtar
@@ -1515,12 +1515,14 @@ func set_haptics_enabled(enabled: bool) -> void:
 	save_game()
 
 
-## Açılış: kayıtlı dili sinyalsiz uygular (telefonun dili BİLEREK okunmaz — ilk açılış "en"). Dönüş: uygulanan dil.
+## Açılış: oyuncunun seçtiği dili, seçim yoksa telefonun dilini sinyalsiz uygular (Localization.bootstrap). Dönüş:
+## uygulanan dil.
 func apply_saved_language() -> String:
-	return Localization.bootstrap(language())
+	return Localization.bootstrap(data.get(Localization.SAVE_KEY, ""))
 
 
-## Kayıtlı oyun dili, desteklenen bir koda çevrilmiş ("en" / "tr"; eksik / geçersiz → "en"). Okuma yazmaz.
+## Kayıtlı oyun dili, desteklenen bir koda çevrilmiş (Localization.SUPPORTED; eksik / boş / geçersiz → "en"). Okuma
+## yazmaz.
 func language() -> String:
 	return Localization.normalize(data.get(Localization.SAVE_KEY, Localization.DEFAULT_LOCALE))
 

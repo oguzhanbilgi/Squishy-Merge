@@ -247,12 +247,20 @@ func _a_infra() -> void:
 	_c("A: project.godot'ta çeviri listesi YOK (yükleyici klasörü tarıyor; başka ajanın CSV'si project.godot istemez)",
 		(translations as PackedStringArray).is_empty())
 	_c("A: Godot fallback dili en", String(ProjectSettings.get_setting("internationalization/locale/fallback", "en")) == "en")
-	_c("A: desteklenen diller [en, tr], varsayılan en", Localization.SUPPORTED == PackedStringArray(["en", "tr"])
+	_c("A: desteklenen diller [en, tr, es, de, fr, it, id] (owner 2026-10-28), varsayılan en",
+		Localization.SUPPORTED == PackedStringArray(["en", "tr", "es", "de", "fr", "it", "id"])
 		and Localization.DEFAULT_LOCALE == "en")
-	_c("A: dil adları endonym ve çevrilmez (English / Türkçe)", Localization.language_name("en") == "English"
-		and Localization.language_name("tr") == "Türkçe" and Localization.language_name("xx") == "English")
-	_c("A: SaveManager.DEFAULT_DATA['language'] = 'en' (ek alan, ayarların yanında)",
-		SaveManager.DEFAULT_DATA.get("language") == "en")
+	_c("A: dil adları endonym ve çevrilmez", Localization.language_name("en") == "English"
+		and Localization.language_name("tr") == "Türkçe" and Localization.language_name("es") == "Español"
+		and Localization.language_name("de") == "Deutsch" and Localization.language_name("fr") == "Français"
+		and Localization.language_name("it") == "Italiano" and Localization.language_name("id") == "Bahasa Indonesia"
+		and Localization.language_name("xx") == "English")
+	var all_loaded: bool = true
+	for code: String in Localization.SUPPORTED:
+		all_loaded = all_loaded and locales.has(code)
+	_c("A: yedi dilin hepsi yüklü %s" % str(locales), all_loaded)
+	_c("A: SaveManager.DEFAULT_DATA['language'] = '' (oyuncu seçmedi -> telefonun dili; ek alan, ayarların yanında)",
+		SaveManager.DEFAULT_DATA.get("language") == "")
 	_sections_done += 1
 
 
@@ -270,15 +278,21 @@ func _translation_files() -> PackedStringArray:
 # --- B) Açılış ---------------------------------------------------------------------------------
 
 func _b_bootstrap() -> void:
-	print("-- B: açılış (ilk açılış en, kayıt kazanır)")
+	print("-- B: açılış (seçim yoksa telefonun dili — owner 2026-10-28; oyuncunun seçimi kazanır)")
 	_remove_files()
-	_c("B: Türkçe telefon (tr_TR) + temiz kayıt (dosya yok) → en", _relaunch("tr_TR") == "en"
-		and Localization.current() == "en" and TranslationServer.get_locale() == "en"
-		and Localization.t("SET_TITLE") == "SETTINGS")
-	_c("B: temiz ilk açılış dili diske 'tr' yazmadı (yeni kayıt varsa language = en)",
-		_disk().is_empty() or String(_disk().get("language", "en")) == "en")
+	_c("B: Türkçe telefon (tr_TR) + temiz kayıt (dosya yok) → tr", _relaunch("tr_TR") == "tr"
+		and Localization.current() == "tr" and TranslationServer.get_locale() == "tr"
+		and Localization.t("SET_TITLE") == "AYARLAR")
+	_c("B: telefon dili diske YAZILMADI (yeni kayıt varsa language boş — seçim değil)",
+		_disk().is_empty() or String(_disk().get("language", "")) == "")
 	_remove_files()
 	_c("B: İngilizce telefon (en_US) + temiz kayıt → en", _relaunch("en_US") == "en")
+	for phone: String in ["es_ES", "de_DE", "fr_FR", "it_IT", "id_ID", "es_MX", "fr_CA"]:
+		_remove_files()
+		_c("B: %s telefon + temiz kayıt → %s" % [phone, phone.get_slice("_", 0)],
+			_relaunch(phone) == phone.get_slice("_", 0))
+	_remove_files()
+	_c("B: desteklenmeyen telefon dili (ja_JP) + temiz kayıt → en", _relaunch("ja_JP") == "en")
 	var d: Dictionary = _fixture()
 	d["language"] = "tr"
 	_write_save(d)
@@ -287,14 +301,22 @@ func _b_bootstrap() -> void:
 	d.erase("language")
 	_write_save(d)
 	var before: PackedByteArray = _bytes()
-	_c("B: 'language' anahtarı olmayan ESKİ kayıt + Türkçe telefon → en, ilerleme okundu",
-		_relaunch("tr_TR") == "en" and SaveManager.highest_level_unlocked() == 5 and SaveManager.dough() == 1234)
+	_c("B: 'language' anahtarı olmayan ESKİ kayıt + Türkçe telefon → tr (seçim yok = telefon), ilerleme okundu",
+		_relaunch("tr_TR") == "tr" and SaveManager.highest_level_unlocked() == 5 and SaveManager.dough() == 1234)
 	_c("B: eski kaydın açılışı diske yazmadı (bayt bayt aynı)", _bytes() == before)
-	for bad: Variant in ["de", "", "xx_YY", 42, null, true, ["tr"], {"tr": 1}, "türkçe", "  "]:
+	d = _fixture()
+	d["language"] = "en"
+	_write_save(d)
+	_c("B: oyuncunun seçtiği 'en' + Türkçe telefon → en (seçim kazanır)", _relaunch("tr_TR") == "en")
+	d["language"] = "de"
+	_write_save(d)
+	_c("B: kayıtlı 'de' + Türkçe telefon → de", _relaunch("tr_TR") == "de")
+	for bad: Variant in ["", "xx_YY", 42, null, true, ["tr"], {"tr": 1}, "türkçe", "  ", "ja"]:
 		d = _fixture()
 		d["language"] = bad
 		_write_save(d)
-		_c("B: geçersiz / desteklenmeyen language %s → en" % JSON.stringify(bad), _relaunch("tr_TR") == "en")
+		_c("B: geçersiz / desteklenmeyen language %s → telefonun dili (es_ES → es)" % JSON.stringify(bad),
+			_relaunch("es_ES") == "es")
 	for alias: String in ["TR", "tr_TR", "tr-TR", " tr "]:
 		_c("B: '%s' → tr (yalnız normalleştirme; kendimiz hep 'tr' yazarız)" % alias, Localization.normalize(alias) == "tr")
 	_sections_done += 1
@@ -336,7 +358,7 @@ func _c_switch() -> void:
 	_c("C: biçimli bağ İngilizceye döndü", formatted.text == "Squishy Merge · Version 9.9")
 	_c("C: ilerleme / ekonomi alanları değişmedi (dil değişimi yalnız 'language' yazar)", _progress() == progress_before)
 	_c("C: desteklenmeyen kod seçimi en'e çevrilir (çökme yok)",
-		Localization.change_language("de") == SaveFile.Outcome.SAVED and Localization.current() == "en")
+		Localization.change_language("ja") == SaveFile.Outcome.SAVED and Localization.current() == "en")
 	_c("C: sayı biçimi dilden bağımsız (12 480 / 1.234 yok, ham sayı aynı)", str(1234) == "1234")
 	_c("C: dile duyarlı büyük harf: en 'bomb i' → 'BOMB I', tr 'i ı' → 'İ I'", _upper_check())
 	label.queue_free()
@@ -388,12 +410,12 @@ func _e_save_failure() -> void:
 	_c("E: yazma hatası → FAILED", outcome == SaveFile.Outcome.FAILED)
 	_c("E: dil DEĞİŞMEDİ (en), sinyal yok", Localization.current() == "en" and _signals.is_empty()
 		and Localization.t("SET_TITLE") == "SETTINGS")
-	_c("E: bellekteki language eski değerinde (sonraki ilgisiz kayıt 'tr' yazmaz)", SaveManager.language() == "en"
-		and String(SaveManager.data.get("language", "")) == "en")
+	_c("E: bellekteki language eski değerinde (seçim yok = boş; sonraki ilgisiz kayıt 'tr' yazmaz)",
+		SaveManager.language() == "en" and String(SaveManager.data.get("language", "x")) == "")
 	_c("E: disk bayt bayt aynı", _bytes() == before)
 	SaveManager.save_game()
-	_c("E: sonraki ilgisiz kayıt da en yazar", String(_disk().get("language", "")) == "en")
-	_c("E: yeniden açılış en", _relaunch("tr_TR") == "en")
+	_c("E: sonraki ilgisiz kayıt da seçim yazmaz (boş)", String(_disk().get("language", "x")) == "")
+	_c("E: yeniden açılış telefonun dilinde (es_ES → es), 'tr' kalıcı olmadı", _relaunch("es_ES") == "es")
 	_sections_done += 1
 
 
@@ -476,8 +498,12 @@ func _csv_rows() -> Array:
 			var line: PackedStringArray = file.get_csv_line()
 			if line.size() < 2 or line[0].strip_edges().is_empty():
 				continue
-			out.append([line[0], line[en] if en >= 0 and en < line.size() else "",
-				line[tr_col] if tr_col >= 0 and tr_col < line.size() else ""])
+			var row: Array = [line[0], line[en] if en >= 0 and en < line.size() else "",
+				line[tr_col] if tr_col >= 0 and tr_col < line.size() else ""]
+			for column: int in range(1, mini(header.size(), line.size())):   # further languages after [key, en, tr]
+				if column != en and column != tr_col:
+					row.append(line[column])
+			out.append(row)
 	return out
 
 
@@ -495,7 +521,8 @@ func _g_glyphs() -> void:
 	_c("G: her tema fontunda ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü var %s" % str(missing), missing.is_empty())
 	var chars: Dictionary = {}
 	for row: Array in _csv_rows():
-		for text: String in [String(row[1]), String(row[2])]:
+		for column: int in range(1, row.size()):   # every language column (en, tr + the 2026-10-28 wave)
+			var text: String = String(row[column])
 			for i in text.length():
 				var code: int = text.unicode_at(i)
 				if code > 32:
@@ -562,14 +589,14 @@ func _font_name(font: Font) -> String:
 func _h_runtime_ui() -> void:
 	print("-- H: oyun içi dil değişimi (yeniden başlatma yok)")
 	_write_save(_fixture())
-	_relaunch("tr_TR")
+	_relaunch("en_US")
 	get_window().size = Vector2i(720, 1280)
 	await get_tree().process_frame
 	_main = MAIN_SCENE.instantiate()
 	add_child(_main)
 	await _frames(3)
 	await _wait(0.5)
-	_c("H: oyun İngilizce açıldı (Türkçe telefon, temiz dil)", Localization.current() == "en")
+	_c("H: oyun İngilizce açıldı (İngilizce telefon, temiz dil)", Localization.current() == "en")
 	_c("H: açık ekranda bayat Türkçe metin yok (en) %s" % str(_stale_texts("en").slice(0, 6)), _stale_texts("en").is_empty())
 	_c("H: en'de görünür metinde Türkçe harf yok (dil adı 'Türkçe' hariç) %s" % str(_turkish_texts().slice(0, 6)),
 		_turkish_texts().is_empty())
@@ -587,18 +614,31 @@ func _h_runtime_ui() -> void:
 		and not privacy_tr.contains("satın alma yok"))
 	var heading: Label = settings.frame().get_meta(&"heading")
 	var row: HBoxContainer = settings.language_row()
-	_c("H: Ayarlar açık, başlık SETTINGS, Language satırı (English | Türkçe) görünür", settings.visible
+	_c("H: Ayarlar açık, başlık SETTINGS, Language satırı tek seçici ('English ›'), liste kapalı", settings.visible
 		and heading.text == "SETTINGS" and row != null and row.is_visible_in_tree()
 		and (row.get_meta(&"title_label") as Label).text == "Language"
+		and settings.language_picker().text.begins_with("English") and not settings.language_list().visible
 		and settings.language_button("en").text == "English" and settings.language_button("tr").text == "Türkçe")
 	_c("H: English seçili (birincil renk)", bool(settings.language_button("en").get_meta(&"selected", false))
 		and not bool(settings.language_button("tr").get_meta(&"selected", false)))
-	_c("H: dil düğmeleri dokunma alanı ≥ 64 px yüksek", settings.language_button("tr").size.y >= UiTokens.TOUCH_COMPACT)
+	_c("H: seçici dokunma alanı ≥ 64 px yüksek", settings.language_picker().size.y >= UiTokens.TOUCH_COMPACT)
+	await _finger_tap(_center(settings.language_picker()))
+	await _frames(3)
+	var list_ok: bool = true
+	for code: String in Localization.SUPPORTED:
+		var item: Button = settings.language_button(code)
+		list_ok = list_ok and item.is_visible_in_tree() and item.size.y >= UiTokens.TOUCH_COMPACT
+	_c("H: seçiciye dokunuş listeyi açtı: yedi dil, her biri ≥ 64 px, pencere içinde", settings.language_list().visible
+		and list_ok and _inside(settings.language_list(), settings.frame()))
+	await _wait_settled()
+	await _finger_tap(_center(settings.language_picker()))
+	await _frames(3)
+	_c("H: ikinci dokunuş listeyi kapattı", not settings.language_list().visible)
 	_c("H: Language satırı pencereden taşmıyor", _inside(row, settings.frame()))
 	settings._toggle_privacy()
 	await _frames(2)
 	_signals.clear()
-	await _finger_tap(_center(settings.language_button("tr")))
+	await _pick_language(settings, "tr")
 	await _frames(3)
 	_c("H: Türkçe dokunuşu: dil tr, diskte tr, sinyal 1", Localization.current() == "tr"
 		and String(_disk().get("language", "")) == "tr" and _signals == ["tr"])
@@ -619,7 +659,7 @@ func _h_runtime_ui() -> void:
 	await _wait_settled()
 	var before: PackedByteArray = _bytes()
 	SaveFile.fault = SaveFile.Fault.TEMP_OPEN
-	await _finger_tap(_center(settings.language_button("en")))
+	await _pick_language(settings, "en")
 	await _frames(3)
 	SaveFile.fault = SaveFile.Fault.NONE
 	_c("H: kayıt hatasında English dokunuşu dili DEĞİŞTİRMEDİ (tr), disk aynı", Localization.current() == "tr"
@@ -629,7 +669,7 @@ func _h_runtime_ui() -> void:
 		and settings.language_status().text.begins_with("Dil kaydedilemedi"))
 	_c("H: Türkçe hâlâ seçili (yalan seçim yok)", bool(settings.language_button("tr").get_meta(&"selected", false)))
 	await _wait_settled()
-	await _finger_tap(_center(settings.language_button("en")))
+	await _pick_language(settings, "en")
 	await _frames(3)
 	_c("H: yeniden deneme: English uygulandı, uyarı kalktı, diskte en", Localization.current() == "en"
 		and not settings.language_status().visible and String(_disk().get("language", "")) == "en"
@@ -642,6 +682,15 @@ func _h_runtime_ui() -> void:
 	_main = null
 	await _frames(3)
 	_sections_done += 1
+
+
+## Dil seçimi (seçici + liste, owner 2026-10-28): liste kapalıysa önce seçiciye dokunur, sonra dile.
+func _pick_language(settings: CanvasLayer, code: String) -> void:
+	if not settings.language_list().visible:
+		await _finger_tap(_center(settings.language_picker()))
+		await _frames(3)
+		await _wait_settled()
+	await _finger_tap(_center(settings.language_button(code)))
 
 
 ## Açık ekranlar: kabuk + Ana Sayfa + Harita, sonra oyun içi (HUD + Mola + Ayarlar üst üste) — dil değişimi yeniden
@@ -658,7 +707,7 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 	var dough_before: String = str(SaveManager.dough())
 	_main.open_settings()
 	await _wait_settled()
-	await _finger_tap(_center(settings.language_button("tr")))
+	await _pick_language(settings, "tr")
 	await _frames(3)
 	_c("H2: Ayarlar açıkken arkadaki kabuk + Ana Sayfa Türkçe (ANA SAYFA … PROFİL, OYNA, SIRADAKİ, BÖLÜM 5)",
 		_nav_labels(nav) == ["ANA SAYFA", "MAĞAZA", "HARİTA", "KOLEKSİYON", "PROFİL"]
@@ -687,7 +736,7 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 	_main.open_settings()
 	await _wait_settled()
 	_c("H3: Mola + Ayarlar birlikte açık", _main.is_pause_open() and settings.visible)
-	await _finger_tap(_center(settings.language_button("en")))
+	await _pick_language(settings, "en")
 	await _frames(3)
 	var pause: CanvasLayer = _main._pause
 	var titles: Array = []

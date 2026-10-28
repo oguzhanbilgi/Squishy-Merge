@@ -1,187 +1,187 @@
-keys,en,tr
-UI_CLOSE,CLOSE,KAPAT
-UI_CANCEL,CANCEL,VAZGEÇ
-UI_CONTINUE,CONTINUE,DEVAM ET
-UI_OK,OK,TAMAM
-SET_TITLE,SETTINGS,AYARLAR
-SET_SFX,Sound Effects,Ses Efektleri
-SET_VIBRATION,Vibration,Titreşim
-SET_LANGUAGE,Language,Dil
-SET_PRIVACY,Privacy,Gizlilik
-SET_SHOW,Show,Göster
-SET_HIDE,Hide,Gizle
-SET_PRIVACY_OPTIONS,Privacy Options,Gizlilik seçenekleri
-SET_OPEN,Open,Aç
-SET_PRIVACY_POLICY,Privacy Policy,Gizlilik politikası
-SET_AGE_INFO,Age Info,Yaş bilgisi
-SET_UPDATE,Update,Güncelle
-SET_VERSION,Squishy Merge · Version %s,Squishy Merge · Sürüm %s
-SET_PRIVACY_TEXT,"Squishy Merge uses no accounts, servers or analytics; your progress is saved only on this device. Google AdMob is used for rewarded, banner and interstitial (full-screen) ads; the ad SDK may process device data such as the advertising ID under Google's privacy policy. Your date of birth is not stored; the device keeps only your age group and the day you move to the next group (your birthday), and ad requests only get the setting that fits your age group. Optional in-app purchases may be offered; Google Play processes the payment. The game never sees your card details and keeps only what it needs to deliver your items.","Squishy Merge hesap, sunucu ve analitik kullanmaz; ilerlemen yalnızca bu cihazda saklanır. Ödüllü, banner ve geçiş (tam ekran) reklamları için Google AdMob kullanılır; reklam SDK'sı reklam kimliği gibi cihaz verilerini Google'ın gizlilik politikasına göre işleyebilir. Doğum tarihin saklanmaz; cihazda yalnızca yaş grubun ve bir sonraki gruba geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar eklenir. İsteğe bağlı uygulama içi satın almalar sunulabilir; ödemeyi Google Play işler. Oyun kart bilgini görmez, yalnızca ürünlerini teslim etmek için gerekeni saklar."
-ERR_LANGUAGE_SAVE,Couldn't save your language. Try again.,Dil kaydedilemedi. Tekrar dene.
-UI_CLAIMED,CLAIMED,ALINDI
-NAV_HOME,HOME,ANA SAYFA
-NAV_SHOP,SHOP,MAĞAZA
-NAV_MAP,MAP,HARİTA
-NAV_COLLECTION,COLLECTION,KOLEKSİYON
-NAV_PROFILE,PROFILE,PROFİL
-UI_DOUGH_AMOUNT,%d Dough,%d Hamur
-UI_DONE,DONE,TAMAM
-UI_MOVES_COUNT,%d MOVES,%d HAMLE
-UI_PLAY,PLAY,OYNA
-UI_WATCH,WATCH,İZLE
-UI_WATCH_AD,WATCH AD,REKLAM İZLE
-UI_AD_REQUESTING,Loading ad…,Reklam isteniyor…
-UI_AD_NOT_CONNECTED,Rewarded ads aren't available yet.,Ödüllü reklam henüz bağlı değil.
-UI_NOT_ENOUGH_DOUGH,Not enough Dough,Hamur yetersiz
-UI_CLAIM,CLAIM,ÖDÜLÜ AL
-ERR_SAVE_FAILED,COULDN'T SAVE,KAYDEDİLEMEDİ
-ERR_SAVE_PENDING,SAVE PENDING,KAYIT BEKLİYOR
-HOME_STATUS_LEVEL,LV.,SV.
-HOME_NEXT_LEVEL,LEVEL %d,BÖLÜM %d
-HOME_DAILY,DAILY,GÜNLÜK
-HOME_TOMORROW,TOMORROW,YARIN
-HOME_READY,READY,HAZIR
-HOME_CHALLENGE,CHALLENGE,MEYDAN
-HOME_CHEST,CHEST,SANDIK
-HOME_MISSIONS,MISSIONS,GÖREVLER
-HOME_NEXT,NEXT,SIRADAKİ
-HOME_ENDLESS,ENDLESS MODE,SONSUZ MOD
-HOME_RECORD,Best %s,Rekor %s
-HOME_RECORD_NONE,No best yet,Rekor bekliyor
-MAP_FINISH_LEVEL,BEAT %d,%d'U BİTİR
-MAP_ENDLESS,ENDLESS,SONSUZ
-MAP_RECORD,Best %s,Rekor %s
-MAP_CHALLENGE,CHALLENGE,MEYDAN
-GAME_SCORE,SCORE,SKOR
-GAME_NEXT,NEXT,SIRADAKİ
-GAME_GOAL,GOAL,HEDEF
-GAME_GOAL_NAME,Goal,Hedef
-GAME_ENDLESS,ENDLESS,SONSUZ
-GAME_RECORD,BEST,REKOR
-GAME_SCORE_TARGET,+%s score,+%s skor
-GAME_TODAY,TODAY,BUGÜN
-GAME_MOVES,MOVES,HAMLE
-GAME_OUT_OF_MOVES,Out of moves,Hamle bitti
-GAME_NOTHING_TO_SHAKE,Nothing to shake,Sarsılacak parça yok
-GAME_SHAKE,Shake!,Sarsıntı!
-GAME_NO_SMALL_PIECES,No small pieces,Küçük parça yok
-GAME_PIECES_CLEARED,%d pieces cleared,%d parça temizlendi
-GAME_DOUBLE_KING,%s x2  +%d!,%s x2  +%d!
-GAME_OVERFLOW,Overflow!,Taştı!
-GAME_REVIVED,Back in! %d pieces saved,Devam! %d parça kurtarıldı
-GAME_GOAL_DONE,Goal reached!,Hedef tamam!
-GAME_OVER,Round over,Bitti
-GAME_POWER,POWER-UP,GÜÇ
-GAME_REFILL_QUOTA_USED,All used today — refills tomorrow.,Bugünlük bitti — yarın yenilenir.
-GAME_PAUSED,PAUSED,MOLA
-GAME_RESUME,RESUME,DEVAM ET
-GAME_RESTART,RESTART,YENİDEN BAŞLAT
-GAME_EXIT_TO_MENU,MAIN MENU,ANA MENÜYE DÖN
-GAME_POWER_EARNED,+1 %s earned!,+1 %s kazandın!
-GAME_POWER_BOUGHT,+1 %s bought!,+1 %s alındı!
-POWER_BOMB,Bomb,Bomba
-POWER_UPGRADE,Upgrade,Büyütücü
-POWER_SHAKE,Shake,Sarsıntı
-POWER_CLEAR_SMALL,Sweep,Temizleyici
-TIER_1,Mini Dumpling,Mini Dumpling
-TIER_2,Small Dumpling,Küçük Dumpling
-TIER_3,Dumpling,Dumpling
-TIER_4,Puffy Dumpling,Şişkin Dumpling
-TIER_5,Big Dumpling,Büyük Dumpling
-TIER_6,Giant Dumpling,Dev Dumpling
-TIER_7,Jumbo Dumpling,Jumbo Dumpling
-TIER_8,Dumpling King,Dumpling Kralı
-LEVEL_NAME,Level %d,Bölüm %d
-LEVEL_ENDLESS_NAME,Endless Mode,Sonsuz Mod
-LEVEL_NO_GOAL,No goal — beat your best,Hedef yok — skorunu yükselt
-LEVEL_GOAL,Goal: %s,Hedef: %s
-LEVEL_GOAL_SCORE,+ %d score,+ %d skor
-RES_LEVEL_DONE,LEVEL %d CLEAR!,BÖLÜM %d TAMAM!
-RES_FAILED,NOT QUITE,OLMADI
-RES_NEW_RECORD,NEW BEST!,YENİ REKOR!
-RES_ROUND_OVER,ROUND OVER,TUR BİTTİ
-RES_LEVEL_UNLOCKED,LEVEL %d UNLOCKED,BÖLÜM %d AÇILDI
-RES_ENDLESS_UNLOCKED,ENDLESS MODE UNLOCKED,SONSUZ MOD AÇILDI
-RES_SO_CLOSE,So close to the goal!,Hedefe çok yaklaştın!
-RES_SCORE_SHORT,Target reached — just a bit more score!,"Hedef tier tamam, skor az kaldı!"
-RES_NEXT_TIME,Better luck next time!,Bir dahaki sefere!
-RES_PLAY_AGAIN,PLAY AGAIN,TEKRAR OYNA
-RES_TRY_AGAIN,TRY AGAIN,TEKRAR DENE
-RES_CHIP_SCORE,SCORE,SKOR
-RES_CHIP_GOAL,GOAL,HEDEF
-RES_CHIP_RECORD,BEST,REKOR
-RES_CHIP_DOUGH,DOUGH,HAMUR
-RES_CHIP_MOVES,MOVES,HAMLE
-RES_CHALLENGE_DONE,CHALLENGE COMPLETE!,MEYDAN OKUMA TAMAM!
-RES_DOUGH_REWARD,+%d DOUGH,+%d HAMUR
-RES_CHALLENGE_ALREADY,Today's reward is already claimed.,Bugünün ödülü zaten alındı.
-RES_CHALLENGE_OVERFLOW,The jar overflowed. Same drops — try again!,"Kap taştı. Sıra aynı, tekrar dene!"
-RES_CHALLENGE_MOVES,Out of moves. Same drops — try again!,"Hamlen bitti. Sıra aynı, tekrar dene!"
-RES_CHALLENGE_DAY_CHANGED,New day · a new challenge is ready.,Gün değişti · yeni meydan okuma hazır.
-RES_CHALLENGE_TOMORROW,New one tomorrow,Yarın yenilenir
-RES_NEW_CHALLENGE,NEW CHALLENGE,YENİ MEYDAN OKUMA
-RES_LEVEL_UP,LEVEL UP! · LV. %d,SEVİYE ATLADIN! · LV. %d
-RES_ONE_ACHIEVEMENT,Achievement unlocked: %s,Başarım açıldı: %s
-RES_MANY_ACHIEVEMENTS,%d achievements unlocked,%d başarım açıldı
-RES_ONE_MISSION,MISSION COMPLETE,GÖREV TAMAMLANDI
-RES_MANY_MISSIONS,%d MISSIONS COMPLETE,%d GÖREV TAMAMLANDI
-RES_NEW_SQUISHY,NEW SQUISHY,YENİ SQUISHY
-RES_DISCOVERED,discovered!,keşfedildi!
-RES_CONSOLATION,CONSOLATION,TESELLİ
-REV_TITLE,KEEP PLAYING?,DEVAM ETMEK İSTER MİSİN?
-REV_DETAIL,Clear the overflowing pieces and pick up where you left off.,"Taşan parçaları temizle, kaldığın yerden devam et."
-REV_COUNTER,CONTINUES,DEVAM HAKKI
-REV_WATCH_AD,Watch an ad,Reklam izle
-REV_FINISH,END ROUND,BİTİR
-REV_EXHAUSTED,No continues left this round.,Bu turdaki devam hakkın bitti.
-TUT_WELCOME_TITLE,Welcome!,Hoş geldin!
-TUT_WELCOME_BODY,Merge the doughs to make them grow.,Hamurları birleştirip büyüt.
-TUT_START,START,BAŞLA
-TUT_DRAG,"Drag left or right, then let go.","Parmağını sağa–sola sürükle, sonra bırak."
-TUT_MATCH,Drop it onto a matching dough!,Aynı hamurları buluştur!
-TUT_MERGED_TITLE,Great!,Harika!
-TUT_MERGED_BODY,Matching doughs merge and grow.,Aynılar birleşip büyür.
-TUT_GOAL_TITLE,Here's your goal.,Hedefin burada.
-TUT_GOAL_BODY,Keep merging until you reach this size.,Birleştirerek gerekli büyüklüğe ulaş.
-TUT_DANGER,Don't let pieces stay above this line!,Parçaların bu çizginin üstünde kalmasına izin verme!
-TUT_POWERS_TITLE,Stuck? Your power-ups are here.,Zorlanırsan güçler burada.
-TUT_POWERS_BODY,Save them for now.,Şimdilik sakla.
-TUT_READY_TITLE,You're ready!,Hazırsın!
-TUT_READY_BODY,Now beat Level 1.,Şimdi Bölüm 1'i tamamla.
-TUT_NEXT,NEXT,DEVAM
-TUT_SKIP,SKIP,ATLA
-TUT_LEAVE_TITLE,Leave the tutorial?,Eğitimi bırakmak mı istiyorsun?
-TUT_LEAVE_BODY,You can pick up right where you left off.,İstersen kaldığın yerden devam edebilirsin.
-AGE_TITLE,CONFIRM YOUR AGE,YAŞINI DOĞRULA
-AGE_SUBTITLE,Pick your date of birth to continue.,Devam etmek için doğum tarihini seç.
-AGE_NOTE,Your date of birth never leaves your device.,Doğum tarihin cihazından çıkmaz.
-AGE_ERROR,Check the date and try again.,Tarihi kontrol edip tekrar dene.
-AGE_CONFIRM_LEAD,You picked,Seçtiğin tarih
-AGE_CONFIRM_QUESTION,Is that right?,Doğru mu?
-AGE_DONE,Your age info is saved.,Yaş bilgin kaydedildi.
-AGE_DONE_NOTE,Some settings may update the next time you open the app.,Bazı ayarlar uygulama yeniden açıldığında güncellenebilir.
-AGE_PICK,Pick,Seç
-AGE_DAY,DAY,GÜN
-AGE_MONTH,MONTH,AY
-AGE_YEAR,YEAR,YIL
-AGE_PICK_DAY,Pick a day,Gün seç
-AGE_PICK_MONTH,Pick a month,Ay seç
-AGE_PICK_YEAR,Pick a year,Yıl seç
-AGE_BACK,Back,Geri
-AGE_FIX,EDIT,DÜZELT
-AGE_CONFIRM,CONFIRM,ONAYLA
-AGE_DATE_FORMAT,%d %s %d,%d %s %d
-AGE_MONTH_1,January,Ocak
-AGE_MONTH_2,February,Şubat
-AGE_MONTH_3,March,Mart
-AGE_MONTH_4,April,Nisan
-AGE_MONTH_5,May,Mayıs
-AGE_MONTH_6,June,Haziran
-AGE_MONTH_7,July,Temmuz
-AGE_MONTH_8,August,Ağustos
-AGE_MONTH_9,September,Eylül
-AGE_MONTH_10,October,Ekim
-AGE_MONTH_11,November,Kasım
-AGE_MONTH_12,December,Aralık
-DAILY_LIMIT_REACHED,You've hit today's limit — it resets tomorrow.,"Bugünkü hakkın doldu, yarın yenilenir."
-DAILY_DOUGH_ADDED,+%d Dough added!,+%d Hamur eklendi!
+keys,en,tr,es,de,fr,it,id
+UI_CLOSE,CLOSE,KAPAT,CERRAR,SCHLIESSEN,FERMER,CHIUDI,TUTUP
+UI_CANCEL,CANCEL,VAZGEÇ,CANCELAR,ABBRUCH,ANNULER,ANNULLA,BATAL
+UI_CONTINUE,CONTINUE,DEVAM ET,SEGUIR,WEITER,CONTINUER,CONTINUA,LANJUT
+UI_OK,OK,TAMAM,OK,OK,OK,OK,OK
+SET_TITLE,SETTINGS,AYARLAR,AJUSTES,OPTIONEN,RÉGLAGES,OPZIONI,SETELAN
+SET_SFX,Sound Effects,Ses Efektleri,Sonidos,Soundeffekte,Bruitages,Effetti sonori,Efek Suara
+SET_VIBRATION,Vibration,Titreşim,Vibración,Vibration,Vibration,Vibrazione,Getaran
+SET_LANGUAGE,Language,Dil,Idioma,Sprache,Langue,Lingua,Bahasa
+SET_PRIVACY,Privacy,Gizlilik,Privacidad,Datenschutz,Vie privée,Privacy,Privasi
+SET_SHOW,Show,Göster,Ver,Zeigen,Voir,Mostra,Lihat
+SET_HIDE,Hide,Gizle,Ocultar,Verbergen,Cacher,Nascondi,Tutup
+SET_PRIVACY_OPTIONS,Privacy Options,Gizlilik seçenekleri,Opciones de privacidad,Datenschutzoptionen,Options vie privée,Opzioni privacy,Opsi Privasi
+SET_OPEN,Open,Aç,Abrir,Öffnen,Ouvrir,Apri,Buka
+SET_PRIVACY_POLICY,Privacy Policy,Gizlilik politikası,Política de privacidad,Datenschutzerklärung,Confidentialité,Informativa privacy,Kebijakan Privasi
+SET_AGE_INFO,Age Info,Yaş bilgisi,Tu edad,Altersinfo,Infos âge,Info età,Info Usia
+SET_UPDATE,Update,Güncelle,Actualizar,Ändern,Modifier,Aggiorna,Perbarui
+SET_VERSION,Squishy Merge · Version %s,Squishy Merge · Sürüm %s,Squishy Merge · Versión %s,Squishy Merge · Version %s,Squishy Merge · Version %s,Squishy Merge · Versione %s,Squishy Merge · Versi %s
+SET_PRIVACY_TEXT,"Squishy Merge uses no accounts, servers or analytics; your progress is saved only on this device. Google AdMob is used for rewarded, banner and interstitial (full-screen) ads; the ad SDK may process device data such as the advertising ID under Google's privacy policy. Your date of birth is not stored; the device keeps only your age group and the day you move to the next group (your birthday), and ad requests only get the setting that fits your age group. Optional in-app purchases may be offered; Google Play processes the payment. The game never sees your card details and keeps only what it needs to deliver your items.","Squishy Merge hesap, sunucu ve analitik kullanmaz; ilerlemen yalnızca bu cihazda saklanır. Ödüllü, banner ve geçiş (tam ekran) reklamları için Google AdMob kullanılır; reklam SDK'sı reklam kimliği gibi cihaz verilerini Google'ın gizlilik politikasına göre işleyebilir. Doğum tarihin saklanmaz; cihazda yalnızca yaş grubun ve bir sonraki gruba geçiş günün (doğum günün) tutulur; reklam isteğine yalnızca yaş grubuna uygun ayar eklenir. İsteğe bağlı uygulama içi satın almalar sunulabilir; ödemeyi Google Play işler. Oyun kart bilgini görmez, yalnızca ürünlerini teslim etmek için gerekeni saklar.","Squishy Merge no usa cuentas, servidores ni analíticas; tu progreso solo se guarda en este dispositivo. Google AdMob se usa para anuncios con premio, de banner e intersticiales (a pantalla completa); el SDK de anuncios puede procesar datos del dispositivo, como el ID de publicidad, según la política de privacidad de Google. Tu fecha de nacimiento no se guarda; el dispositivo solo conserva tu grupo de edad y el día en que pasas al siguiente grupo (tu cumpleaños), y las solicitudes de anuncios solo reciben el ajuste de tu grupo de edad. Puede haber compras opcionales en la app; Google Play procesa el pago. El juego nunca ve los datos de tu tarjeta y solo guarda lo necesario para entregarte tus artículos.","Squishy Merge nutzt keine Konten, Server oder Analysen; dein Fortschritt bleibt nur auf diesem Gerät. Google AdMob liefert Belohnungs-, Banner- und Vollbildwerbung (Interstitials); das Werbe-SDK kann Gerätedaten wie die Werbe-ID gemäß der Datenschutzerklärung von Google verarbeiten. Dein Geburtsdatum wird nicht gespeichert; das Gerät behält nur deine Altersgruppe und den Tag, an dem du in die nächste Gruppe wechselst (deinen Geburtstag), und Werbeanfragen erhalten nur die Einstellung, die zu deiner Altersgruppe passt. Optionale In-App-Käufe können angeboten werden; Google Play wickelt die Zahlung ab. Das Spiel sieht deine Kartendaten nie und speichert nur, was es für die Lieferung deiner Artikel braucht.","Squishy Merge n'utilise ni compte, ni serveur, ni analyse ; ta progression reste sur cet appareil. Google AdMob gère les pubs récompensées, les bannières et les pubs interstitielles (plein écran) ; son SDK peut traiter des données de l'appareil, comme l'identifiant publicitaire, selon la politique de confidentialité de Google. Ta date de naissance n'est pas stockée ; l'appareil garde seulement ta tranche d'âge et le jour où tu passes à la suivante (ton anniversaire), et les demandes de pub ne reçoivent que le réglage adapté à ton âge. Des achats intégrés facultatifs peuvent être proposés ; Google Play traite le paiement. Le jeu ne voit jamais ta carte et ne garde que le nécessaire pour te livrer tes articles.","Squishy Merge non usa account, server né analisi; i progressi restano solo su questo dispositivo. Google AdMob serve per annunci con premio, banner e interstiziali (a schermo intero); l'SDK pubblicitario può trattare dati del dispositivo, come l'ID pubblicità, secondo l'informativa privacy di Google. La data di nascita non viene salvata: il dispositivo tiene solo la tua fascia d'età e il giorno in cui passi alla successiva (il compleanno), e le richieste di annunci ricevono solo l'impostazione adatta alla tua fascia. Possono esserci acquisti in-app facoltativi; il pagamento lo gestisce Google Play. Il gioco non vede mai i dati della carta e tiene solo ciò che serve a consegnarti gli oggetti.","Squishy Merge tidak memakai akun, server, atau analitik; progresmu hanya disimpan di perangkat ini. Google AdMob dipakai untuk iklan berhadiah, banner, dan interstisial (layar penuh); SDK iklan dapat memproses data perangkat seperti ID iklan sesuai kebijakan privasi Google. Tanggal lahirmu tidak disimpan; perangkat hanya menyimpan kelompok usiamu dan hari kamu pindah ke kelompok berikutnya (ulang tahunmu), dan permintaan iklan hanya menerima setelan yang sesuai kelompok usiamu. Pembelian dalam aplikasi opsional mungkin ditawarkan; pembayarannya diproses oleh Google Play. Game ini tidak pernah melihat detail kartumu dan hanya menyimpan yang diperlukan untuk mengirim item-itemmu."
+ERR_LANGUAGE_SAVE,Couldn't save your language. Try again.,Dil kaydedilemedi. Tekrar dene.,No se pudo guardar el idioma. Reintenta.,Sprache nicht gespeichert. Versuch's erneut.,Langue non enregistrée. Réessaie.,Impossibile salvare la lingua. Riprova.,Bahasa gagal disimpan. Coba lagi.
+UI_CLAIMED,CLAIMED,ALINDI,COBRADO,ERHALTEN,REÇU,PRESO,DIAMBIL
+NAV_HOME,HOME,ANA SAYFA,INICIO,START,ACCUEIL,HOME,BERANDA
+NAV_SHOP,SHOP,MAĞAZA,TIENDA,SHOP,BOUTIQUE,NEGOZIO,TOKO
+NAV_MAP,MAP,HARİTA,MAPA,KARTE,CARTE,MAPPA,PETA
+NAV_COLLECTION,COLLECTION,KOLEKSİYON,COLECCIÓN,SAMMLUNG,COLLECTION,COLLEZIONE,KOLEKSI
+NAV_PROFILE,PROFILE,PROFİL,PERFIL,PROFIL,PROFIL,PROFILO,PROFIL
+UI_DOUGH_AMOUNT,%d Dough,%d Hamur,%d Masa,%d Teig,%d Pâte,%d Pasta,%d Adonan
+UI_DONE,DONE,TAMAM,LISTO,FERTIG,FINI,FATTO,BERES
+UI_MOVES_COUNT,%d MOVES,%d HAMLE,%d JUGADAS,%d ZÜGE,%d COUPS,%d MOSSE,%d LANGKAH
+UI_PLAY,PLAY,OYNA,JUGAR,SPIELEN,JOUER,GIOCA,MAIN
+UI_WATCH,WATCH,İZLE,VER,ANSEHEN,VOIR,GUARDA,TONTON
+UI_WATCH_AD,WATCH AD,REKLAM İZLE,VER ANUNCIO,WERBUNG SEHEN,VOIR LA PUB,GUARDA VIDEO,TONTON IKLAN
+UI_AD_REQUESTING,Loading ad…,Reklam isteniyor…,Cargando anuncio…,Werbung lädt…,Chargement pub…,Carico annuncio…,Memuat iklan…
+UI_AD_NOT_CONNECTED,Rewarded ads aren't available yet.,Ödüllü reklam henüz bağlı değil.,Aún no hay anuncios con premio.,Werbevideos sind noch nicht verfügbar.,Pubs récompensées pas encore dispo.,Annunci con premio non ancora attivi.,Iklan berhadiah belum tersedia.
+UI_NOT_ENOUGH_DOUGH,Not enough Dough,Hamur yetersiz,Falta Masa,Nicht genug Teig,Pas assez de Pâte,Non basta la Pasta,Adonan kurang
+UI_CLAIM,CLAIM,ÖDÜLÜ AL,COBRAR,ABHOLEN,RÉCUPÉRER,PRENDI,AMBIL
+ERR_SAVE_FAILED,COULDN'T SAVE,KAYDEDİLEMEDİ,NO SE GUARDÓ,SPEICHERFEHLER,NON SAUVEGARDÉ,NON SALVATO,GAGAL SIMPAN
+ERR_SAVE_PENDING,SAVE PENDING,KAYIT BEKLİYOR,POR GUARDAR,SPEICHERT…,À SAUVEGARDER,IN SALVATAGGIO,BELUM DISIMPAN
+HOME_STATUS_LEVEL,LV.,SV.,NV.,LV.,NIV.,LIV.,LV.
+HOME_NEXT_LEVEL,LEVEL %d,BÖLÜM %d,NIVEL %d,LEVEL %d,NIVEAU %d,LIVELLO %d,LEVEL %d
+HOME_DAILY,DAILY,GÜNLÜK,DIARIO,TÄGLICH,DU JOUR,GIORNO,HARIAN
+HOME_TOMORROW,TOMORROW,YARIN,MAÑANA,MORGEN,DEMAIN,DOMANI,BESOK
+HOME_READY,READY,HAZIR,LISTO,BEREIT,PRÊT,PRONTO,SIAP
+HOME_CHALLENGE,CHALLENGE,MEYDAN,RETO,CHALLENGE,DÉFI,SFIDA,TANTANGAN
+HOME_CHEST,CHEST,SANDIK,COFRE,TRUHE,COFFRE,BAULE,PETI
+HOME_MISSIONS,MISSIONS,GÖREVLER,MISIONES,AUFGABEN,MISSIONS,MISSIONI,MISI
+HOME_NEXT,NEXT,SIRADAKİ,PRÓXIMO,NÄCHSTES,SUIVANT,PROSSIMO,BERIKUT
+HOME_ENDLESS,ENDLESS MODE,SONSUZ MOD,MODO SIN FIN,ENDLOSMODUS,MODE INFINI,INFINITA,MODE NONSTOP
+HOME_RECORD,Best %s,Rekor %s,Récord %s,Rekord %s,Record %s,Record %s,Rekor %s
+HOME_RECORD_NONE,No best yet,Rekor bekliyor,Sin récord aún,Kein Rekord,Pas de record,Nessun record,Belum ada rekor
+MAP_FINISH_LEVEL,BEAT %d,%d'U BİTİR,GANA EL %d,SCHAFF %d,FINIS LE %d,SUPERA %d,LEWATI %d
+MAP_ENDLESS,ENDLESS,SONSUZ,SIN FIN,ENDLOS,INFINI,INFINITA,NONSTOP
+MAP_RECORD,Best %s,Rekor %s,Récord %s,Rekord %s,Record %s,Record %s,Rekor %s
+MAP_CHALLENGE,CHALLENGE,MEYDAN,RETO,CHALLENGE,DÉFI,SFIDA,TANTANGAN
+GAME_SCORE,SCORE,SKOR,PUNTOS,PUNKTE,SCORE,PUNTI,SKOR
+GAME_NEXT,NEXT,SIRADAKİ,PRÓXIMO,NÄCHSTER,SUIVANT,PROSSIMO,BERIKUT
+GAME_GOAL,GOAL,HEDEF,META,ZIEL,BUT,META,TARGET
+GAME_GOAL_NAME,Goal,Hedef,Meta,Ziel,But,Meta,Target
+GAME_ENDLESS,ENDLESS,SONSUZ,SIN FIN,ENDLOS,INFINI,INFINITA,NONSTOP
+GAME_RECORD,BEST,REKOR,RÉCORD,REKORD,RECORD,RECORD,REKOR
+GAME_SCORE_TARGET,+%s score,+%s skor,+%s puntos,+%s Punkte,+%s points,+%s punti,+%s skor
+GAME_TODAY,TODAY,BUGÜN,HOY,HEUTE,DU JOUR,OGGI,HARI INI
+GAME_MOVES,MOVES,HAMLE,JUGADAS,ZÜGE,COUPS,MOSSE,LANGKAH
+GAME_OUT_OF_MOVES,Out of moves,Hamle bitti,Sin jugadas,Keine Züge,Plus de coups,Mosse finite,Langkah habis
+GAME_NOTHING_TO_SHAKE,Nothing to shake,Sarsılacak parça yok,Nada que sacudir,Nichts zu rütteln,Rien à secouer,Niente da scuotere,Tak ada keping
+GAME_SHAKE,Shake!,Sarsıntı!,¡Sacude!,Beben!,Secousse !,Scossa!,Guncang!
+GAME_NO_SMALL_PIECES,No small pieces,Küçük parça yok,Sin piezas pequeñas,Keine Kleinteile,Rien de petit,Nessun pezzetto,Tak ada yang kecil
+GAME_PIECES_CLEARED,%d pieces cleared,%d parça temizlendi,%d piezas fuera,%d Teile entfernt,%d pièces retirées,%d pezzi rimossi,%d keping disapu
+GAME_DOUBLE_KING,%s x2  +%d!,%s x2  +%d!,¡%s x2  +%d!,%s x2  +%d!,%s x2  +%d!,%s x2  +%d!,%s x2  +%d!
+GAME_OVERFLOW,Overflow!,Taştı!,¡Rebosó!,Überlauf!,Ça déborde !,Trabocca!,Meluap!
+GAME_REVIVED,Back in! %d pieces saved,Devam! %d parça kurtarıldı,¡Sigues! %d piezas a salvo,Weiter! %d Teile gerettet,Reparti ! %d pièces sauvées,Si riparte! %d pezzi salvati,Lanjut! %d keping selamat
+GAME_GOAL_DONE,Goal reached!,Hedef tamam!,¡Meta lograda!,Ziel erreicht!,But atteint !,Meta raggiunta!,Target beres!
+GAME_OVER,Round over,Bitti,Se acabó,Rundenende,Terminé,Fine round,Selesai
+GAME_POWER,POWER-UP,GÜÇ,PODER,POWER-UP,BONUS,POWER-UP,POWER-UP
+GAME_REFILL_QUOTA_USED,All used today — refills tomorrow.,Bugünlük bitti — yarın yenilenir.,Agotado por hoy — se recarga mañana.,Heute aufgebraucht — morgen wieder.,Tout utilisé — recharge demain.,Finiti per oggi — si ricaricano domani.,Jatah habis — isi ulang besok.
+GAME_PAUSED,PAUSED,MOLA,PAUSA,PAUSE,PAUSE,PAUSA,JEDA
+GAME_RESUME,RESUME,DEVAM ET,SEGUIR,WEITER,REPRENDRE,RIPRENDI,LANJUT
+GAME_RESTART,RESTART,YENİDEN BAŞLAT,REINICIAR,NEUSTART,RECOMMENCER,RICOMINCIA,ULANGI
+GAME_EXIT_TO_MENU,MAIN MENU,ANA MENÜYE DÖN,MENÚ PRINCIPAL,HAUPTMENÜ,MENU PRINCIPAL,TORNA AL MENU,MENU UTAMA
+GAME_POWER_EARNED,+1 %s earned!,+1 %s kazandın!,¡Ganaste +1 %s!,+1 %s erhalten!,+1 %s en poche !,+1 %s per te!,+1 %s didapat!
+GAME_POWER_BOUGHT,+1 %s bought!,+1 %s alındı!,¡Compraste +1 %s!,+1 %s gekauft!,Achat : +1 %s !,Acquisto: +1 %s!,+1 %s dibeli!
+POWER_BOMB,Bomb,Bomba,Bomba,Bombe,Bombe,Bomba,Bom
+POWER_UPGRADE,Upgrade,Büyütücü,Mejora,Upgrade,Gonfleur,Upgrade,Pembesar
+POWER_SHAKE,Shake,Sarsıntı,Sacudida,Beben,Secousse,Scossa,Guncang
+POWER_CLEAR_SMALL,Sweep,Temizleyici,Limpiador,Besen,Balai,Scopa,Pembersih
+TIER_1,Mini Dumpling,Mini Dumpling,Mini Dumpling,Mini-Dumpling,Mini Dumpling,Mini Dumpling,Dumpling Mini
+TIER_2,Small Dumpling,Küçük Dumpling,Dumpling pequeño,Kleiner Dumpling,Petit Dumpling,Piccolo Dumpling,Dumpling Kecil
+TIER_3,Dumpling,Dumpling,Dumpling,Dumpling,Dumpling,Dumpling,Dumpling
+TIER_4,Puffy Dumpling,Şişkin Dumpling,Dumpling gordito,Dicker Dumpling,Dumpling dodu,Dumpling gonfio,Dumpling Gembul
+TIER_5,Big Dumpling,Büyük Dumpling,Gran Dumpling,Großer Dumpling,Gros Dumpling,Gran Dumpling,Dumpling Besar
+TIER_6,Giant Dumpling,Dev Dumpling,Dumpling gigante,Riesen-Dumpling,Dumpling géant,Dumpling gigante,Dumpling Raksasa
+TIER_7,Jumbo Dumpling,Jumbo Dumpling,Dumpling jumbo,Jumbo-Dumpling,Dumpling jumbo,Maxi Dumpling,Dumpling Jumbo
+TIER_8,Dumpling King,Dumpling Kralı,Rey Dumpling,Dumpling-König,Roi Dumpling,Re Dumpling,Raja Dumpling
+LEVEL_NAME,Level %d,Bölüm %d,Nivel %d,Level %d,Niveau %d,Livello %d,Level %d
+LEVEL_ENDLESS_NAME,Endless Mode,Sonsuz Mod,Modo sin fin,Endlosmodus,Mode infini,Modalità Infinita,Mode Nonstop
+LEVEL_NO_GOAL,No goal — beat your best,Hedef yok — skorunu yükselt,Sin meta — supera tu récord,Kein Ziel — knack deinen Rekord,Sans but — bats ton record,Senza meta — batti il record,Tanpa target — cetak rekor
+LEVEL_GOAL,Goal: %s,Hedef: %s,Meta: %s,Ziel: %s,But : %s,Meta: %s,Target: %s
+LEVEL_GOAL_SCORE,+ %d score,+ %d skor,+ %d puntos,+ %d Punkte,+ %d points,+ %d punti,+ %d skor
+RES_LEVEL_DONE,LEVEL %d CLEAR!,BÖLÜM %d TAMAM!,¡NIVEL %d LISTO!,LEVEL %d GELÖST!,NIVEAU %d RÉUSSI !,LIVELLO %d VINTO!,LEVEL %d TUNTAS!
+RES_FAILED,NOT QUITE,OLMADI,¡CASI!,FAST!,PRESQUE !,QUASI!,NYARIS!
+RES_NEW_RECORD,NEW BEST!,YENİ REKOR!,¡RÉCORD!,NEUER REKORD!,RECORD !,NUOVO RECORD!,REKOR BARU!
+RES_ROUND_OVER,ROUND OVER,TUR BİTTİ,SE ACABÓ,RUNDENENDE,TERMINÉ,FINE ROUND,RONDE USAI
+RES_LEVEL_UNLOCKED,LEVEL %d UNLOCKED,BÖLÜM %d AÇILDI,NIVEL %d ABIERTO,LEVEL %d FREI,NIVEAU %d DÉBLOQUÉ,LIV. %d SBLOCCATO,LEVEL %d TERBUKA
+RES_ENDLESS_UNLOCKED,ENDLESS MODE UNLOCKED,SONSUZ MOD AÇILDI,MODO SIN FIN ABIERTO,ENDLOSMODUS FREI,MODE INFINI DÉBLOQUÉ,INFINITA SBLOCCATA,MODE NONSTOP TERBUKA
+RES_SO_CLOSE,So close to the goal!,Hedefe çok yaklaştın!,¡Casi llegas a la meta!,So nah am Ziel!,Si près du but !,Quasi alla meta!,Nyaris capai target!
+RES_SCORE_SHORT,Target reached — just a bit more score!,"Hedef tier tamam, skor az kaldı!",Tamaño logrado — ¡faltan pocos puntos!,Ziel geschafft — nur noch ein paar Punkte!,Cible atteinte — encore quelques points !,Meta raggiunta — mancano pochi punti!,Target tercapai — skor kurang sedikit!
+RES_NEXT_TIME,Better luck next time!,Bir dahaki sefere!,¡Suerte la próxima vez!,Nächstes Mal klappt's!,La prochaine fois !,Sarà per la prossima!,Lain kali pasti bisa!
+RES_PLAY_AGAIN,PLAY AGAIN,TEKRAR OYNA,OTRA VEZ,NEUE RUNDE,REJOUER,GIOCA ANCORA,MAIN LAGI
+RES_TRY_AGAIN,TRY AGAIN,TEKRAR DENE,REINTENTAR,NOCHMAL,RÉESSAYER,RIPROVA,COBA LAGI
+RES_CHIP_SCORE,SCORE,SKOR,PUNTOS,PUNKTE,SCORE,PUNTI,SKOR
+RES_CHIP_GOAL,GOAL,HEDEF,META,ZIEL,BUT,META,TARGET
+RES_CHIP_RECORD,BEST,REKOR,RÉCORD,REKORD,RECORD,RECORD,REKOR
+RES_CHIP_DOUGH,DOUGH,HAMUR,MASA,TEIG,PÂTE,PASTA,ADONAN
+RES_CHIP_MOVES,MOVES,HAMLE,JUGADAS,ZÜGE,COUPS,MOSSE,LANGKAH
+RES_CHALLENGE_DONE,CHALLENGE COMPLETE!,MEYDAN OKUMA TAMAM!,¡RETO COMPLETADO!,CHALLENGE GESCHAFFT!,DÉFI RÉUSSI !,SFIDA COMPLETATA!,TANTANGAN SELESAI!
+RES_DOUGH_REWARD,+%d DOUGH,+%d HAMUR,+%d MASA,+%d TEIG,+%d PÂTE,+%d PASTA,+%d ADONAN
+RES_CHALLENGE_ALREADY,Today's reward is already claimed.,Bugünün ödülü zaten alındı.,Ya cobraste el premio de hoy.,Heutige Belohnung schon abgeholt.,Récompense du jour déjà récupérée.,Hai già preso il premio di oggi.,Hadiah hari ini sudah diambil.
+RES_CHALLENGE_OVERFLOW,The jar overflowed. Same drops — try again!,"Kap taştı. Sıra aynı, tekrar dene!",El frasco rebosó. Mismas piezas — ¡otra vez!,Das Glas lief über. Gleiche Teile — nochmal!,Le bocal a débordé. Même ordre — réessaie !,Il barattolo trabocca. Stessi pezzi — riprova!,Toples meluap. Urutan sama — coba lagi!
+RES_CHALLENGE_MOVES,Out of moves. Same drops — try again!,"Hamlen bitti. Sıra aynı, tekrar dene!",Sin jugadas. Mismas piezas — ¡otra vez!,Keine Züge mehr. Gleiche Teile — nochmal!,Plus de coups. Même ordre — réessaie !,Mosse finite. Stessi pezzi — riprova!,Langkah habis. Urutan sama — coba lagi!
+RES_CHALLENGE_DAY_CHANGED,New day · a new challenge is ready.,Gün değişti · yeni meydan okuma hazır.,Nuevo día · ¡nuevo reto listo!,Neuer Tag · neue Challenge bereit.,Nouveau jour · un nouveau défi t'attend.,Nuovo giorno · c'è una nuova sfida.,Hari baru · tantangan baru siap.
+RES_CHALLENGE_TOMORROW,New one tomorrow,Yarın yenilenir,Otro mañana,Morgen eine neue,Retour demain,Nuova domani,Baru lagi besok
+RES_NEW_CHALLENGE,NEW CHALLENGE,YENİ MEYDAN OKUMA,NUEVO RETO,NEUE CHALLENGE,NOUVEAU DÉFI,NUOVA SFIDA,TANTANGAN BARU
+RES_LEVEL_UP,LEVEL UP! · LV. %d,SEVİYE ATLADIN! · LV. %d,¡NUEVO NIVEL! · NV. %d,LEVEL-UP! · LV. %d,LEVEL UP ! · NIV. %d,NUOVO LIVELLO! · LIV. %d,NAIK LEVEL! · LV. %d
+RES_ONE_ACHIEVEMENT,Achievement unlocked: %s,Başarım açıldı: %s,Logro desbloqueado: %s,Erfolg freigeschaltet: %s,Succès débloqué : %s,Trofeo sbloccato: %s,Pencapaian terbuka: %s
+RES_MANY_ACHIEVEMENTS,%d achievements unlocked,%d başarım açıldı,%d logros desbloqueados,%d Erfolge freigeschaltet,%d succès débloqués,%d trofei sbloccati,%d pencapaian terbuka
+RES_ONE_MISSION,MISSION COMPLETE,GÖREV TAMAMLANDI,MISIÓN CUMPLIDA,AUFGABE ERLEDIGT,MISSION ACCOMPLIE,MISSIONE COMPIUTA,MISI SELESAI
+RES_MANY_MISSIONS,%d MISSIONS COMPLETE,%d GÖREV TAMAMLANDI,%d MISIONES CUMPLIDAS,%d AUFGABEN ERLEDIGT,%d MISSIONS RÉUSSIES,%d MISSIONI COMPIUTE,%d MISI SELESAI
+RES_NEW_SQUISHY,NEW SQUISHY,YENİ SQUISHY,NUEVO SQUISHY,NEUES SQUISHY,NOUVEAU SQUISHY,NUOVO SQUISHY,SQUISHY BARU
+RES_DISCOVERED,discovered!,keşfedildi!,¡descubierto!,entdeckt!,découvert !,scoperto!,ditemukan!
+RES_CONSOLATION,CONSOLATION,TESELLİ,CONSUELO,TROSTPREIS,CONSOLATION,CONSOLAZIONE,HIBURAN
+REV_TITLE,KEEP PLAYING?,DEVAM ETMEK İSTER MİSİN?,¿SEGUIR JUGANDO?,WEITERSPIELEN?,ON CONTINUE ?,VUOI CONTINUARE?,LANJUT MAIN?
+REV_DETAIL,Clear the overflowing pieces and pick up where you left off.,"Taşan parçaları temizle, kaldığın yerden devam et.",Quita las piezas que rebosan y sigue donde lo dejaste.,"Räum die übergelaufenen Teile weg und mach weiter, wo du warst.",Retire les pièces qui débordent et reprends où tu en étais.,Elimina i pezzi che traboccano e riparti da dove avevi lasciato.,Bersihkan keping yang meluap dan lanjutkan dari posisi terakhir.
+REV_COUNTER,CONTINUES,DEVAM HAKKI,RESCATES,CHANCEN,REPRISES,RIPRESE,KESEMPATAN
+REV_WATCH_AD,Watch an ad,Reklam izle,Ver anuncio,Werbung sehen,Voir une pub,Guarda video,Tonton iklan
+REV_FINISH,END ROUND,BİTİR,TERMINAR,BEENDEN,TERMINER,TERMINA,SELESAI
+REV_EXHAUSTED,No continues left this round.,Bu turdaki devam hakkın bitti.,No quedan rescates esta ronda.,Diese Runde keine Chancen mehr.,Aucune reprise restante.,Riprese finite per questo round.,Kesempatan di ronde ini habis.
+TUT_WELCOME_TITLE,Welcome!,Hoş geldin!,¡Hola!,Willkommen!,Bienvenue !,Ciao!,Selamat datang!
+TUT_WELCOME_BODY,Merge the doughs to make them grow.,Hamurları birleştirip büyüt.,Fusiona los dumplings para que crezcan.,"Verschmelze Dumplings, damit sie wachsen.","Fusionne les dumplings, ils grossissent !",Unisci i dumpling per farli crescere.,Gabungkan adonan agar makin besar.
+TUT_START,START,BAŞLA,EMPEZAR,START,JOUER,INIZIA,MULAI
+TUT_DRAG,"Drag left or right, then let go.","Parmağını sağa–sola sürükle, sonra bırak.",Arrastra a izquierda o derecha y suelta.,Zieh nach links oder rechts und lass los.,"Glisse à gauche ou à droite, puis lâche.","Trascina a destra o sinistra, poi lascia.","Geser ke kiri atau kanan, lalu lepas."
+TUT_MATCH,Drop it onto a matching dough!,Aynı hamurları buluştur!,¡Suéltalo sobre uno igual!,Ab auf einen gleichen Dumpling!,Vise un dumpling identique !,Lascialo su un dumpling uguale!,Jatuhkan ke adonan yang sama!
+TUT_MERGED_TITLE,Great!,Harika!,¡Genial!,Super!,Super !,Grande!,Hebat!
+TUT_MERGED_BODY,Matching doughs merge and grow.,Aynılar birleşip büyür.,Los iguales se fusionan y crecen.,Gleiche verschmelzen und wachsen.,Les paires fusionnent et grandissent.,Gli uguali si uniscono e crescono.,Adonan sama menyatu dan membesar.
+TUT_GOAL_TITLE,Here's your goal.,Hedefin burada.,Esta es tu meta.,Das ist dein Ziel.,Voici ton objectif.,Ecco la tua meta.,Ini targetmu.
+TUT_GOAL_BODY,Keep merging until you reach this size.,Birleştirerek gerekli büyüklüğe ulaş.,Sigue fusionando hasta llegar a este tamaño.,"Verschmelze, bis du diese Größe erreichst.",Fusionne jusqu'à atteindre cette taille.,Continua a unire fino a questa taglia.,Terus gabungkan sampai ukuran ini.
+TUT_DANGER,Don't let pieces stay above this line!,Parçaların bu çizginin üstünde kalmasına izin verme!,¡No dejes piezas por encima de esta línea!,Lass keine Teile über dieser Linie liegen!,Ne laisse pas de pièces au-dessus de cette ligne !,Non lasciare i pezzi sopra questa linea!,Jangan biarkan keping di atas garis ini!
+TUT_POWERS_TITLE,Stuck? Your power-ups are here.,Zorlanırsan güçler burada.,¿Difícil? Tus poderes están aquí.,Hängst du fest? Hier sind Power-ups.,Bloqué ? Tes bonus sont ici.,Serve aiuto? Ecco i power-up.,Buntu? Power-up ada di sini.
+TUT_POWERS_BODY,Save them for now.,Şimdilik sakla.,Guárdalos.,Spar sie dir auf.,Mets-les de côté.,Per ora conservali.,"Simpan dulu, ya."
+TUT_READY_TITLE,You're ready!,Hazırsın!,¡Todo listo!,Los geht's!,C'est parti !,Tocca a te!,Kamu siap!
+TUT_READY_BODY,Now beat Level 1.,Şimdi Bölüm 1'i tamamla.,Ahora supera el Nivel 1.,Jetzt schaff Level 1.,Réussis le niveau 1.,Ora supera il Livello 1.,Ayo tamatkan Level 1.
+TUT_NEXT,NEXT,DEVAM,SEGUIR,WEITER,SUITE,AVANTI,LANJUT
+TUT_SKIP,SKIP,ATLA,SALTAR,ÜBERSPRINGEN,PASSER,SALTA,LEWATI
+TUT_LEAVE_TITLE,Leave the tutorial?,Eğitimi bırakmak mı istiyorsun?,¿Salir del tutorial?,Tutorial verlassen?,Quitter le tutoriel ?,Lasci il tutorial?,Keluar dari tutorial?
+TUT_LEAVE_BODY,You can pick up right where you left off.,İstersen kaldığın yerden devam edebilirsin.,Podrás seguir justo donde lo dejaste.,Du machst später genau hier weiter.,Tu pourras reprendre là où tu en étais.,Potrai riprendere da dove avevi lasciato.,Kamu bisa lanjut dari posisi terakhir.
+AGE_TITLE,CONFIRM YOUR AGE,YAŞINI DOĞRULA,CONFIRMA TU EDAD,ALTER BESTÄTIGEN,CONFIRME TON ÂGE,CONFERMA L'ETÀ,KONFIRMASI USIA
+AGE_SUBTITLE,Pick your date of birth to continue.,Devam etmek için doğum tarihini seç.,Elige tu fecha de nacimiento para seguir.,Wähle zum Fortfahren dein Geburtsdatum.,Choisis ta date de naissance pour jouer.,Scegli la data di nascita per continuare.,Pilih tanggal lahirmu untuk lanjut.
+AGE_NOTE,Your date of birth never leaves your device.,Doğum tarihin cihazından çıkmaz.,Tu fecha de nacimiento no sale de tu dispositivo.,Dein Geburtsdatum verlässt nie dein Gerät.,Ta date de naissance reste sur ton appareil.,La data di nascita resta sul tuo dispositivo.,Tanggal lahirmu tak pernah keluar dari perangkat.
+AGE_ERROR,Check the date and try again.,Tarihi kontrol edip tekrar dene.,Revisa la fecha y reintenta.,Prüf das Datum und probier's neu.,Vérifie la date et réessaie.,Controlla la data e riprova.,Periksa tanggal lalu coba lagi.
+AGE_CONFIRM_LEAD,You picked,Seçtiğin tarih,Elegiste,Du hast gewählt,Tu as choisi,Hai scelto,Kamu memilih
+AGE_CONFIRM_QUESTION,Is that right?,Doğru mu?,¿Es correcto?,Stimmt das?,C'est bien ça ?,È giusto?,Sudah benar?
+AGE_DONE,Your age info is saved.,Yaş bilgin kaydedildi.,Tu edad quedó guardada.,Altersinfo gespeichert.,Ton âge est enregistré.,Info età salvate.,Info usiamu tersimpan.
+AGE_DONE_NOTE,Some settings may update the next time you open the app.,Bazı ayarlar uygulama yeniden açıldığında güncellenebilir.,Algunos ajustes pueden cambiar la próxima vez que abras la app.,Manche Einstellungen greifen evtl. erst beim nächsten Start.,Certains réglages peuvent changer au prochain lancement.,Alcune opzioni potrebbero cambiare al prossimo avvio.,Beberapa setelan mungkin diperbarui saat aplikasi dibuka lagi.
+AGE_PICK,Pick,Seç,Elige,Wählen,Choisir,Scegli,Pilih
+AGE_DAY,DAY,GÜN,DÍA,TAG,JOUR,GIORNO,HARI
+AGE_MONTH,MONTH,AY,MES,MONAT,MOIS,MESE,BULAN
+AGE_YEAR,YEAR,YIL,AÑO,JAHR,ANNÉE,ANNO,TAHUN
+AGE_PICK_DAY,Pick a day,Gün seç,Elige un día,Tag wählen,Quel jour ?,Scegli giorno,Pilih hari
+AGE_PICK_MONTH,Pick a month,Ay seç,Elige un mes,Monat wählen,Quel mois ?,Scegli mese,Pilih bulan
+AGE_PICK_YEAR,Pick a year,Yıl seç,Elige un año,Jahr wählen,Quelle année ?,Scegli anno,Pilih tahun
+AGE_BACK,Back,Geri,Atrás,Zurück,Retour,Indietro,Kembali
+AGE_FIX,EDIT,DÜZELT,EDITAR,ÄNDERN,MODIFIER,CAMBIA,UBAH
+AGE_CONFIRM,CONFIRM,ONAYLA,ACEPTAR,STIMMT,VALIDER,CONFERMA,BENAR
+AGE_DATE_FORMAT,%d %s %d,%d %s %d,%d de %s de %d,%d. %s %d,%d %s %d,%d %s %d,%d %s %d
+AGE_MONTH_1,January,Ocak,enero,Januar,janvier,gennaio,Januari
+AGE_MONTH_2,February,Şubat,febrero,Februar,février,febbraio,Februari
+AGE_MONTH_3,March,Mart,marzo,März,mars,marzo,Maret
+AGE_MONTH_4,April,Nisan,abril,April,avril,aprile,April
+AGE_MONTH_5,May,Mayıs,mayo,Mai,mai,maggio,Mei
+AGE_MONTH_6,June,Haziran,junio,Juni,juin,giugno,Juni
+AGE_MONTH_7,July,Temmuz,julio,Juli,juillet,luglio,Juli
+AGE_MONTH_8,August,Ağustos,agosto,August,août,agosto,Agustus
+AGE_MONTH_9,September,Eylül,septiembre,September,septembre,settembre,September
+AGE_MONTH_10,October,Ekim,octubre,Oktober,octobre,ottobre,Oktober
+AGE_MONTH_11,November,Kasım,noviembre,November,novembre,novembre,November
+AGE_MONTH_12,December,Aralık,diciembre,Dezember,décembre,dicembre,Desember
+DAILY_LIMIT_REACHED,You've hit today's limit — it resets tomorrow.,"Bugünkü hakkın doldu, yarın yenilenir.",Llegaste al límite de hoy — se reinicia mañana.,Tageslimit erreicht — morgen geht's weiter.,Limite du jour atteinte — retour demain.,Limite di oggi raggiunto — si azzera domani.,Batas hari ini tercapai — reset besok.
+DAILY_DOUGH_ADDED,+%d Dough added!,+%d Hamur eklendi!,¡+%d Masa añadida!,+%d Teig erhalten!,+%d Pâte ajoutée !,+%d Pasta aggiunta!,+%d Adonan masuk!

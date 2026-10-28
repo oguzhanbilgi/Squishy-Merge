@@ -19,6 +19,8 @@ extends Node
 
 const CSV_DIR: String = "res://localization/"
 const HEADER: PackedStringArray = ["keys", "en", "tr"]
+## Owner 2026-10-28: further language columns after `keys,en,tr` (all or none, in this order).
+const EXTRA_LANGUAGES: PackedStringArray = ["es", "de", "fr", "it", "id"]
 ## Önek → sahibin dosyası (IAP_CONTRACT §5 / §6; nav + Ana Sayfa ekranın sahibi LOC → core.csv).
 const OWNERS: Dictionary = {
 	"NAV_": "core.csv", "HOME_": "core.csv",
@@ -100,6 +102,8 @@ func _b_integrity(files: Dictionary) -> void:
 	_c("B: anahtar tüm CSV'lerde tek tanım %s" % str(report["duplicates"]), (report["duplicates"] as Array).is_empty())
 	_c("B: boş en yok %s" % str(report["empty_en"]), (report["empty_en"] as Array).is_empty())
 	_c("B: boş tr yok %s" % str(report["empty_tr"]), (report["empty_tr"] as Array).is_empty())
+	_c("B: es / de / fr / it / id sütunlarında boş metin yok %s" % str(report["empty_other"]),
+		(report["empty_other"] as Array).is_empty())
 	_c("B: en / tr yer tutucuları aynı sırada %s" % str(report["placeholders"]),
 		(report["placeholders"] as Array).is_empty())
 
@@ -237,7 +241,7 @@ func _gd_files(dir_path: String, out: PackedStringArray) -> void:
 
 ## files: { "x.csv": {"header": PackedStringArray, "rows": [[key, en, tr], ...]} } → sorun listeleri.
 func _audit(files: Dictionary) -> Dictionary:
-	var report: Dictionary = {"bad_header": [], "duplicates": [], "empty_en": [], "empty_tr": [], "placeholders": [],
+	var report: Dictionary = {"bad_header": [], "duplicates": [], "empty_en": [], "empty_tr": [], "empty_other": [], "placeholders": [],
 		"misplaced": []}
 	var re_fmt: RegEx = RegEx.create_from_string("%[-0-9.]*[dsfx%]")
 	var seen: Dictionary = {}
@@ -245,7 +249,7 @@ func _audit(files: Dictionary) -> Dictionary:
 	names.sort()
 	for name: String in names:
 		var header: PackedStringArray = files[name]["header"]
-		if header != HEADER:
+		if header != HEADER and header != HEADER + EXTRA_LANGUAGES:
 			report["bad_header"].append("%s:%s" % [name, ",".join(header)])
 		for row: Array in files[name]["rows"]:
 			var key: String = row[0]
@@ -261,6 +265,13 @@ func _audit(files: Dictionary) -> Dictionary:
 			var fmt_tr: Array = re_fmt.search_all(row[2]).map(func(x: RegExMatch) -> String: return x.get_string())
 			if fmt_en != fmt_tr:
 				report["placeholders"].append(key)
+			for column: int in range(3, row.size()):   # extra languages: never empty, same %d / %s as en
+				var text: String = String(row[column])
+				var fmt: Array = re_fmt.search_all(text).map(func(x: RegExMatch) -> String: return x.get_string())
+				if text.strip_edges().is_empty():
+					report["empty_other"].append("%s:%s" % [EXTRA_LANGUAGES[column - 3], key])
+				elif fmt != fmt_en and not (report["placeholders"] as Array).has(key):
+					report["placeholders"].append(key)
 			for prefix: String in OWNERS:
 				if key.begins_with(prefix) and String(OWNERS[prefix]) != name:
 					report["misplaced"].append("%s:%s" % [name, key])
@@ -293,7 +304,12 @@ func _read_all() -> Dictionary:
 			var line: PackedStringArray = file.get_csv_line()
 			if line.size() < 2 or line[0].strip_edges().is_empty():
 				continue
-			rows.append([line[0], line[en] if en >= 0 and en < line.size() else "",
-				line[tr_col] if tr_col >= 0 and tr_col < line.size() else ""])
+			var row: Array = [line[0], line[en] if en >= 0 and en < line.size() else "",
+				line[tr_col] if tr_col >= 0 and tr_col < line.size() else ""]
+			for code: String in EXTRA_LANGUAGES:
+				var column: int = header.find(code)
+				if column >= 0:
+					row.append(line[column] if column < line.size() else "")
+			rows.append(row)
 		out[name] = {"header": header, "rows": rows}
 	return out
