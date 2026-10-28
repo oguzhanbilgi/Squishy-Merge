@@ -16,7 +16,7 @@ NELER VAR?
 • Mağaza: Hamur ile güç ve koleksiyon parçası al.
 • Oyuncu seviyesi, başarımlar ve unvanlar.
 • Dumpling büyüdükçe yükselen "pop" sesleri ve Ayarlar'dan kapatılabilen titreşim.
-• İngilizce ya da Türkçe oyna.
+• İngilizce, Türkçe, İspanyolca, Almanca, Fransızca, İtalyanca ya da Endonezce oyna.
 
 REKLAMLAR[[IAP]] VE SATIN ALMALAR[[/IAP]]
 Squishy Merge ücretsiz oynanır. Oyunda reklam vardır; bazı ödüller isteğe bağlı reklam izleyerek alınabilir. [[IAP]]İsteğe bağlı uygulama içi satın almalar vardır: güç paketleri, Hamur paketleri, yeni oyunculara tek seferlik Başlangıç Paketi ve Reklamları Kaldır. Reklamları Kaldır, banner reklamları ve otomatik tam ekran reklamları kapatır; kendi isteğinle izlediğin ödüllü reklamlar kullanılabilir kalır. Oyunun tamamı ödeme yapmadan oynanabilir.[[/IAP]]

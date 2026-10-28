@@ -13,6 +13,26 @@
         "tr-TR": {
           "title": "Başlangıç Paketi",
           "description": "Yeni oyunculara tek seferlik teklif: her güçten 3 adet (Bomba, Büyütücü, Sarsıntı, Temizleyici) ve 500 Hamur. 72 saat görünür; yalnızca bir kez alınabilir."
+        },
+        "es-ES": {
+          "title": "Pack de inicio",
+          "description": "Oferta única para jugadores nuevos: 3 de cada poder (Bomba, Mejora, Sacudida, Limpiador) y 500 Masa. Visible durante 72 horas; solo se puede comprar una vez."
+        },
+        "de-DE": {
+          "title": "Starterpaket",
+          "description": "Einmaliges Angebot für neue Spieler: 3 von jedem Power-up (Bombe, Upgrade, Beben, Besen) und 500 Teig. 72 Stunden sichtbar; nur einmal kaufbar."
+        },
+        "fr-FR": {
+          "title": "Pack de départ",
+          "description": "Offre unique pour les nouveaux joueurs : 3 de chaque bonus (Bombe, Gonfleur, Secousse, Balai) et 500 Pâte. Visible 72 heures ; achat possible une seule fois."
+        },
+        "it-IT": {
+          "title": "Kit iniziale",
+          "description": "Offerta unica per i nuovi giocatori: 3 di ogni power-up (Bomba, Upgrade, Scossa, Scopa) e 500 Pasta. Visibile per 72 ore; acquistabile una sola volta."
+        },
+        "id": {
+          "title": "Paket Pemula",
+          "description": "Penawaran sekali untuk pemain baru: 3 tiap power-up (Bom, Pembesar, Guncang, Pembersih) dan 500 Adonan. Tampil selama 72 jam; hanya bisa dibeli sekali."
         }
       },
       "usdPrice": "0.99"
@@ -29,6 +49,26 @@
         "tr-TR": {
           "title": "Mini Güç Paketi",
           "description": "Her güçten 3 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 12 güç)."
+        },
+        "es-ES": {
+          "title": "Pack de poderes Mini",
+          "description": "3 de cada poder: Bomba, Mejora, Sacudida y Limpiador (12 poderes en total)."
+        },
+        "de-DE": {
+          "title": "Mini-Power-Paket",
+          "description": "3 von jedem Power-up: Bombe, Upgrade, Beben und Besen (insgesamt 12 Power-ups)."
+        },
+        "fr-FR": {
+          "title": "Mini pack de bonus",
+          "description": "3 de chaque bonus : Bombe, Gonfleur, Secousse et Balai (12 bonus au total)."
+        },
+        "it-IT": {
+          "title": "Mini pacco power-up",
+          "description": "3 di ogni power-up: Bomba, Upgrade, Scossa e Scopa (12 power-up in totale)."
+        },
+        "id": {
+          "title": "Paket Power-up Mini",
+          "description": "3 tiap power-up: Bom, Pembesar, Guncang, dan Pembersih (total 12 power-up)."
         }
       },
       "usdPrice": "0.99"
@@ -45,6 +85,26 @@
         "tr-TR": {
           "title": "Süper Güç Paketi",
           "description": "Her güçten 6 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 24 güç)."
+        },
+        "es-ES": {
+          "title": "Pack de poderes Súper",
+          "description": "6 de cada poder: Bomba, Mejora, Sacudida y Limpiador (24 poderes en total)."
+        },
+        "de-DE": {
+          "title": "Super-Power-Paket",
+          "description": "6 von jedem Power-up: Bombe, Upgrade, Beben und Besen (insgesamt 24 Power-ups)."
+        },
+        "fr-FR": {
+          "title": "Super pack de bonus",
+          "description": "6 de chaque bonus : Bombe, Gonfleur, Secousse et Balai (24 bonus au total)."
+        },
+        "it-IT": {
+          "title": "Super pacco power-up",
+          "description": "6 di ogni power-up: Bomba, Upgrade, Scossa e Scopa (24 power-up in totale)."
+        },
+        "id": {
+          "title": "Paket Power-up Super",
+          "description": "6 tiap power-up: Bom, Pembesar, Guncang, dan Pembersih (total 24 power-up)."
         }
       },
       "usdPrice": "1.99"
@@ -61,6 +121,26 @@
         "tr-TR": {
           "title": "Mega Güç Paketi",
           "description": "Her güçten 12 adet: Bomba, Büyütücü, Sarsıntı ve Temizleyici (toplam 48 güç)."
+        },
+        "es-ES": {
+          "title": "Pack de poderes Mega",
+          "description": "12 de cada poder: Bomba, Mejora, Sacudida y Limpiador (48 poderes en total)."
+        },
+        "de-DE": {
+          "title": "Mega-Power-Paket",
+          "description": "12 von jedem Power-up: Bombe, Upgrade, Beben und Besen (insgesamt 48 Power-ups)."
+        },
+        "fr-FR": {
+          "title": "Méga pack de bonus",
+          "description": "12 de chaque bonus : Bombe, Gonfleur, Secousse et Balai (48 bonus au total)."
+        },
+        "it-IT": {
+          "title": "Mega pacco power-up",
+          "description": "12 di ogni power-up: Bomba, Upgrade, Scossa e Scopa (48 power-up in totale)."
+        },
+        "id": {
+          "title": "Paket Power-up Mega",
+          "description": "12 tiap power-up: Bom, Pembesar, Guncang, dan Pembersih (total 48 power-up)."
         }
       },
       "usdPrice": "2.99"
@@ -77,6 +157,26 @@
         "tr-TR": {
           "title": "Küçük Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 400 Hamur."
+        },
+        "es-ES": {
+          "title": "Pack de Masa pequeño",
+          "description": "400 Masa para gastar en la tienda en poderes y piezas de la colección Squishy."
+        },
+        "de-DE": {
+          "title": "Kleines Teigpaket",
+          "description": "400 Teig, die du im Shop für Power-ups und Squishy-Sammlerstücke ausgeben kannst."
+        },
+        "fr-FR": {
+          "title": "Petit pack de Pâte",
+          "description": "400 Pâte à dépenser en boutique pour des bonus et des pièces de collection Squishy."
+        },
+        "it-IT": {
+          "title": "Pacco di Pasta piccolo",
+          "description": "400 Pasta da spendere nel negozio in power-up e pezzi della collezione Squishy."
+        },
+        "id": {
+          "title": "Paket Adonan Kecil",
+          "description": "400 Adonan untuk belanja power-up dan item koleksi Squishy di toko."
         }
       },
       "usdPrice": "0.99"
@@ -93,6 +193,26 @@
         "tr-TR": {
           "title": "Büyük Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 1.200 Hamur."
+        },
+        "es-ES": {
+          "title": "Pack de Masa grande",
+          "description": "1200 Masa para gastar en la tienda en poderes y piezas de la colección Squishy."
+        },
+        "de-DE": {
+          "title": "Großes Teigpaket",
+          "description": "1.200 Teig, die du im Shop für Power-ups und Squishy-Sammlerstücke ausgeben kannst."
+        },
+        "fr-FR": {
+          "title": "Grand pack de Pâte",
+          "description": "1 200 Pâte à dépenser en boutique pour des bonus et des pièces de collection Squishy."
+        },
+        "it-IT": {
+          "title": "Pacco di Pasta grande",
+          "description": "1.200 Pasta da spendere nel negozio in power-up e pezzi della collezione Squishy."
+        },
+        "id": {
+          "title": "Paket Adonan Besar",
+          "description": "1.200 Adonan untuk belanja power-up dan item koleksi Squishy di toko."
         }
       },
       "usdPrice": "1.99"
@@ -109,6 +229,26 @@
         "tr-TR": {
           "title": "Dev Hamur Paketi",
           "description": "Mağazada güç ve Squishy koleksiyon parçası almak için 3.000 Hamur."
+        },
+        "es-ES": {
+          "title": "Pack de Masa gigante",
+          "description": "3000 Masa para gastar en la tienda en poderes y piezas de la colección Squishy."
+        },
+        "de-DE": {
+          "title": "Riesiges Teigpaket",
+          "description": "3.000 Teig, die du im Shop für Power-ups und Squishy-Sammlerstücke ausgeben kannst."
+        },
+        "fr-FR": {
+          "title": "Pack de Pâte géant",
+          "description": "3 000 Pâte à dépenser en boutique pour des bonus et des pièces de collection Squishy."
+        },
+        "it-IT": {
+          "title": "Pacco di Pasta gigante",
+          "description": "3.000 Pasta da spendere nel negozio in power-up e pezzi della collezione Squishy."
+        },
+        "id": {
+          "title": "Paket Adonan Raksasa",
+          "description": "3.000 Adonan untuk belanja power-up dan item koleksi Squishy di toko."
         }
       },
       "usdPrice": "3.99"
@@ -125,6 +265,26 @@
         "tr-TR": {
           "title": "Reklamları Kaldır",
           "description": "Banner reklamları ve otomatik tam ekran reklamları kapatır. Ödül için kendi isteğinle izlediğin reklamlar kullanılabilir kalır."
+        },
+        "es-ES": {
+          "title": "Quitar anuncios",
+          "description": "Desactiva los anuncios de banner y los anuncios automáticos a pantalla completa. Los anuncios con premio que eliges ver para obtener una recompensa siguen disponibles."
+        },
+        "de-DE": {
+          "title": "Werbefrei",
+          "description": "Schaltet Bannerwerbung und die automatische Vollbildwerbung ab. Belohnungswerbung, die du freiwillig für eine Belohnung ansiehst, bleibt verfügbar."
+        },
+        "fr-FR": {
+          "title": "Retirer les pubs",
+          "description": "Désactive les bannières et les pubs plein écran automatiques. Les pubs que tu choisis de regarder pour une récompense restent disponibles."
+        },
+        "it-IT": {
+          "title": "Rimuovi annunci",
+          "description": "Disattiva i banner e gli annunci automatici a schermo intero. Gli annunci che scegli di guardare per ottenere un premio restano disponibili."
+        },
+        "id": {
+          "title": "Hapus Iklan",
+          "description": "Mematikan iklan banner dan iklan layar penuh otomatis. Iklan berhadiah yang kamu pilih untuk ditonton demi hadiah tetap tersedia."
         }
       },
       "usdPrice": "2.99"

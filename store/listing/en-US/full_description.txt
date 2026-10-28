@@ -16,7 +16,7 @@ FEATURES
 • Shop: spend Dough on power-ups and collection pieces.
 • Player level, achievements and titles.
 • "Pop" sounds that rise as your dumplings grow, and vibration you can turn off in Settings.
-• Play in English or Turkish.
+• Play in English, Turkish, Spanish, German, French, Italian or Indonesian.
 
 ADS[[IAP]] AND PURCHASES[[/IAP]]
 Squishy Merge is free to play. It shows ads, and some rewards can be earned by choosing to watch an ad. [[IAP]]Optional in-app purchases are available: power-up packs, Dough packs, a one-time Starter Pack for new players, and Remove Ads. Remove Ads turns off banner ads and the automatic full-screen ads; rewarded ads you choose to watch stay available. You can play the whole game without paying.[[/IAP]]
