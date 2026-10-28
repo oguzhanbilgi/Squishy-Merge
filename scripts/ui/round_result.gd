@@ -653,7 +653,13 @@ func _set_unlock_badge(level: LevelData, show: bool) -> void:
 	if not show:
 		return
 	var total: int = LevelLibrary.load_levels().size()
-	if level.level_number >= total:
+	# Sonsuz rozeti yalnız Sonsuz'u açan level'da (10; owner kararı 2026-10-28 — 11–30 eklendi, Sonsuz yine 10'dan
+	# sonra). Son level'ın (30) arkasında açılacak yeni bir şey yok: rozet yok.
+	var endless_badge: bool = level.level_number == PlayerProfile.endless_unlock_level()
+	if level.level_number >= total and not endless_badge:
+		_unlock_host.visible = false
+		return
+	if endless_badge:
 		_unlock_badge = UiKit.badge(Localization.t(UNLOCK_ENDLESS), &"Badge", "trophy")
 	else:
 		_unlock_badge = UiKit.badge(Localization.t(UNLOCK_LEVEL, [level.level_number + 1]), &"EquippedBadge", "unlock")
@@ -661,8 +667,8 @@ func _set_unlock_badge(level: LevelData, show: bool) -> void:
 	var text_label: Label = _unlock_badge.get_child(0).get_child(_unlock_badge.get_child(0).get_child_count() - 1)
 	text_label.add_theme_font_size_override("font_size", 17)
 	_unlock_badge.add_theme_stylebox_override("panel", UiKit.style(
-		"badge_round" if level.level_number >= total else "frame_round20",
-		UiTokens.GOLD if level.level_number >= total else UiTokens.MINT, Vector4(14, 3, 16, 5)))
+		"badge_round" if endless_badge else "frame_round20",
+		UiTokens.GOLD if endless_badge else UiTokens.MINT, Vector4(14, 3, 16, 5)))
 	_unlock_host.add_child(_unlock_badge)
 
 

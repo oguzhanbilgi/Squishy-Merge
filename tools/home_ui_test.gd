@@ -132,8 +132,8 @@ func _ready() -> void:
 	_c("oyuncu durumu: seviye = PlayerProfile seviyesi, unvan = seçili unvan, XP oranı 0..1",
 		home.status_level() == PlayerProfile.player_level() and home.status_title_text() == PlayerProfile.selected_title_name()
 		and home.status_ratio() >= 0.0 and home.status_ratio() <= 1.0)
-	_c("ilerleme bilgisi (K9): SIRADAKİ (noktalı İ), 'BÖLÜM 4', 8/30; oyuncu rozeti 'SV.'", home.level_caption_text() == "SIRADAKİ"
-		and home.level_title_text() == "BÖLÜM 4" and home.level_stars_text() == "8/30" and home.status_caption_text() == "SV.")
+	_c("ilerleme bilgisi (K9): SIRADAKİ (noktalı İ), 'BÖLÜM 4', 8/90; oyuncu rozeti 'SV.'", home.level_caption_text() == "SIRADAKİ"
+		and home.level_title_text() == "BÖLÜM 4" and home.level_stars_text() == "8/90" and home.status_caption_text() == "SV.")
 	var chest: HomeFeatureButton = home.chest_button()
 	_c("sandık rozeti 49/75, altın halka 49/75", chest.badge_text() == "49/75" and absf(chest.progress() - 49.0 / 75.0) < 0.011
 		and chest._ring.tint == UiTokens.GOLD)
@@ -145,16 +145,16 @@ func _ready() -> void:
 	print("-- veri (yeni oyuncu)")
 	_apply_fresh()
 	home.refresh()
-	_c("Hamur 0; level 1, 0/30", _pill_text(home.dough_pill()) == "0" and home.level_title_text() == "BÖLÜM 1"
-		and home.level_stars_text() == "0/30")
+	_c("Hamur 0; level 1, 0/90", _pill_text(home.dough_pill()) == "0" and home.level_title_text() == "BÖLÜM 1"
+		and home.level_stars_text() == "0/90")
 	_c("seri 0 iken Günlük karosu çıplak '0' göstermez", not Array(home.daily_card().chip_texts()).has("0"))
 	_c("sandık 0/75", chest.badge_text() == "0/75" and chest.progress() == 0.0)
 
 	print("-- veri (sonsuz açık)")
 	_apply_endless()
 	home.refresh()
-	_c("sonsuz: 'SONSUZ MOD' / 'Rekor 12 480' / 30/30", home.level_caption_text() == "SONSUZ MOD"
-		and home.level_title_text() == "Rekor 12 480" and home.level_stars_text() == "30/30")
+	_c("sonsuz: 'SONSUZ MOD' / 'Rekor 12 480' / 90/90", home.level_caption_text() == "SONSUZ MOD"
+		and home.level_title_text() == "Rekor 12 480" and home.level_stars_text() == "90/90")
 	_c("Hamur 99999; Günlük karosunda seri alevi '365'", _pill_text(home.dough_pill()) == "99999"
 		and home.daily_card().chip_texts().size() > 0 and home.daily_card().chip_texts()[0] == "365")
 

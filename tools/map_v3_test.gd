@@ -137,8 +137,8 @@ func _check_geometry(map: CanvasLayer, tag: String, safe_top: float) -> void:
 	_c("%s: gerçek kaydırma aralığı var (%.0f px > 100)" % [tag, limits.y], limits.y > 100.0)
 	_c("%s: dünya bandı kabuk tepsisinin üst kenarında biter" % tag,
 		absf(map.world_rect().end.y - nav.tray_rect().position.y) <= 1.0)
-	_c("%s: text-light — HARİTA kurdelesi gizli, ⭐ pill'i '11/30', Hamur pill'i görünür, ikisi çakışmaz" % tag,
-		not bar.is_title_visible() and map.stars_text() == "11/30" and bar.pill().is_visible_in_tree()
+	_c("%s: text-light — HARİTA kurdelesi gizli, ⭐ pill'i '11/90', Hamur pill'i görünür, ikisi çakışmaz" % tag,
+		not bar.is_title_visible() and map.stars_text() == "11/90" and bar.pill().is_visible_in_tree()
 		and not map.stars_pill().get_global_rect().intersects(bar.pill().get_global_rect())
 		and map.stars_pill().get_global_rect().position.y >= safe_top)
 	var all: Array[Control] = _all_targets(map)
@@ -290,7 +290,8 @@ func _covered(map: CanvasLayer, view: Vector2) -> bool:
 func _focus_policy() -> void:
 	print("-- B: odak düğümü ve kamera kırpması (L1, L5, L10, Sonsuz), giriş politikası")
 	for spec in [[1, {}, 0, "L1 (yeni oyuncu)"], [5, {"1": 3, "2": 3, "3": 2, "4": 2}, 4, "L5"],
-			[10, _stars(9), 9, "L10"], [11, _stars(10), -1, "Sonsuz açık"]]:
+			[10, _stars(9), 9, "L10"], [11, _stars(10), 0, "L11 (sayfa 2, aynalı)"],
+			[_all_done(), _stars(_all_done() - 1), -1, "Sonsuz açık"]]:
 		await _boot({"highest_level_unlocked": spec[0], "level_stars": spec[1]})
 		await _tab(1)
 		var map: CanvasLayer = _map()
@@ -308,7 +309,7 @@ func _focus_policy() -> void:
 	await _tab(1)
 	_c("L1 odak: kamera en alt sınırda kırpılı (%.0f = %.0f)" % [_map().scroll_offset(), _map().scroll_limits().y],
 		is_equal_approx(_map().scroll_offset(), _map().scroll_limits().y))
-	await _boot({"highest_level_unlocked": 11, "level_stars": _stars(10)})
+	await _boot({"highest_level_unlocked": _all_done(), "level_stars": _stars(_all_done() - 1)})
 	await _tab(1)
 	_c("Sonsuz odak: kamera en üstte (0)", is_zero_approx(_map().scroll_offset()))
 	# Giriş politikası: ziyaret içinde kaydırma korunur; yeni giriş odağa döner.
@@ -804,6 +805,11 @@ func _near(a: float, b: float) -> bool:
 
 func _map() -> CanvasLayer:
 	return _main._screens[1]
+
+
+## Tüm sabit level'lar bitmiş oyuncunun highest_level_unlocked'ı (owner kararı 2026-10-28: 30 level → 31).
+func _all_done() -> int:
+	return LevelLibrary.load_levels().size() + 1
 
 
 func _stars(count: int) -> Dictionary:

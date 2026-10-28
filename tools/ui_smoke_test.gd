@@ -210,6 +210,11 @@ func _ready() -> void:
 	SaveManager.data["highest_level_unlocked"] = 11
 	map_screen.refresh()
 	await get_tree().process_frame
+	# Owner karari 2026-10-28: 11 acilinca harita sayfa 2'ye (11-20) gecer; Sonsuz yine 10'dan sonra acik (sayfa 1).
+	_c("acilis 11 -> harita sayfa 2 (level 11 odakta)", map_screen.current_page() == 1
+		and map_screen.focus_node() == map_screen.nodes()[0] and map_screen.nodes()[0].level_number() == 11)
+	map_screen.show_page(0)
+	await get_tree().process_frame
 	_c("sonsuz kapisi acik", not map_screen.endless_node().is_locked())
 	SaveManager.data["highest_level_unlocked"] = saved_high
 	SaveManager.data["level_stars"] = saved_stars

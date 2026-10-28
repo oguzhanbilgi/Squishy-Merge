@@ -211,12 +211,12 @@ func _data_states(profile: CanvasLayer) -> void:
 		and not slots[2]._badge.visible)
 	_c("SONSUZ REKOR '—' + 'Sonsuz mod kilitli' (0 uydurulmaz)", _tile(profile, &"endless").value_text() == "—"
 		and _tile(profile, &"endless").note_text() == "Sonsuz mod kilitli")
-	_c("BİRLEŞTİRME 0 · YILDIZ 0/30 · TAMAMLANAN LEVEL 0/10 · OYNANAN TUR 0 (not yok) · EN YÜKSEK TIER '—'",
+	_c("BİRLEŞTİRME 0 · YILDIZ 0/90 · TAMAMLANAN LEVEL 0/30 · OYNANAN TUR 0 (not yok) · EN YÜKSEK TIER '—'",
 		_tile(profile, &"merges").value_text() == "0" and _tile(profile, &"stars").value_text() == "0/%d" % PlayerProfile.max_stars()
 		and _tile(profile, &"levels").value_text() == "0/%d" % PlayerProfile.level_count()
 		and _tile(profile, &"rounds").value_text() == "0" and _tile(profile, &"rounds").note_text() == ""
 		and _tile(profile, &"tier").value_text() == "—")
-	_c("yıldız tavanı level sayısı × 3 (30), level sayısı 10", PlayerProfile.max_stars() == 30 and PlayerProfile.level_count() == 10)
+	_c("yıldız tavanı level sayısı × 3 (90), level sayısı 30 (owner kararı 2026-10-28)", PlayerProfile.max_stars() == 90 and PlayerProfile.level_count() == 30)
 	_c("güç stokları canlı (yeni: 1 1 1 1)", _powers_match(profile))
 	_c("koleksiyon 0/20, YAYGIN 0/8 … EFSANEVİ 0/2, KOLEKSİYONA GİT", profile.collection_count_text() == "0/20"
 		and profile.collection_chip_text(SkinData.Rarity.COMMON) == "YAYGIN 0/8"
@@ -239,10 +239,10 @@ func _data_states(profile: CanvasLayer) -> void:
 	_c("dolu yuva sahnesi final sanat (kilit yok)", slots[0].stage().swatch()._image.texture == SkinLibrary.find(&"rare_02").preview_texture
 		and not slots[0].stage().swatch()._lock.visible)
 	var expected_tier: int = _expected_tier(5)
-	_c("istatistikler kanonik: BİRLEŞTİRME '%s', YILDIZ 11/30 (bozuk değerler kırpıldı / yok sayıldı), LEVEL 4/10, TUR 17"
+	_c("istatistikler kanonik: BİRLEŞTİRME '%s', YILDIZ 11/90 (bozuk değerler kırpıldı / yok sayıldı), LEVEL 4/30, TUR 17"
 		% GameplayHud._thousands(1234), _tile(profile, &"merges").value_text() == GameplayHud._thousands(1234)
-		and _tile(profile, &"stars").value_text() == "11/30" and PlayerProfile.total_stars() == 11
-		and _tile(profile, &"levels").value_text() == "4/10" and _tile(profile, &"rounds").value_text() == "17")
+		and _tile(profile, &"stars").value_text() == "11/90" and PlayerProfile.total_stars() == 11
+		and _tile(profile, &"levels").value_text() == "4/30" and _tile(profile, &"rounds").value_text() == "17")
 	_c("EN YÜKSEK TIER = max(kayıt 5, tamamlanan level hedefleri) = %d (%s); level'lardan türediği için 'en az' notu"
 		% [expected_tier, TierConfig.tier_name(expected_tier)],
 		expected_tier > 5 and PlayerProfile.highest_tier() == expected_tier and PlayerProfile.highest_tier_is_lower_bound()
@@ -266,11 +266,11 @@ func _data_states(profile: CanvasLayer) -> void:
 		and slots[1].name_text() == "Kakao" and slots[1].badge_text() == "2. YUVA"
 		and slots[2].name_text() == "Kırmızı Biber" and slots[2].badge_text() == "3. YUVA")
 	_c("avatar Legendary (altın halka)", profile.avatar().entry().id == &"legendary_02" and profile.avatar().ring_color() == UiTokens.GOLD)
-	_c("SONSUZ REKOR '%s' (not yok) · LEVEL 10/10 + 'Sonsuz mod açık' · YILDIZ 30/30 · TUR '%s' · TIER 8"
+	_c("SONSUZ REKOR '%s' (not yok) · LEVEL 30/30 + 'Sonsuz mod açık' · YILDIZ 90/90 · TUR '%s' · TIER 8"
 		% [GameplayHud._thousands(12480), GameplayHud._thousands(1250)],
 		_tile(profile, &"endless").value_text() == GameplayHud._thousands(12480) and _tile(profile, &"endless").note_text() == ""
-		and _tile(profile, &"levels").value_text() == "10/10" and _tile(profile, &"levels").note_text() == "Sonsuz mod açık"
-		and _tile(profile, &"stars").value_text() == "30/30" and _tile(profile, &"rounds").value_text() == GameplayHud._thousands(1250)
+		and _tile(profile, &"levels").value_text() == "30/30" and _tile(profile, &"levels").note_text() == "Sonsuz mod açık"
+		and _tile(profile, &"stars").value_text() == "90/90" and _tile(profile, &"rounds").value_text() == GameplayHud._thousands(1250)
 		and _tile(profile, &"tier").value_text() == TierConfig.tier_name(8) and _tile(profile, &"tier").note_text() == "Tier 8"
 		and not PlayerProfile.highest_tier_is_lower_bound())
 	_c("koleksiyon 20/20: altın ray + yıldız, EFSANEVİ 2/2", profile.collection_count_text() == "20/20"

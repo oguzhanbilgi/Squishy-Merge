@@ -26,6 +26,10 @@ const DEFAULT_NAME: String = "PROF_PLAYER_NAME"
 ## çalışırken değişmez; yeni .tres yine kod değişmeden listeye girer.
 static var _level_numbers: Array[int] = []
 
+## Sonsuz mod bu level tamamlanınca açılır (GAME_DESIGN §4: Level 10) — level sayısından BAĞIMSIZ (owner kararı
+## 2026-10-28: 11–30 eklendi, Sonsuz yine 10'dan sonra açılır; geri alınmaz).
+const ENDLESS_UNLOCK_LEVEL: int = 10
+
 
 static func display_name() -> String:
 	return Localization.t(DEFAULT_NAME)
@@ -69,7 +73,12 @@ static func highest_level_unlocked() -> int:
 
 
 static func is_endless_unlocked() -> bool:
-	return SaveManager.is_endless_unlocked(level_count())
+	return SaveManager.is_endless_unlocked(endless_unlock_level())
+
+
+## Sonsuz'u açan level numarası (ENDLESS_UNLOCK_LEVEL; daha az level varsa sonuncusu).
+static func endless_unlock_level() -> int:
+	return mini(ENDLESS_UNLOCK_LEVEL, level_count())
 
 
 ## Tamamlanan level sayısı (kilidi açılan en yüksek level'ın öncekiler). Önce sıkıştırılır,

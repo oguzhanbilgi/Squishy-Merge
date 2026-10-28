@@ -9,7 +9,8 @@ extends Node
 ## kaydırma yok) ve aday AYNI aracı çalıştırır: kaydırma API'si yoksa yalnız odak kareleri çekilir.
 ##
 ##   01_fresh_focus · 02_fresh_top · 03_mid_focus · 04_mid_top · 05_mid_bottom · 06_mid_scroll_half ·
-##   07_done_focus · 08_done_bottom · 09_challenge_done · 10_challenge_open
+##   07_done_focus · 08_done_bottom · 09_challenge_done · 10_challenge_open ·
+##   11_page2_focus · 12_page2_top · 13_page1_from_page2 · 14_page3_locked · 15_page3_focus (sayfalar, 2026-10-28)
 ##
 ## Kipler: varsayılan masaüstü (yuva yok) · `banner` (yuva 112) · `a36` (üst pay 61 + yuva 112) · `a36nb` (üst pay 61,
 ## yuva yok) · `slot=N` (yuvayı N tuval px'e zorlar — uç durum) · `zoom=Z` (yalnız aday: dünya ölçeği fizibilite
@@ -124,8 +125,8 @@ func _ready() -> void:
 		await _settle()
 		await _capture("06_mid_scroll_half")
 
-	# C — her şey bitmiş: 10/10 üç yıldız, Sonsuz açık + rekor (odak Sonsuz).
-	_apply_player(11, _all_stars(), 12480, false)
+	# C — her şey bitmiş: tüm level'lar üç yıldız, Sonsuz açık + rekor (odak Sonsuz, sayfa 1).
+	_apply_player(LevelLibrary.load_levels().size() + 1, _all_stars(), 12480, false)
 	await _show_map()
 	await _capture("07_done_focus")
 	if scrolls:
@@ -146,6 +147,24 @@ func _ready() -> void:
 		await _capture("10_challenge_open")
 		_main._challenge_sheet.close_sheet()
 		await _settle()
+
+	# F — harita sayfaları (owner kararı 2026-10-28, level 11–30): 15 sıradaki → sayfa 2 (aynalı); okla sayfa 1 (bitmiş,
+	# kale) ve sayfa 3 (kilitli, alacakaranlık); 26 sıradaki → sayfa 3 odakta.
+	if map.has_method("show_page"):
+		_apply_player(15, _stars_upto(14), 0, false)
+		await _show_map()
+		await _capture("11_page2_focus")
+		await _scroll_edge(map, true)
+		await _capture("12_page2_top")
+		map.show_page(0)
+		await _settle()
+		await _capture("13_page1_from_page2")
+		map.show_page(2)
+		await _settle()
+		await _capture("14_page3_locked")
+		_apply_player(26, _stars_upto(25), 0, false)
+		await _show_map()
+		await _capture("15_page3_focus")
 
 	await _free_main()
 	SaveManager.save_path = SaveManager.SAVE_PATH
@@ -208,6 +227,13 @@ func _apply_player(highest: int, stars: Dictionary, record: int, challenge_done:
 	SaveManager.data["daily_challenge"] = {"version": 1, "completed_day_key": ""}
 	if challenge_done:
 		SaveManager.data["daily_challenge"] = {"version": 1, "completed_day_key": DailyChallenge.current_day()}
+
+
+func _stars_upto(n: int) -> Dictionary:
+	var stars: Dictionary = {}
+	for i in n:
+		stars[str(i + 1)] = 2 + i % 2
+	return stars
 
 
 func _all_stars() -> Dictionary:

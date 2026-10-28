@@ -33,6 +33,10 @@ extends CanvasLayer
 ##           hedef dumpling + hazır "!" / tamam ✓. Gün gerçeği yoksa portal ve yan yol gizli (Ana Sayfa ile aynı).
 ##   ÜST     `ScreenTopBar` (Hamur pill'i + "+" → Mağaza) + solda yalnız-gösterim ⭐ toplam yıldız pill'i. TEXT-LIGHT
 ##           (UI_VISUAL_SYSTEM §29): "HARİTA" kurdelesi gizli — ekran kimliği kabuğun seçili HARİTA'sında. Geri oku YOK.
+##   SAYFA   (owner kararı 2026-10-28, level 11–30) her sayfa 10 level: sayfa 1 = 1–10 + kale (görünüm aynen), sayfa 2 =
+##           11–20 (zemin + düğüm yerleri AYNALI), sayfa 3 = 21–30 (zemin alacakaranlık tonunda). Aynı on düğüm yeri, aynı
+##           patika / düğüm / portal; kale yalnız sayfa 1'de. Ekranın iki kenarında ◀ ▶ okları (metin yok).
+##           Her GİRİŞTE harita sıradaki level'ın sayfasında açılır (her şey bitmişse sayfa 1, Sonsuz odakta).
 ##
 ## Koordinatlar DOKU uzayında (720×1280 harita zemini); `_map_to_world` dünya-yerel koordinata (dünya = kayan `World`
 ## kontrolü) taşır. Level verisi, unlock kuralı (`SaveManager.highest_level_unlocked`), yıldızlar, Sonsuz şartı
@@ -64,6 +68,16 @@ const NODE_POSITIONS: Array[Vector2] = [
 	Vector2(480.0, 388.0),
 	Vector2(440.0, 292.0),
 ]
+## Sayfa başına level (NODE_POSITIONS'ın on yeri). Sayfa görünümü PAGE_LOOKS'tan (sayfa sayısı fazlaysa döner):
+## [yatay ayna, zemin tonu]. Sayfa 1 = orijinal (piksel aynı).
+const PAGE_SIZE: int = 10
+const PAGE_LOOKS: Array = [
+	[false, Color(1.0, 1.0, 1.0, 1.0)],
+	[true, Color(1.0, 1.0, 1.0, 1.0)],
+	[false, Color(0.86, 0.82, 1.0, 1.0)],
+]
+## Sayfa okları: ekran kenarından pay (tuval px); görsel kare ROW_HEIGHT, dokunma alanı TOUCH_TARGET.
+const PAGER_EDGE: float = 16.0
 ## Sonsuz Mod: patikanın sonundaki kale.
 const ENDLESS_POSITION: Vector2 = Vector2(445.0, 150.0)
 ## TASK/059 MEYDAN portalı: sol pembe köprünün sol ucu (doku uzayı) — zeminin kendi yan yolu; WORLD_ZOOM'un yatay
@@ -82,7 +96,8 @@ const BRANCH_SCALE: float = 1.35
 ## Perspektif: düğüm çapı en alttaki düğümde 1.0, en üsttekinde DEPTH_MIN.
 const DEPTH_MIN: float = 0.86
 ## Sonsuz şartı — TASK/059 text-light: kilit ikonu + "10'U BİTİR" (tek eylem: level 10'u bitir; owner D3 — "BÖLÜM 10" kalenin
-## kendisini "bölüm 10" gibi okutabiliyordu). Kural aynı. Ek "'U" 10 için ("onu"); level sayısı sabit 10 (LevelLibrary).
+## kendisini "bölüm 10" gibi okutabiliyordu). Kural aynı. Ek "'U" 10 için ("onu"); şart level'ı sabit 10
+## (`PlayerProfile.ENDLESS_UNLOCK_LEVEL` — level sayısı değil; 11–30 eklenince de 10).
 ## Yerelleştirme: çeviri anahtarı (EN "FINISH %d" / TR "%d'U BİTİR"); düğüm dil değişince kendisi yeniden yazar.
 const ENDLESS_REQUIREMENT: String = "MAP_FINISH_LEVEL"
 ## Punch-hole bandı: zeminin en üst satırları (gök + bulut tepeleri) dikeyde
@@ -145,7 +160,11 @@ const FOCUS_NUDGE_MAX: float = 160.0
 const PILL_CLEARANCE: float = 4.0
 
 var _levels: Array[LevelData] = []
-## Düğüm butonları, level sırasıyla (index 0 = level 1).
+## Gösterilen sayfa (0 = level 1–10). -1 = henüz seçilmedi (ilk tazeleme sıradaki level'ın sayfasını seçer).
+var _page: int = -1
+var _pager_prev: Button
+var _pager_next: Button
+## Düğüm butonları, SAYFADAKİ level sırasıyla (index 0 = sayfanın ilk level'ı; sayfa 1'de level 1).
 var _nodes: Array[MapLevelNode] = []
 var _endless: MapLevelNode
 var _focus: MapLevelNode
@@ -256,6 +275,7 @@ func _ready() -> void:
 	_bar.pill().gui_input.connect(_on_world_input)
 	_root.add_child(_stars_pill)
 	_stars_pill.minimum_size_changed.connect(_place_stars_pill)
+	_build_pager()
 	_branch.set_branch_palette(BRANCH_LINE, BRANCH_DOT, BRANCH_SCALE)
 	_portal = MapChallengePortal.new()
 	GestureGuard.on_pressed(_portal, _on_portal_pressed)
@@ -326,6 +346,7 @@ func _layout() -> void:
 	_view_bottom = maxf(view.y - _bottom_inset() - maxf(_nav_inset - _nav_overlap, 0.0), 1.0)
 	_node_floor = _view_bottom - minf(_nav_overlap, _nav_inset) - FIT_MARGIN
 	_node_ceiling = _bar.height() + FIT_MARGIN
+	_place_pager(view.x)
 	_fit_world(view, safe_top)
 	# Kırpma: banner yuvasının üstüne kadar (kabuk tepsisi ve dock dünyanın üstüne çizilir).
 	var clip_bottom: float = maxf(view.y - _bottom_inset(), _view_bottom)
@@ -333,6 +354,7 @@ func _layout() -> void:
 	_clip.size = Vector2(view.x, clip_bottom)
 	_world.size = Vector2(view.x, _world_height)
 	_art.texture = MAP_TEXTURE
+	_apply_page_look()
 	_art.position = Vector2(_art_left, _sky_band)
 	_art.size = MAP_SIZE * _world_scale
 	# Gök bandı: zeminin GÖRÜNEN yatay aralığının en üst satırları (bulutlar dikişte hizalı kalsın).
@@ -359,7 +381,7 @@ func _layout() -> void:
 	var radii := PackedFloat32Array()
 	for i in _nodes.size():
 		var node: MapLevelNode = _nodes[i]
-		var center: Vector2 = _map_to_world(NODE_POSITIONS[i])
+		var center: Vector2 = _map_to_world(_page_point(NODE_POSITIONS[i]))
 		var d: float = _node_diameter(i, node.state() == MapLevelNode.State.CURRENT)
 		node.set_diameter(d)
 		node.position = center - Vector2(d, d) * 0.5
@@ -377,7 +399,7 @@ func _layout() -> void:
 	for i in _sparkles.size():
 		var spec: Array = SPARKLES[i]
 		var box: float = float(spec[1])
-		var at: Vector2 = _map_to_world(spec[0] as Vector2)
+		var at: Vector2 = _map_to_world(_page_point(spec[0] as Vector2))
 		_sparkles[i].position = at - Vector2(box, box) * 0.5
 		_sparkles[i].size = Vector2(box, box)
 		_sparkles[i].pivot_offset = Vector2(box, box) * 0.5
@@ -429,9 +451,11 @@ func _node_world_scale() -> float:
 
 
 ## Tamamlanmış segment sayısı: level k tamamlandıysa k→k+1 segmenti sıcak.
-## highest_level_unlocked = H demek 1..H-1 tamamlandı → H-1 segment.
+## highest_level_unlocked = H demek 1..H-1 tamamlandı → H-1 segment. Sayfada: sayfanın ilk level'ından sayılır;
+## patika sayfanın düğümlerini (+ sayfa 1'de kaleyi) bağlar.
 func _done_segments() -> int:
-	return clampi(SaveManager.highest_level_unlocked() - 1, 0, NODE_POSITIONS.size())
+	var points: int = _nodes.size() + (1 if _endless != null else 0)
+	return clampi(SaveManager.highest_level_unlocked() - 1 - _page_start(), 0, maxi(points - 1, 0))
 
 
 ## MEYDAN portalı + yan yol (dünya-yerel). Portal gizliyse yan yol da gizli.
@@ -440,12 +464,12 @@ func _layout_portal() -> void:
 	if not _portal.visible:
 		return
 	_portal.set_well_diameter(MapChallengePortal.WELL_DIAMETER * _node_world_scale())
-	var center: Vector2 = _map_to_world(PORTAL_POSITION)
+	var center: Vector2 = _map_to_world(_page_point(PORTAL_POSITION))
 	_portal.position = center - _portal.well_center()
 	var points := PackedVector2Array()
 	var radii := PackedFloat32Array()
 	for p in BRANCH_POINTS:
-		points.append(_map_to_world(p))
+		points.append(_map_to_world(_page_point(p)))
 		radii.append(-10.0)
 	points.append(center)
 	radii.append(_portal.well_diameter() * 0.5)
@@ -457,6 +481,103 @@ func _place_stars_pill() -> void:
 		return
 	_stars_pill.position = Vector2(ScreenTopBar.SIDE_MARGIN,
 		_bar.height() - ScreenTopBar.ROW_HEIGHT + (ScreenTopBar.ROW_HEIGHT - _stars_pill.size.y) * 0.5)
+
+
+# --- Sayfalar (owner kararı 2026-10-28) ---
+
+func page_count() -> int:
+	return maxi(ceili(float(_levels.size()) / float(PAGE_SIZE)), 1)
+
+
+func current_page() -> int:
+	return maxi(_page, 0)
+
+
+## Sayfanın ilk level'ından önceki level sayısı (sayfa 1: 0, sayfa 2: 10 …).
+func _page_start() -> int:
+	return maxi(_page, 0) * PAGE_SIZE
+
+
+func _page_levels() -> Array[LevelData]:
+	var start: int = _page_start()
+	return _levels.slice(start, mini(start + PAGE_SIZE, _levels.size()))
+
+
+## Sıradaki level'ın sayfası; her şey bitmişse sayfa 1 (kale = Sonsuz).
+func _home_page(highest: int) -> int:
+	if highest > _levels.size() or highest < 1:
+		return 0
+	return clampi(floori(float(highest - 1) / float(PAGE_SIZE)), 0, page_count() - 1)
+
+
+func _page_look() -> Array:
+	return PAGE_LOOKS[maxi(_page, 0) % PAGE_LOOKS.size()]
+
+
+## Doku noktası sayfa görünümünde: aynalı sayfada x yansır (zemin de `flip_h` ile aynalanır).
+func _page_point(map_point: Vector2) -> Vector2:
+	if bool(_page_look()[0]):
+		return Vector2(MAP_SIZE.x - map_point.x, map_point.y)
+	return map_point
+
+
+func _apply_page_look() -> void:
+	var look: Array = _page_look()
+	for rect: TextureRect in [_art, _sky, _ground]:
+		rect.flip_h = bool(look[0])
+		rect.self_modulate = look[1] as Color
+
+
+## Sayfa okları: dünya bandının dikey ortasında, ekranın iki kenarında (düğüm sütununun dışında — patika x ≈ 260…566
+## tuval px; MEYDAN portalı kenara yalnız komşu). Home ikon butonu dili (56 px görsel, 84 px dokunma), GestureGuard sahipliği.
+## Metin yok: yalnız ok; ok yalnız gidilebilecek yöne görünür.
+func _build_pager() -> void:
+	_pager_prev = UiKit.home_icon_button("arrow_prev", ScreenTopBar.ROW_HEIGHT)
+	_pager_prev.name = "PagePrev"
+	_pager_next = UiKit.home_icon_button("arrow_next", ScreenTopBar.ROW_HEIGHT)
+	_pager_next.name = "PageNext"
+	for b: Button in [_pager_prev, _pager_next]:
+		HitPadButton.extend_to(b, b.custom_minimum_size, float(UiTokens.TOUCH_TARGET))
+		_root.add_child(b)
+	GestureGuard.on_pressed(_pager_prev, func() -> void: show_page(current_page() - 1))
+	GestureGuard.on_pressed(_pager_next, func() -> void: show_page(current_page() + 1))
+
+
+func _place_pager(view_width: float) -> void:
+	if _pager_prev == null:
+		return
+	var box: float = ScreenTopBar.ROW_HEIGHT
+	var y: float = (_node_ceiling + _node_floor) * 0.5 - box * 0.5
+	_pager_prev.position = Vector2(PAGER_EDGE, y)
+	_pager_prev.size = Vector2(box, box)
+	_pager_next.position = Vector2(view_width - PAGER_EDGE - box, y)
+	_pager_next.size = Vector2(box, box)
+
+
+func _refresh_pager() -> void:
+	if _pager_prev == null:
+		return
+	var count: int = page_count()
+	var page: int = current_page()
+	_pager_prev.visible = count > 1 and page > 0
+	_pager_next.visible = count > 1 and page < count - 1
+
+
+## Sayfa okları (ve testler): sayfayı değiştirir, düğümleri yeniden kurar; kamera sayfanın dinlenme konumuna. Kayıt
+## değişmez; açılış animasyonu oynamaz.
+func show_page(page: int) -> void:
+	var target: int = clampi(page, 0, page_count() - 1)
+	if target == current_page() and _page >= 0:
+		return
+	_page = target
+	_user_moved = false
+	refresh()
+	_focus_camera()
+	_play_entry()
+
+
+func pager_buttons() -> Array[Button]:
+	return [_pager_prev, _pager_next]
 
 
 # --- Tazeleme ---
@@ -475,8 +596,12 @@ func refresh() -> void:
 	if _last_unlocked > 0 and highest > _last_unlocked:
 		newly_unlocked = highest
 	_last_unlocked = highest
+	# Girişte / yeni açılışta (ve ilk tazelemede) sıradaki level'ın sayfası; sayfa okuyla gezinirken sayfa korunur.
+	if _page < 0 or _entry_pending or newly_unlocked > 0:
+		_page = _home_page(highest)
+	_page = clampi(_page, 0, page_count() - 1)
 
-	for level in _levels:
+	for level in _page_levels():
 		var state: MapLevelNode.State = _state_for(level.level_number, highest)
 		var node := MapLevelNode.new()
 		node.setup_level(level.level_number, state, SaveManager.stars_for_level(level.level_number))
@@ -486,19 +611,23 @@ func refresh() -> void:
 		if state == MapLevelNode.State.CURRENT and level.level_number == highest:
 			_focus = node
 
-	var endless_open: bool = SaveManager.is_endless_unlocked(_levels.size())
-	_endless = MapLevelNode.new()
-	_endless.setup_endless(endless_open, SaveManager.endless_high_score(), ENDLESS_REQUIREMENT, [_levels.size()])
-	GestureGuard.on_pressed(_endless, _on_endless_pressed)
-	_node_layer.add_child(_endless)
-	# Her şey bitmişse yolculuğun hedefi Sonsuz: hale oraya.
-	if _focus == null and endless_open:
-		_focus = _endless
+	var unlock_level: int = PlayerProfile.endless_unlock_level()
+	var endless_open: bool = SaveManager.is_endless_unlocked(unlock_level)
+	# Kale yalnız sayfa 1'de (patikanın sonu: level 10).
+	if _page == 0:
+		_endless = MapLevelNode.new()
+		_endless.setup_endless(endless_open, SaveManager.endless_high_score(), ENDLESS_REQUIREMENT, [unlock_level])
+		GestureGuard.on_pressed(_endless, _on_endless_pressed)
+		_node_layer.add_child(_endless)
+		# Her şey bitmişse yolculuğun hedefi Sonsuz: hale oraya.
+		if _focus == null and endless_open and highest > _levels.size():
+			_focus = _endless
 	if _focus != null:
 		_focus.set_focused(true)
 
 	_bar.set_value(str(SaveManager.dough()), false)
 	_refresh_stars()
+	_refresh_pager()
 	refresh_challenge(false)
 	_trail.lit = 0.0
 	var entry: bool = _entry_pending
@@ -710,11 +839,21 @@ func _scroll_for(target: Control) -> float:
 
 ## Kamera odak düğümüne (sıradaki level; her şey bitmişse Sonsuz) — anında.
 func _focus_camera() -> void:
-	var target: Control = _focus
-	if target == null and not _nodes.is_empty():
-		target = _nodes[0]
+	var target: Control = _camera_target()
 	if target != null:
 		_set_scroll(_focus_target(target))
+
+
+## Kameranın dinlendiği kontrol: odak (sıradaki level / Sonsuz); odak bu sayfada değilse — geride kalmış (tamamlanmış)
+## sayfada sayfanın sonu (kale / son düğüm), ilerideki sayfada ilk düğüm.
+func _camera_target() -> Control:
+	if _focus != null:
+		return _focus
+	if _nodes.is_empty():
+		return _endless
+	if _page < _home_page(SaveManager.highest_level_unlocked()):
+		return _endless if _endless != null else _nodes[_nodes.size() - 1]
+	return _nodes[0]
 
 
 ## Dinlenme konumu: odak düğümü bandın FOCUS_ANCHOR noktasında; bu konumda bir düğüm / plaka / kilit rozeti / portal üst
@@ -740,6 +879,9 @@ func _rest_clear(c: float, focus: Control) -> bool:
 		return false
 	var pills: Array[Rect2] = [_bar.pill().get_global_rect().grow(PILL_CLEARANCE),
 		_stars_pill.get_global_rect().grow(PILL_CLEARANCE)]
+	for pager: Control in [_pager_prev, _pager_next]:
+		if pager != null and pager.visible:
+			pills.append(pager.get_global_rect().grow(PILL_CLEARANCE))
 	var targets: Array[Control] = []
 	targets.append_array(_nodes)
 	if _endless != null:
@@ -836,25 +978,29 @@ func _process(delta: float) -> void:
 ## Level `level_number` ilk kez açıldı: kamera bir önceki düğümden yenisine süzülür, patikanın son segmenti yanar,
 ## düğüm pop'lar, birkaç parıltı, `level_unlock`. ~0.7 s, kesilebilir (dokunuş süzülmeyi durdurur); kayıt değişmez.
 func _play_unlock(level_number: int) -> void:
-	var index: int = level_number - 1
+	var index: int = level_number - 1 - _page_start()
 	var done: int = _done_segments()
-	_trail.set_done(maxi(done - 1, 0))
-	_trail.lit = 0.0
-	var trail_tween := create_tween()
-	_unlock_tweens.append(trail_tween)
-	trail_tween.tween_property(_trail, "lit", 1.0, UNLOCK_TRAIL_TIME) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	trail_tween.tween_callback(func() -> void:
-		_trail.set_done(done)
-		_trail.lit = 0.0)
+	# Sayfanın ilk düğümüne gelen segment yok (önceki sayfada biter): patika yanmaz, yalnız pop.
+	if index > 0:
+		_trail.set_done(maxi(done - 1, 0))
+		_trail.lit = 0.0
+		var trail_tween := create_tween()
+		_unlock_tweens.append(trail_tween)
+		trail_tween.tween_property(_trail, "lit", 1.0, UNLOCK_TRAIL_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		trail_tween.tween_callback(func() -> void:
+			_trail.set_done(done)
+			_trail.lit = 0.0)
 	var target: Control = null
-	if index < _nodes.size():
+	if index >= 0 and index < _nodes.size():
 		target = _nodes[index]
 	elif _endless != null:
 		target = _endless
 	if target == null:
 		return
 	var previous: Control = _nodes[index - 1] if index - 1 >= 0 and index - 1 < _nodes.size() else null
+	if target == _endless and not _nodes.is_empty():
+		previous = _nodes[_nodes.size() - 1]
 	if previous != null:
 		var to: float = _focus_target(target)
 		_set_scroll(_scroll_for(previous))
@@ -1020,13 +1166,13 @@ func set_scroll(value: float) -> void:
 
 ## Odak düğümünün dinlenme kamera konumu (sınırlara kırpılmış, üst satır pill düzeltmesi dahil).
 func focus_scroll() -> float:
-	var target: Control = _focus if _focus != null else (_nodes[0] if not _nodes.is_empty() else null)
+	var target: Control = _camera_target()
 	return _focus_target(target) if target != null else _scroll
 
 
 ## Kameranın `value` konumunda düğüm / portal üst satır pill'leriyle kesişmiyor mu (odak açık bantta) — testler.
 func rest_clear_at(value: float) -> bool:
-	var target: Control = _focus if _focus != null else (_nodes[0] if not _nodes.is_empty() else null)
+	var target: Control = _camera_target()
 	return target != null and _rest_clear(value, target)
 
 

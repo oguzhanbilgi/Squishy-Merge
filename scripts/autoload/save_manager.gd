@@ -483,9 +483,10 @@ func complete_level(level_number: int, save: bool = true) -> void:
 			player_meta_changed.emit()
 
 
-## Sonsuz mod level 10 bitince açılır (GAME_DESIGN.md §4).
-func is_endless_unlocked(total_levels: int) -> bool:
-	return highest_level_unlocked() > total_levels
+## Sonsuz mod level 10 bitince açılır (GAME_DESIGN.md §4). Parametre: Sonsuz'u açan level
+## (`PlayerProfile.endless_unlock_level()` — level sayısı DEĞİL; 11–30 eklenince de 10).
+func is_endless_unlocked(unlock_level: int) -> bool:
+	return highest_level_unlocked() > unlock_level
 
 
 func endless_high_score() -> int:

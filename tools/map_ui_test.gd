@@ -83,7 +83,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var levels: Array[LevelData] = LevelLibrary.load_levels()
-	_c("tam 10 normal level, 10 düğüm", levels.size() == 10 and map.nodes().size() == 10)
+	# Owner kararı 2026-10-28: 30 level, harita sayfası başına 10 (sayfa 1 = 1–10 + kale).
+	_c("30 normal level, sayfa 1'de 10 düğüm, 3 sayfa", levels.size() == 30 and map.nodes().size() == 10
+		and map.page_count() == 3 and map.current_page() == 0)
 	_c("Sonsuz düğümü var ve Sonsuz türünde", map.endless_node() != null and map.endless_node().is_endless())
 	_c("11 düğüm de MapLevelNode (tek bileşen)", _count_class(map, "MapLevelNode") == 11)
 	_c("düğümler grid değil (x farklı, y aşağıdan yukarı azalır)", map.nodes()[0].position.x != map.nodes()[1].position.x
@@ -171,7 +173,45 @@ func _ready() -> void:
 	SaveManager.data["highest_level_unlocked"] = 11
 	_refresh(map)
 	await get_tree().process_frame
-	_c("highest 11: Sonsuz açık", not map.endless_node().is_locked() and SaveManager.is_endless_unlocked(10))
+	_c("highest 11: Sonsuz açık (30 level varken de şart level 10 — owner kararı 2026-10-28)",
+		not map.endless_node().is_locked() and SaveManager.is_endless_unlocked(10) and PlayerProfile.is_endless_unlocked()
+		and PlayerProfile.endless_unlock_level() == 10 and map.endless_node().plaque_text().is_empty())
+
+	print("-- sayfalar (owner kararı 2026-10-28: 11–20 / 21–30)")
+	var pager: Array[Button] = map.pager_buttons()
+	_c("sayfa 1: ◀ gizli, ▶ görünür (sağ kenar, düğüm sütununun dışında)", not pager[0].visible and pager[1].visible
+		and pager[1].get_global_rect().position.x > 600.0)
+	SaveManager.data["level_stars"] = _stars_upto(10)
+	map._entry_pending = true
+	_refresh(map)
+	await get_tree().process_frame
+	_c("giriş: highest 11 → harita sayfa 2'de açılır, odak level 11, kale yok", map.current_page() == 1
+		and map.nodes().size() == 10 and map.nodes()[0].level_number() == 11 and map.nodes()[9].level_number() == 20
+		and map.focus_node() == map.nodes()[0] and map.endless_node() == null)
+	_c("sayfa 2: zemin aynalı, düğüm yerleri aynalı (x yansır, y aynı), patika 10 nokta / 0 sıcak",
+		map.map_art().flip_h and map.trail().point_count() == 10 and map.trail().done_segments() == 0
+		and absf(map._map_to_world(Vector2(720.0 - map.NODE_POSITIONS[0].x, map.NODE_POSITIONS[0].y)).x
+			- (map.nodes()[0].position.x + map.nodes()[0].size.x * 0.5)) < 1.0)
+	_c("sayfa 2: ◀ ve ▶ görünür", pager[0].visible and pager[1].visible)
+	pager[1].pressed.emit()
+	await get_tree().process_frame
+	_c("▶ → sayfa 3: level 21–30, hepsi kilitli, ▶ gizli, zemin tonlu", map.current_page() == 2
+		and map.nodes()[0].level_number() == 21 and map.nodes()[9].level_number() == 30 and map.nodes()[0].is_locked()
+		and not pager[1].visible and pager[0].visible and map.map_art().self_modulate != Color.WHITE and not map.map_art().flip_h)
+	map.show_page(0)
+	await get_tree().process_frame
+	_c("sayfa 1'e dönüş: 1–10 + kale, zemin orijinal (ayna yok, ton yok)", map.current_page() == 0
+		and map.nodes()[0].level_number() == 1 and map.endless_node() != null and not map.map_art().flip_h
+		and map.map_art().self_modulate == Color.WHITE)
+	SaveManager.data["highest_level_unlocked"] = 25
+	SaveManager.data["level_stars"] = _stars_upto(24)
+	map._entry_pending = true
+	_refresh(map)
+	await get_tree().process_frame
+	_c("giriş: highest 25 → sayfa 3, odak level 25, 4 sıcak segment", map.current_page() == 2
+		and map.focus_node() == map.nodes()[4] and map.trail().done_segments() == 4)
+	map.show_page(0)
+	await get_tree().process_frame
 
 	print("-- düğüm bileşeni")
 	var probe := MapLevelNode.new()
@@ -357,6 +397,14 @@ func _ready() -> void:
 
 ## Tazeleme — açılış animasyonu OLMADAN (test kayıt durumunu keyfî sırayla
 ## değiştirir; animasyon yalnız kendi bölümünde ölçülür).
+## Level 1..n üç yıldız (sayfa kontrolleri: sıradaki level yıldızsız kalsın).
+func _stars_upto(n: int) -> Dictionary:
+	var stars: Dictionary = {}
+	for i in n:
+		stars[str(i + 1)] = 3
+	return stars
+
+
 func _refresh(map: CanvasLayer) -> void:
 	map._last_unlocked = -1
 	map.refresh()

@@ -533,12 +533,16 @@ func _removed_shortcuts() -> void:
 		# Yerelleştirme: kopya core.csv'de; kaynak anahtar sabitlerini taşır.
 		not src.contains("\"Level %d\"") and src.contains("\"HOME_NEXT_LEVEL\"") and src.contains("\"HOME_STATUS_LEVEL\"")
 		and Localization.text_in("tr", "HOME_NEXT_LEVEL") == "BÖLÜM %d" and Localization.text_in("tr", "HOME_STATUS_LEVEL") == "SV.")
-	await _boot({"highest_level_unlocked": 11, "level_stars": {"1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3,
-		"8": 3, "9": 3, "10": 3}, "endless_high_score": 12480})
+	# Owner kararı 2026-10-28: 30 level — her şey bitmiş = highest 31, 90 yıldız.
+	var all_stars: Dictionary = {}
+	for i in LevelLibrary.load_levels().size():
+		all_stars[str(i + 1)] = 3
+	await _boot({"highest_level_unlocked": LevelLibrary.load_levels().size() + 1, "level_stars": all_stars,
+		"endless_high_score": 12480})
 	home = _main._screens[0]
-	_c("F K9 sonsuz kip anlamı aynen: 'SONSUZ MOD' · 'Rekor 12 480' · 30/30; rozet yine 'SV.'",
+	_c("F K9 sonsuz kip anlamı aynen: 'SONSUZ MOD' · 'Rekor 12 480' · 90/90; rozet yine 'SV.'",
 		home.level_caption_text() == "SONSUZ MOD" and home.level_title_text() == "Rekor 12 480"
-		and home.level_stars_text() == "30/30" and home.status_caption_text() == "SV.")
+		and home.level_stars_text() == "90/90" and home.status_caption_text() == "SV.")
 	await _text_light_contract()
 	_sections_done += 1
 

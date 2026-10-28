@@ -115,7 +115,7 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 > çeşitliliği korur. Uygulama: `scripts/game/drop_bag.gd`, torba round
 > başına sıfırlanır.
 
-## 3. Level tablosu (v1 — 10 level)
+## 3. Level tablosu (v1 — 10 level; 11–30 owner kararı 2026-10-28, aşağıda)
 
 | Level | Hedef | Kap genişliği |
 |---|---|---|
@@ -163,6 +163,41 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 > headless bot sonuçları L9'da %50→%43, L10'da %40→%43 (fark gürültü içinde) —
 > koşular saat dolmadan çok önce taşmayla bitiyordu. Yani bu değişiklik
 > zorluğu değil, oyunun HİSSİNİ değiştiriyor.
+
+### 3.1 Level 11–30 (owner kararı 2026-10-28)
+
+Aynı kurallar (süre / hamle limiti yok, tek başarısızlık taşma; yıldız eşikleri hedef tier'dan, §5.1), aynı
+kaldıraçlar: **kap genişliği + skor eşiği** (hedef tier az etkili). Hiçbir level L10'dan (%43) zor değil; zor
+level'ların arkasından nefes level'ı gelir. Sonsuz mod yine **Level 10** tamamlanınca açılır (§4 — değişmedi).
+Headless bot (`tools/bot_test.tscn`, revive reddedilir), **n=10** — kaba ölçüm, ±15 puan gürültü (aynı 480/tier 8
+kurulumu L18'de %50, L27'de %70 ölçtü):
+
+| level | kap | hedef | bot kazanma |
+|---|---|---|---|
+| 11 | 540 | tier 6 | %100 |
+| 12 | 480 | tier 7 | %100 |
+| 13 | 480 | tier 7 + 4000 skor | %100 |
+| 14 | 420 | tier 7 | %100 |
+| 15 | 420 | tier 7 + 6000 skor | %80 |
+| 16 | 540 | tier 7 + 6000 skor | %100 |
+| 17 | 600 | tier 6 | %100 (nefes) |
+| 18 | 480 | tier 8 | %50 |
+| 19 | 450 | tier 7 + 6000 skor | %90 (nefes) |
+| 20 | 420 | tier 8 | %50 |
+| 21 | 540 | tier 7 | %100 (nefes) |
+| 22 | 480 | tier 7 + 6000 skor | %100 |
+| 23 | 510 | tier 8 | %80 |
+| 24 | 540 | tier 7 + 8000 skor | %100 |
+| 25 | 480 | tier 6 + 3000 skor | %100 (nefes) |
+| 26 | 420 | tier 7 + 6750 skor | %70 (= L8) |
+| 27 | 480 | tier 8 | %70 |
+| 28 | 450 | tier 7 + 7000 skor | %60 |
+| 29 | 420 | tier 7 | %100 (nefes) |
+| 30 | 400 | tier 8 + 5000 skor | %50 (final; L10'dan 30 px geniş) |
+
+İlerleme metinleri level sayısından türetilir: yıldız toplamı x/90, profil LEVEL x/30. Başarımlar DEĞİŞMEDİ
+(`levels_10`, `stars_30` hedefleri aynen; `stars_30`'un "30 yıldızın tamamı" açıklaması artık 90 yıldızın 30'u
+anlamına geliyor — metin değişikliği owner onayı bekliyor).
 
 Level datası bir Godot Resource (`.tres`) olarak tanımlanır — kod değişmeden
 yeni level eklenebilmeli (data-driven, owner'ın istediği gibi).
@@ -531,6 +566,10 @@ BİTTİ. Ayrıntı: docs/monetization/DAILY_REWARDS.md.
   art'ındaki patikayı takip ediyor, programatik candy patika, kısa açılış
   animasyonu, Sonsuz Mod patikanın sonundaki kalede ayrı kapı. Kurallar
   (unlock/yıldız) değişmedi — bkz. PROJECT_STATUS §4.15.
+- **Harita sayfaları (owner kararı 2026-10-28):** sayfa başına 10 level, aynı zemin / on düğüm yeri / patika:
+  sayfa 1 = 1–10 + Sonsuz kalesi (görünüm aynen), sayfa 2 = 11–20 (zemin ve düğüm yerleri yatay aynalı),
+  sayfa 3 = 21–30 (zemin alacakaranlık tonunda). Ekranın iki kenarında ◀ ▶ ok düğmeleri (metin yok; ok yalnız
+  gidilebilecek yöne). Harita her girişte sıradaki level'ın sayfasında açılır; her şey bitmişse sayfa 1 (Sonsuz odakta).
 
 ### 5.6 Mağaza (M8'de eklendi)
 
