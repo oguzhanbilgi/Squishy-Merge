@@ -14,6 +14,9 @@ extends Node
 ## runtime'da bir tavan yok ama tipik en fazla ~5, bkz. QA_NOTES) ve
 ## `16_max_legit_rewards` (Sonsuz, 5 bonus sandık: ~350 merge'lik uzun tur).
 ##
+## Owner 2026-10-28: `25_win_x2` (kazanılan sabit level + "x2 · +N" ödüllü butonu, reklam hazır sayılır — sunum) ve
+## `25b_win_x2_claimed` (ödül alındı: buton gitti, HAMUR çipi +N; kayıt dosyası değişmez — yalnız bellekte gösterim).
+##
 ## Kullanım:
 ##   godot --path . res://tools/result_shots.tscn -- <çıktı_klasörü> [GxY] [safe=61] [only=01,05]
 ## `safe=N`: A36 punch-hole payı simülasyonu (kabuk + board; dosya adı `_a36`).
@@ -382,6 +385,17 @@ func _group_states() -> void:
 	# 02b kayıp: hedef tier tamam ama skor yetmedi (L8).
 	await _shot("24", "fail_l8_score_short", LEVEL_08, false, 4120, [_consolation()], false, PILE_MEDIUM, false, 7)
 
+	# 25 owner 2026-10-28: sonuç "x2 · +N" (reklam hazır sayılır; sunum — Hamur verilmez).
+	if _wants("25"):
+		await _open(LEVEL_04, true, s3, [_dough(SkinData.Rarity.RARE), _dough(SkinData.Rarity.COMMON)], false, PILE_MEDIUM,
+			false, 0)
+		_main._result.set_double_offer(35, true)
+		await _settle(0.3)
+		await _capture("25_win_x2")
+		_main._result.show_double_granted()
+		await _settle(0.5)
+		await _capture("25b_win_x2_claimed")
+		await _leave_board()
 	# 20 / 21 gerçek buton yolu: basılı görünüm → bırakış → rota.
 	if _wants("20"):
 		await _open(LEVEL_04, false, 640, [_consolation()], false, PILE_DANGER, false, 5)

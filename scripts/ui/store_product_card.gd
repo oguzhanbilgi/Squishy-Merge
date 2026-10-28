@@ -168,9 +168,18 @@ func _build_wide() -> void:
 	row.name = "Row"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", UiTokens.SPACE_MD)
-	_column.add_child(row)
-	_art_holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(_art_holder)
+	# Owner 2026-10-28: an art wider than its box (Value Pack: 4 powers + Dough in one row; the no-ads bundle) gets a full
+	# line above the text (never drawn outside the card); the square arts stay beside the text.
+	var art_min: Vector2 = _art.get_combined_minimum_size()
+	if art_min.x > WIDE_ART + 1.0:
+		_art_holder.custom_minimum_size = art_min
+		_art_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_column.add_child(_art_holder)
+		_column.add_child(row)
+	else:
+		_column.add_child(row)
+		_art_holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(_art_holder)
 	var text := VBoxContainer.new()
 	text.name = "Text"
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE

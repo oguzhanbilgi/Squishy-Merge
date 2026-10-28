@@ -19,6 +19,7 @@ extends Node
 ##   04b_daily_modal_ready  yeniden açılış: giriş ALINDI, üç kart HAZIR (sağlayıcı hazır)
 ##   05_daily_modal_mixed   pencere: ücretsiz ALINDI, sandık 1 / 2, Hamur reklam hazırlanıyor
 ##   05b_daily_all_done     pencere: hepsi alındı (ALINDI / ALINDI / BUGÜNLÜK BİTTİ)
+##   05c_daily_dough_3x     owner 2026-10-28: +150 Hamur 3/gün — biri alındı, kart "2 / 3", reklam hazır
 ##   06_reveal_dough        reveal: yalnız +15 Hamur
 ##   07_reveal_common       reveal: +15 Hamur + Common skin
 ##   08_reveal_legendary    reveal: +15 Hamur + Legendary skin
@@ -146,9 +147,17 @@ func _ready() -> void:
 	_main._ads._rewarded_state = MonetizationManager.RewardedState.READY
 	popup.close_popup()
 	await _settle()
+	# Owner 2026-10-28: +150 Hamur günde 3 — biri alındı (gerçek transaction, sonda geri konur), kart "2 / 3".
+	DailyRewards.grant_ad_dough(DailyRewards.day_key())
+	_main.open_daily_rewards()
+	await _settle()
+	await _capture("05c_daily_dough_3x")
+	popup.close_popup()
+	await _settle()
 	# Hepsi bitti: ALINDI / ALINDI / BUGÜNLÜK BİTTİ.
 	DailyRewards.grant_ad_chest(DailyRewards.day_key())
-	DailyRewards.grant_ad_dough(DailyRewards.day_key())
+	for i in DailyRewards.AD_DOUGH_PER_DAY:
+		DailyRewards.grant_ad_dough(DailyRewards.day_key())
 	_main.open_daily_rewards()
 	await _settle()
 	await _capture("05b_daily_all_done")

@@ -23,6 +23,16 @@ extends Node
 ##   16_not_saved       NOT SAVED YET window        17_already_owned  ALREADY OWNED window
 ##   18_unavailable     STORE UNAVAILABLE window    19_toast_starter  longest grant toast (Starter Pack)
 ##
+##   owner 2026-10-28 (TEST micros = the owner's USD tiers, so the honest labels show):
+##   20_owner_offer_starter   SPECIAL OFFER: Starter Pack (ADULT countdown)
+##   21_owner_value_pack      SPECIAL OFFER: Value Pack follow-up (starter window over)
+##   22_owner_packs_labels    POWER-UPS packs: Mega BEST VALUE + "+32%"
+##   23_owner_dough_jar       DOUGH: Dough Jar 820 (breakable) + Large "+49%" / Giant BEST VALUE "+86%"
+##   24_owner_jar_filling     DOUGH: Dough Jar 320 (FILLING)
+##   25_owner_remove_ads      REMOVE ADS: Remove Ads + NO ADS + DOUGH bundle
+##   26_owner_nudge           gentle Remove Ads suggestion card (shown over Home)
+##   27_owner_teen_offer      SPECIAL OFFER for a TEEN (13–17): no countdown text
+##
 ##   godot --resolution GxY --path . res://tools/store_v4_shots.tscn -- <out> [GxY] [banner|a36] [lang=en|tr] [only=01,…]
 ## Exit: 0 ok · 3 size error · 4 headless · 5 PNG error · 6 no frame.
 
@@ -41,6 +51,12 @@ const TEST_PRICES: Dictionary = {
 	"starter_pack_v1": "TEST 4,99", "power_mini_v1": "TEST 0,99", "power_super_v1": "TEST 1,99",
 	"power_mega_v1": "TEST 3,99", "dough_small_v1": "TEST 0,49", "dough_large_v1": "TEST 1,49",
 	"dough_giant_v1": "TEST 2,99", "remove_ads_lifetime_v1": "TEST 5,99",
+	"no_ads_bundle_v1": "TEST 4,99", "value_pack_v1": "TEST 2,99", "dough_jar_v1": "TEST 1,99",
+}
+## Owner 2026-10-28 USD base tiers as micros (honest value labels in the 20–27 shots).
+const TEST_MICROS: Dictionary = {
+	"power_mini_v1": 990000, "power_super_v1": 1990000, "power_mega_v1": 2990000,
+	"dough_small_v1": 990000, "dough_large_v1": 1990000, "dough_giant_v1": 3990000,
 }
 
 var _out_dir: String = ""
@@ -127,6 +143,79 @@ func _ready() -> void:
 	print("SHOT-OWNER-SAVE %s" % ("byte-identical" if _family_snapshot() == _owner_family else "DIFFERS"))
 	print("done -> %s (%d frames, %d size errors, %d PNG errors)" % [_out_dir, _shots, _size_errors, _png_errors])
 	_finish(3 if _size_errors > 0 else (5 if _png_errors > 0 else (6 if _shots == 0 else 0)))
+
+
+## Owner 2026-10-28 states (20–27): bundle, value pack, honest labels, Dough Jar, nudge, TEEN offer.
+func _owner_1028_states() -> void:
+	var wanted: bool = false
+	for id in ["20", "21", "22", "23", "24", "25", "26", "27"]:
+		wanted = wanted or _wants(id)
+	if not wanted:
+		return
+	_double.set_owned(IapCatalog.REMOVE_ADS, false)
+	_double.set_owned(IapCatalog.STARTER_PACK, false)
+	for id: String in TEST_PRICES:
+		_double.force(id, StoreBillingPort.PurchaseStatus.IDLE)
+	_close_dialog()
+	_double.micros = TEST_MICROS
+	_double.offer_open = true
+	_double.products_changed.emit()
+	await _settle()
+	if _wants("20"):
+		await _scroll_to(&"offer")
+		await _capture("20_owner_offer_starter")
+	if _wants("21"):
+		_double.offer_open = false
+		_double.value_offer_open = true
+		_double.products_changed.emit()
+		await _settle()
+		await _scroll_to(&"offer")
+		await _capture("21_owner_value_pack")
+		_double.value_offer_open = false
+		_double.offer_open = true
+		_double.products_changed.emit()
+		await _settle()
+	if _wants("22"):
+		await _scroll_to_node(_shop().store().packs_header())
+		await _capture("22_owner_packs_labels")
+	if _wants("23"):
+		_double.jar_value = 820
+		_double.products_changed.emit()
+		await _settle()
+		await _scroll_to(&"dough")
+		await _capture("23_owner_dough_jar")
+	if _wants("24"):
+		_double.jar_value = 320
+		_double.products_changed.emit()
+		await _settle()
+		await _scroll_to(&"dough")
+		await _capture("24_owner_jar_filling")
+	if _wants("25"):
+		await _scroll_to(&"remove_ads")
+		await _capture("25_owner_remove_ads")
+	if _wants("26"):
+		_main._show_tab(0, false)
+		await _settle()
+		var nudge := RemoveAdsNudge.new()
+		add_child(nudge)
+		await _settle()
+		nudge.open_nudge({IapCatalog.REMOVE_ADS: String(TEST_PRICES[IapCatalog.REMOVE_ADS]),
+			IapCatalog.NO_ADS_BUNDLE: String(TEST_PRICES[IapCatalog.NO_ADS_BUNDLE])})
+		await _settle()
+		await _capture("26_owner_nudge")
+		nudge.queue_free()
+		await _open_shop()
+	if _wants("27"):
+		SaveManager.data["age_ad_band"] = "TEEN"
+		SaveManager.data["next_age_transition_date"] = "2030-01-01"
+		_shop().store().refresh()
+		await _settle()
+		await _scroll_to(&"offer")
+		await _capture("27_owner_teen_offer")
+		SaveManager.data["age_ad_band"] = "ADULT"
+		SaveManager.data["next_age_transition_date"] = ""
+		_shop().store().refresh()
+		await _settle()
 
 
 func _finish(code: int) -> void:
@@ -254,6 +343,7 @@ func _run_states() -> void:
 			await _capture(String(spec[1]))
 			_close_dialog()
 			await _settle()
+	await _owner_1028_states()
 	if _wants("19"):
 		# Longest grant toast (STARTER PACK ADDED / BAŞLANGIÇ PAKETİ EKLENDİ) over the offer card, as the store shows it.
 		await _scroll_to(&"offer")
