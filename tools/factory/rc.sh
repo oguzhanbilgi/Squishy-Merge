@@ -82,7 +82,7 @@ if [ $KEY_OK -eq 1 ] && [ "$NCODE$NCFG$NOWN" = "000" ]; then
 	# MSYS_NO_PATHCONV for this one call (with it set, Godot got "/d/dev/..." and refused the export folder)
 	( cd "$SRC" && env -u MSYS_NO_PATHCONV bash tools/release/release_android.sh aab ) > "$OUT/aab.log" 2>&1 && {
 		mkdir -p "$OUT/aab"; cp -p "$SRC"/build/release/*.aab "$OUT/aab/" 2>/dev/null
-		AAB_RESULT="built: $(ls "$OUT"/aab/*.aab 2>/dev/null | head -1)"; } || AAB_RESULT="aab export FAILED — $OUT/aab.log"
+		AAB_RESULT="built: $(ls -t "$OUT"/aab/*.aab 2>/dev/null | head -1)"; } || AAB_RESULT="aab export FAILED — $OUT/aab.log"
 else
 	AAB_RESULT="not built — inputs missing (table below)"
 fi

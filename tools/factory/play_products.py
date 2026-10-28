@@ -68,8 +68,9 @@ def main():
             body, version, nreg = product_body(play, p)
             q = urllib.parse.urlencode({"allowMissing": "true", "regionsVersion.version": version,
                                         "updateMask": "listings,purchaseOptions"})
+            # the upsert answers only on the lower-case path, activation / GET only on the camel-case one (observed 2026-10-28)
             play.call("PATCH", "%s/onetimeproducts/%s?%s" % (ps.API, pid, q), body)
-            play.call("POST", "%s/onetimeproducts/%s/purchaseOptions:batchUpdateStates" % (ps.API, pid),
+            play.call("POST", "%s/oneTimeProducts/%s/purchaseOptions:batchUpdateStates" % (ps.API, pid),
                       {"requests": [{"activatePurchaseOptionRequest": {"packageName": ps.PACKAGE, "productId": pid,
                                                                        "purchaseOptionId": OPTION_ID}}]})
             print("  -> upserted (%d regions, regions version %s) and activated" % (nreg, version))
