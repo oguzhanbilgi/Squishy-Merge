@@ -727,16 +727,16 @@ func _test_release_gate_rules() -> void:
 func _test_current_project_state() -> void:
 	print("-- bu proje bugün: tek kaynaklar + BLOCKED (upload-ready DEĞİL)")
 	var canonical: String = String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PACKAGE_ID, ""))
-	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 3 (vc1 + vc2 Play'de, 2026-10-28), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
+	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 4 (vc1–vc3 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
 		canonical == "com.obappstudio.squishymerge"
-		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 3
+		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 4
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_NAME, "")) == "0.8.5"
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	_c("QA / test kimliği com.obappstudio.squishymerge.qa — üretimden ayrı",
 		ReleaseReadiness.qa_package_id(canonical) == "com.obappstudio.squishymerge.qa"
 		and ReleaseReadiness.qa_package_id(canonical) != canonical)
 	var preset: Dictionary = {"name": "Android Release AAB", "export_path": "build/release/squishy_merge.aab",
-		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 3, "version/name": "",
+		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 4, "version/name": "",
 			"gradle_build/export_format": 1, "architectures/arm64-v8a": true, "gradle_build/target_sdk": "",
 			"package/signed": true}}
 	var inputs: Dictionary = ReleaseReadiness.project_inputs(preset, "release")
@@ -782,7 +782,7 @@ func _test_current_project_state() -> void:
 		and bool(inputs["plugin_facade_patched"]) and bool(inputs["plugin_facade_tfat"])
 		and inputs["plugin_gma_version"] == "25.3.0" and inputs["plugin_known_defects"].is_empty()
 		and not _blocked_by(result, "CODE", "RequestConfiguration"))
-	_c("sürüm tek kaynağı: preset versionCode 3 = project.godot 3, versionName boş → 0.8.5",
+	_c("sürüm tek kaynağı: preset versionCode 4 = project.godot 4, versionName boş → 0.8.5",
 		int(inputs["version_code"]) == int(inputs["canonical_version_code"]) and inputs["version_name_preset"] == "")
 
 
