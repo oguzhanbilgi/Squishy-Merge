@@ -55,8 +55,9 @@ func use_scheduler(scheduler: Object) -> void:
 func _on_initialized() -> void:
 	if _scheduler == null:
 		return
+	# Eklentinin Java tarafı açıklamasız kanalı "invalid channel data object" diye reddeder (A36, 2026-10-30).
 	var channel := NotificationChannel.new().set_id(CHANNEL_ID).set_name(Localization.t("NOTIF_CHANNEL_DAILY")) \
-		.set_importance(NotificationChannel.Importance.DEFAULT)
+		.set_description(Localization.t("NOTIF_CHANNEL_DAILY")).set_importance(NotificationChannel.Importance.DEFAULT)
 	_scheduler.create_notification_channel(channel)
 	_ready_to_schedule = true
 	# Soğuk açılış = öne dönüş: bekleyen eski hatırlatıcı yenisiyle değişir.
