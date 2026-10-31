@@ -58,9 +58,10 @@ func _ready() -> void:
 	_saved_data = SaveManager.data.duplicate(true)
 	_saved_path = SaveManager.save_path
 	_owner_family = _owner_snapshot()
-	_c("ön koşul: ücretli bayraklar KAPALI (varsayılan), geçersiz kılma yok", not IapCatalog.store_enabled
-		and not IapCatalog.STORE_ENABLED_DEFAULT and not StarterPack.billing_enabled and not StarterPack.offer_enabled
-		and _main_script.billing_backend_override == null and _main_script.ads_backend_override == null)
+	_c("ön koşul: ücretli mağaza varsayılanı AÇIK (owner 2026-10-31), başlangıç bayrakları KAPALI, geçersiz kılma yok",
+		IapCatalog.store_enabled and IapCatalog.STORE_ENABLED_DEFAULT and not StarterPack.billing_enabled
+		and not StarterPack.offer_enabled and _main_script.billing_backend_override == null and _main_script.ads_backend_override == null)
+	IapCatalog.store_enabled = false   # varsayılan artık AÇIK (owner 2026-10-31, A36 kanıtı): kapalı-mağaza yolu burada açıkça denenir
 	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
 		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
 	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
@@ -84,7 +85,7 @@ func _ready() -> void:
 
 	await _teardown()
 	_c("son: kayıt yolu / bayraklar / saat / geçersiz kılmalar geri alındı, test klasörü silindi, sahibin kayıt ailesi aynı",
-		SaveManager.save_path == _saved_path and not IapCatalog.store_enabled and not StarterPack.billing_enabled
+		SaveManager.save_path == _saved_path and IapCatalog.store_enabled == IapCatalog.STORE_ENABLED_DEFAULT and not StarterPack.billing_enabled
 		and StarterPack.clock_override_unix == -1 and _main_script.billing_backend_override == null
 		and _main_script.ads_backend_override == null and not DirAccess.dir_exists_absolute(DIR)
 		and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "") and _owner_snapshot() == _owner_family)

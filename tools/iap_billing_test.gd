@@ -48,9 +48,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_saved_data = SaveManager.data.duplicate(true)
 	_owner_family = _owner_snapshot()
-	_c("pre: owner save path, no fault, paid store + starter flags OFF by default", SaveManager.save_path == SaveManager.SAVE_PATH
-		and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled and not IapCatalog.STORE_ENABLED_DEFAULT
-		and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
+	_c("pre: owner save path, no fault, paid store ON by default (owner 2026-10-31), starter flags OFF",
+		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and IapCatalog.store_enabled
+		and IapCatalog.STORE_ENABLED_DEFAULT and not StarterPack.billing_enabled and not StarterPack.offer_enabled)
+	IapCatalog.store_enabled = false   # varsayılan artık AÇIK (owner 2026-10-31, A36 kanıtı): kapalı-mağaza yolu burada açıkça denenir
 	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
 		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
 	_c("pre: the owner's Play licensing key is in the project (2026-10-28, public) → production verifier has a key",
@@ -77,7 +78,7 @@ func _ready() -> void:
 
 	_teardown()
 	_c("end: save path / flags / clock / fault / key setting restored, test folder removed, owner save family byte-identical",
-		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and not IapCatalog.store_enabled
+		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE and IapCatalog.store_enabled == IapCatalog.STORE_ENABLED_DEFAULT
 		and StarterPack.clock_override_unix == -1 and not DirAccess.dir_exists_absolute(DIR)
 		and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "") and _owner_snapshot() == _owner_family)
 	_finished = true

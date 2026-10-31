@@ -272,7 +272,8 @@ func _dim_release(dialog: StorePurchaseDialog) -> void:
 
 func _section_a() -> void:
 	print("-- A flag OFF / unavailable = Shop V3")
-	_c("contract default: IapCatalog.STORE_ENABLED_DEFAULT is false", not IapCatalog.STORE_ENABLED_DEFAULT)
+	_c("contract default: IapCatalog.STORE_ENABLED_DEFAULT is true (store live in the closed test, owner 2026-10-31)",
+		IapCatalog.STORE_ENABLED_DEFAULT)
 	var shop: CanvasLayer = await _new_shop()
 	var v3: Dictionary = _snapshot(shop)
 	var cats: ShopCategoryBar = shop.category_bar()

@@ -65,7 +65,8 @@ func _ready() -> void:
 	_c("ön koşul: kayıt yolu sahibin yolu, hata enjeksiyonu yok, bayraklar KAPALI (varsayılan)",
 		SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled
-		and not StarterPack.BILLING_ENABLED_DEFAULT and not StarterPack.OFFER_ENABLED_DEFAULT and not IapCatalog.store_enabled)
+		and not StarterPack.BILLING_ENABLED_DEFAULT and not StarterPack.OFFER_ENABLED_DEFAULT and IapCatalog.STORE_ENABLED_DEFAULT)
+	IapCatalog.store_enabled = false   # varsayılan artık AÇIK (owner 2026-10-31, A36 kanıtı): kapalı-mağaza yolu burada açıkça denenir
 	_key_before = ProjectSettings.get_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) \
 		if ProjectSettings.has_setting(PurchaseVerifier.SETTING_PUBLIC_KEY) else null
 	ProjectSettings.set_setting(PurchaseVerifier.SETTING_PUBLIC_KEY, FakeBillingBackend.test_public_key_base64())
@@ -100,7 +101,7 @@ func _ready() -> void:
 	_c("son: kayıt yolu / bayraklar / saat / hata enjeksiyonu geri alındı, test klasörü silindi, sahibin kayıt ailesi bayt "
 		+ "bayt aynı", SaveManager.save_path == SaveManager.SAVE_PATH and SaveFile.fault == SaveFile.Fault.NONE
 		and not StarterPack.billing_enabled and not StarterPack.offer_enabled and StarterPack.clock_override_unix == -1
-		and not IapCatalog.store_enabled and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "")
+		and IapCatalog.store_enabled == IapCatalog.STORE_ENABLED_DEFAULT and PurchaseVerifier.configured_key() == String(_key_before if _key_before != null else "")
 		and not DirAccess.dir_exists_absolute(DIR) and _owner_snapshot() == _owner_family)
 	_finished = true
 	print("SONUC: %d kontrol, %d hata" % [_checks, _fails])

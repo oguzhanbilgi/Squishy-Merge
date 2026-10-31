@@ -407,13 +407,13 @@ func _test_paid_billing_gate() -> void:
 	_test_billing_record_binding()
 	_test_paid_flag_scan()
 	var inputs: Dictionary = ReleaseReadiness.project_inputs({"name": "Android Release AAB", "options": {}}, "release")
-	_c("this project today: paid flag OFF (defaults AND loaded statics), scan clean, record NOT verified (template), Play "
-		+ "licensing key SET (owner 2026-10-28, public), billing plugin ENABLED for export (owner 2026-10-28: BILLING permission so Play allows products); project_inputs carry all of them",
-		not ReleaseReadiness.paid_billing_enabled_in_code() and not bool(inputs["paid_billing_enabled"])
-		and (inputs["paid_flag_problems"] as Array).is_empty() and not bool(inputs["billing_release_verified"])
-		and not (inputs["billing_release_problems"] as Array).is_empty() and bool(inputs["play_license_key_ok"])
+	_c("this project today: paid store ON (owner 2026-10-31), scan clean, record VERIFIED and bound to this build (A36 "
+		+ "licence-tester proof 2026-10-30), Play licensing key SET, billing plugin ENABLED; project_inputs carry all of them",
+		ReleaseReadiness.paid_billing_enabled_in_code() and bool(inputs["paid_billing_enabled"])
+		and (inputs["paid_flag_problems"] as Array).is_empty() and bool(inputs["billing_release_verified"])
+		and (inputs["billing_release_problems"] as Array).is_empty() and bool(inputs["play_license_key_ok"])
 		and bool(inputs["billing_plugin_enabled"]) and ReleaseReadiness.play_license_key_ok()
-		and not ReleaseReadiness.billing_release_verified(ReleaseReadiness.BILLING_RELEASE_CFG)
+		and ReleaseReadiness.billing_release_verified(ReleaseReadiness.BILLING_RELEASE_CFG)
 		and FileAccess.file_exists(ReleaseReadiness.BILLING_RELEASE_CFG))
 	var tool_script: Script = load("res://tools/release/make_billing_record.gd") as Script
 	var tool_src: String = FileAccess.get_file_as_string("res://tools/release/make_billing_record.gd")
@@ -490,10 +490,11 @@ func _test_billing_record_binding() -> void:
 			== ["record missing / unreadable"]
 		and not ReleaseReadiness.billing_release_verified("user://no_such_billing_release.cfg"))
 	var template := ConfigFile.new()
-	_c("committed record is the UNVERIFIED template (verified=false, no evidence / version / key / pins)",
-		template.load(ReleaseReadiness.BILLING_RELEASE_CFG) == OK and template.get_value("billing", "verified") == false
-		and String(template.get_value("billing", "evidence")).is_empty() and int(template.get_value("billing", "version_code")) == 0
-		and (template.get_value("billing", "files") as Dictionary).is_empty())
+	_c("committed record is VERIFIED for this build (owner 2026-10-31: A36 proof evidence, versionCode, key, 15 pins)",
+		template.load(ReleaseReadiness.BILLING_RELEASE_CFG) == OK and template.get_value("billing", "verified") == true
+		and String(template.get_value("billing", "evidence")).contains("A36")
+		and int(template.get_value("billing", "version_code")) == int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0))
+		and (template.get_value("billing", "files") as Dictionary).size() == 15)
 
 
 ## RC P1-1: static scan of shipped code for runtime paid-switch writes + canonical flag declarations.
@@ -727,16 +728,16 @@ func _test_release_gate_rules() -> void:
 func _test_current_project_state() -> void:
 	print("-- bu proje bugün: tek kaynaklar + BLOCKED (upload-ready DEĞİL)")
 	var canonical: String = String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PACKAGE_ID, ""))
-	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 4 (vc1–vc3 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
+	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 5 (vc1–vc4 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
 		canonical == "com.obappstudio.squishymerge"
-		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 4
+		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 5
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_NAME, "")) == "0.8.5"
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	_c("QA / test kimliği com.obappstudio.squishymerge.qa — üretimden ayrı",
 		ReleaseReadiness.qa_package_id(canonical) == "com.obappstudio.squishymerge.qa"
 		and ReleaseReadiness.qa_package_id(canonical) != canonical)
 	var preset: Dictionary = {"name": "Android Release AAB", "export_path": "build/release/squishy_merge.aab",
-		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 4, "version/name": "",
+		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 5, "version/name": "",
 			"gradle_build/export_format": 1, "architectures/arm64-v8a": true, "gradle_build/target_sdk": "",
 			"package/signed": true}}
 	var inputs: Dictionary = ReleaseReadiness.project_inputs(preset, "release")
@@ -782,7 +783,7 @@ func _test_current_project_state() -> void:
 		and bool(inputs["plugin_facade_patched"]) and bool(inputs["plugin_facade_tfat"])
 		and inputs["plugin_gma_version"] == "25.3.0" and inputs["plugin_known_defects"].is_empty()
 		and not _blocked_by(result, "CODE", "RequestConfiguration"))
-	_c("sürüm tek kaynağı: preset versionCode 4 = project.godot 4, versionName boş → 0.8.5",
+	_c("sürüm tek kaynağı: preset versionCode 5 = project.godot 5, versionName boş → 0.8.5",
 		int(inputs["version_code"]) == int(inputs["canonical_version_code"]) and inputs["version_name_preset"] == "")
 
 
