@@ -170,27 +170,27 @@ Aynı kurallar (süre / hamle limiti yok, tek başarısızlık taşma; yıldız 
 kaldıraçlar: **kap genişliği + skor eşiği** (hedef tier az etkili). Hiçbir level L10'dan (%43) zor değil; zor
 level'ların arkasından nefes level'ı gelir. Sonsuz mod yine **Level 10** tamamlanınca açılır (§4 — değişmedi).
 Headless bot (`tools/bot_test.tscn`, revive reddedilir), **n=10** — kaba ölçüm, ±15 puan gürültü (aynı 480/tier 8
-kurulumu L18'de %50, L27'de %70 ölçtü):
+kurulumu L18'de %50, L27'de %70 ölçtü — L27 2026-11-01'de 500 px oldu, aşağıdaki not):
 
 | level | kap | hedef | bot kazanma |
 |---|---|---|---|
 | 11 | 600 | tier 7 | %98 (nefes; gap fix 2026-11-01 — eskiden L4 kopyası 540/tier 6) |
-| 12 | 480 | tier 7 | %100 |
+| 12 | 450 | tier 7 | %93 (gap fix 2026-11-01 — eskiden L6 kopyası 480) |
 | 13 | 480 | tier 7 + 4000 skor | %100 |
-| 14 | 420 | tier 7 | %100 |
+| 14 | 420 | tier 6 | %100 (gap fix 2026-11-01 — eskiden L7 kopyası tier 7) |
 | 15 | 420 | tier 7 + 6000 skor | %80 |
 | 16 | 540 | tier 7 + 6000 skor | %100 |
 | 17 | 600 | tier 6 | %100 (nefes) |
 | 18 | 480 | tier 8 | %50 |
 | 19 | 450 | tier 7 + 6000 skor | %90 (nefes) |
-| 20 | 420 | tier 8 | %50 |
+| 20 | 450 | tier 8 | %55 (gap fix 2026-11-01 — eskiden L9 kopyası 420) |
 | 21 | 540 | tier 7 | %100 (nefes) |
 | 22 | 480 | tier 7 + 6000 skor | %100 |
 | 23 | 510 | tier 8 | %80 |
 | 24 | 540 | tier 7 + 8000 skor | %100 |
 | 25 | 480 | tier 6 + 3000 skor | %100 (nefes) |
 | 26 | 480 | tier 7 + 7500 skor | %82 (gap fix 2026-11-01 — eskiden L8 kopyası 420/6750) |
-| 27 | 480 | tier 8 | %70 |
+| 27 | 500 | tier 8 | %68 (gap fix 2026-11-01 — eskiden L18 kopyası 480) |
 | 28 | 450 | tier 7 + 7000 skor | %60 |
 | 29 | 510 | tier 7 | %99 (nefes; gap fix 2026-11-01 — eskiden L14 kopyası 420) |
 | 30 | 400 | tier 8 + 5000 skor | %50 (final; L10'dan 30 px geniş) |
@@ -198,9 +198,14 @@ kurulumu L18'de %50, L27'de %70 ölçtü):
 > **Kopya level düzeltmesi (owner directive 2026-11-01 — gap fix):** L11 (= L4), L26 (= L8) ve L29 (= L14)
 > birebir aynı kurulumlardı; her biri sırasındaki zorluk rolünü koruyarak ayrıştırıldı. Headless bot (aynı araç, revive
 > reddedilir), önce (n=30) → sonra (n=80, iki bağımsız 40'lık koşu): L11 %100 (540/tier 6) → **%98** (600/tier 7, nefes); L26 %80
-> (420/tier 7 + 6750) → **%82** (480/tier 7 + 7500; L25 %100 ile L27 %53 arasında); L29 %97 (420/tier 7) →
-> **%99** (510/tier 7, finalden önce nefes). Aynı ölçümde komşular (n=30): L10 %43, L12 %100, L25 %100, L27 %53,
-> L28 %63, L30 %43.
+> (420/tier 7 + 6750) → **%82** (480/tier 7 + 7500; L25 %100 ile L27 arasında); L29 %97 (420/tier 7) →
+> **%99** (510/tier 7, finalden önce nefes). Aynı ölçümde komşular (n=30): L10 %43, L25 %100, L28 %63, L30 %43.
+>
+> **İkinci tur (aynı directive):** kalan kopya çiftlerinin SONRAKİ level'ı ayrıştırıldı (L1 = L2 ısınma olarak bilinçli
+> kaldı). Önce (n=30, eski kurulum) → sonra (n=80): L12 %100 (= L6, 480/tier 7) → **%93** (450/tier 7); L14 %97
+> (= L7, 420/tier 7) → **%100** (420/tier 6; L29'dan da farklı); L20 %40 (= L9, 420/tier 8) → **%55** (450/tier 8; L19 ile
+> nefes L21 arasında); L27 %53 (= L18, 480/tier 8) → **%68** (500/tier 8; L26 %82 ile L28 %63 arasında). Artık L1 = L2
+> dışında hiçbir iki level (kap, hedef tier, skor hedefi) paylaşmıyor — `tools/daily_challenge_test.gd` bunu kilitliyor.
 
 İlerleme metinleri level sayısından türetilir: yıldız toplamı x/90, profil LEVEL x/30. Başarımlar DEĞİŞMEDİ
 (`levels_10`, `stars_30` hedefleri aynen; `stars_30` açıklaması owner onayıyla 2026-10-28'de "30 yıldız kazan." oldu — 90 yıldızın 30'u).

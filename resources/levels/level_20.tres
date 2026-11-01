@@ -7,6 +7,6 @@ script = ExtResource("1_level")
 level_number = 20
 target_tier = 8
 target_score = 0
-container_width = 420.0
+container_width = 450.0
 playable_height = 400.0
 is_endless = false

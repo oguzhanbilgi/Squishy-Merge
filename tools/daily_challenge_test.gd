@@ -25,6 +25,8 @@ extends Node
 ##   saat        gün = Missions.accepted_day (DailyRewards saat gerçeği); geri alınan saat geri gitmez;
 ##               ileri gün yeni meydan okuma; tamamlanma günü taban; gün gerçeği yoksa görünüm boş
 
+## Sabit level sayısı (GAME_DESIGN §3 + §3.1: 1–10 v1, 11–30 owner kararı 2026-10-28).
+const FIXED_LEVEL_COUNT: int = 30
 const DIR: String = "user://qa_daily_challenge"
 const PATH: String = DIR + "/save.json"
 const TMP: String = PATH + SaveFile.TEMP_SUFFIX
@@ -345,17 +347,35 @@ func _level_data() -> void:
 	var numbers: Array[int] = []
 	for level in levels:
 		numbers.append(level.level_number)
-	_c("LevelLibrary aynen: 10 sabit level (1..10, 0 yok) + sonsuz", _same(numbers, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-		and LevelLibrary.load_endless() != null)
+	# Sabit kütüphane GAME_DESIGN §3/§3.1'deki 30 level (11–30 owner kararı 2026-10-28); meydan okuma ona level EKLEMEZ.
+	var want_numbers: Array[int] = []
+	var want_files: Array[String] = ["endless.tres"]
+	for n in range(1, FIXED_LEVEL_COUNT + 1):
+		want_numbers.append(n)
+		want_files.append("level_%02d.tres" % n)
+	_c("LevelLibrary aynen: %d sabit level (1..%d, 0 yok) + sonsuz" % [FIXED_LEVEL_COUNT, FIXED_LEVEL_COUNT],
+		_same(numbers, want_numbers) and LevelLibrary.load_endless() != null)
+	# Gap fix (owner directive 2026-11-01): iki sabit level aynı kurulumu (kap genişliği, hedef tier, skor hedefi)
+	# PAYLAŞMAZ. Tek bilinçli istisna L1 = L2 (ısınma). Bu suite sabit kütüphanenin içeriğini zaten kilitliyor.
+	var seen: Dictionary = {}
+	var twins: PackedStringArray = []
+	for level in levels:
+		var key: String = "%d|%d|%d" % [int(level.container_width), level.target_tier, level.target_score]
+		if seen.has(key) and not (int(seen[key]) == 1 and level.level_number == 2):
+			twins.append("L%d = L%d (%s)" % [level.level_number, int(seen[key]), key])
+		elif not seen.has(key):
+			seen[key] = level.level_number
+	if not twins.is_empty():
+		print("    kopya level: ", ", ".join(twins))
+	_c("sabit level'lar birbirinin kopyası değil (kap / hedef tier / skor; yalnız L1 = L2 ısınma)", twins.is_empty())
 	var files: Array[String] = []
 	for file_name in DirAccess.get_files_at(LevelLibrary.LEVELS_DIR):
 		var clean: String = file_name.trim_suffix(".remap")
 		if clean.ends_with(".tres"):
 			files.append(clean)
 	files.sort()
-	_c("resources/levels'e meydan okuma .tres'i EKLENMEDİ (endless + level_01..10)", _same(files, ["endless.tres",
-		"level_01.tres", "level_02.tres", "level_03.tres", "level_04.tres", "level_05.tres", "level_06.tres",
-		"level_07.tres", "level_08.tres", "level_09.tres", "level_10.tres"]))
+	_c("resources/levels'e meydan okuma .tres'i EKLENMEDİ (endless + level_01..%02d)" % FIXED_LEVEL_COUNT,
+		_same(files, want_files))
 	_sections_done += 1
 
 
