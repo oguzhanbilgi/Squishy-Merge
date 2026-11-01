@@ -738,7 +738,7 @@ func _test_current_project_state() -> void:
 		ReleaseReadiness.qa_package_id(canonical) == "com.obappstudio.squishymerge.qa"
 		and ReleaseReadiness.qa_package_id(canonical) != canonical)
 	var preset: Dictionary = {"name": "Android Release AAB", "export_path": "build/release/squishy_merge.aab",
-		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 5, "version/name": "",
+		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 6, "version/name": "",
 			"gradle_build/export_format": 1, "architectures/arm64-v8a": true, "gradle_build/target_sdk": "",
 			"package/signed": true}}
 	var inputs: Dictionary = ReleaseReadiness.project_inputs(preset, "release")
@@ -784,7 +784,7 @@ func _test_current_project_state() -> void:
 		and bool(inputs["plugin_facade_patched"]) and bool(inputs["plugin_facade_tfat"])
 		and inputs["plugin_gma_version"] == "25.3.0" and inputs["plugin_known_defects"].is_empty()
 		and not _blocked_by(result, "CODE", "RequestConfiguration"))
-	_c("sürüm tek kaynağı: preset versionCode 5 = project.godot 5, versionName boş → 0.8.5",
+	_c("sürüm tek kaynağı: preset versionCode 6 = project.godot 6, versionName boş → 0.8.5",
 		int(inputs["version_code"]) == int(inputs["canonical_version_code"]) and inputs["version_name_preset"] == "")
 
 
