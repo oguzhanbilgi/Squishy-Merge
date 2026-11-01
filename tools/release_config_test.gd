@@ -729,9 +729,9 @@ func _test_release_gate_rules() -> void:
 func _test_current_project_state() -> void:
 	print("-- bu proje bugün: tek kaynaklar + BLOCKED (upload-ready DEĞİL)")
 	var canonical: String = String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PACKAGE_ID, ""))
-	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 5 (vc1–vc4 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
+	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 6 (vc1–vc5 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
 		canonical == "com.obappstudio.squishymerge"
-		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 5
+		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 6
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_NAME, "")) == "0.8.5"
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	_c("QA / test kimliği com.obappstudio.squishymerge.qa — üretimden ayrı",
