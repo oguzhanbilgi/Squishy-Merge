@@ -21,7 +21,7 @@ import sys
 
 from PIL import Image, ImageFilter
 
-LOCALES = {"en": "en-US", "tr": "tr-TR"}
+LOCALES = {"en": "en-US", "tr": "tr-TR", "es": "es-ES", "de": "de-DE", "fr": "fr-FR", "it": "it-IT", "id": "id"}  # every in-game language
 LIMITS = {"title": 30, "short_description": 80, "full_description": 4000}
 SHOTS = [  # (name, set, chooser)
     ("01_merge", "play", "combo"),

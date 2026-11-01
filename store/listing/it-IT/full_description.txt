@@ -5,9 +5,9 @@ Squishy Merge è un puzzle basato sulla fisica in cui fai cadere e unisci i pezz
 Attenzione: se il barattolo si riempie e i pezzi restano sulla linea, il round finisce. Scegli bene dove farli cadere!
 
 CARATTERISTICHE
-• 10 livelli, ognuno con la sua meta e la sua larghezza del barattolo. Niente timer, niente limiti di mosse.
+• 30 livelli, ognuno con la sua meta e la sua larghezza del barattolo. Niente timer, niente limiti di mosse.
 • Modalità Infinita: si sblocca dopo il livello 10. Batti il tuo record.
-• Sfida del giorno: una meta diversa per ogni giorno della settimana, da raggiungere con un numero limitato di lanci.
+• Sfida del giorno: una nuova sfida ogni giorno, da superare con un numero limitato di lanci.
 • Missioni giornaliere e settimanali: completale per guadagnare Pasta, la valuta del gioco.
 • Premi giornalieri e serie di accessi.
 • Bauli: ottieni bauli superando i livelli e unendo i dumpling.
@@ -19,6 +19,6 @@ CARATTERISTICHE
 • Gioca in inglese, turco, spagnolo, tedesco, francese, italiano o indonesiano.
 
 ANNUNCI[[IAP]] E ACQUISTI[[/IAP]]
-Squishy Merge si gioca gratis. Mostra annunci, e alcuni premi si ottengono scegliendo di guardare un annuncio. [[IAP]]Sono disponibili acquisti in-app facoltativi: pacchi di power-up, pacchi di Pasta, un Kit iniziale una tantum per i nuovi giocatori e Rimuovi annunci. Rimuovi annunci disattiva i banner e gli annunci automatici a schermo intero; gli annunci con premio che scegli di guardare restano disponibili. Puoi giocare tutto il gioco senza pagare.[[/IAP]]
+Squishy Merge si gioca gratis. Mostra annunci, e alcuni premi si ottengono scegliendo di guardare un annuncio. Gli annunci a schermo intero non interrompono mai una partita: appaiono solo tra una partita e l'altra. [[IAP]]Sono disponibili acquisti in-app facoltativi: pacchi di power-up, pacchi di Pasta, un Kit iniziale e un Pacco vantaggio una tantum, il Barattolo di Pasta che si riempie giocando, Rimuovi annunci e il pacco Senza annunci + Pasta. Rimuovi annunci disattiva i banner e gli annunci automatici a schermo intero; gli annunci con premio che scegli di guardare restano disponibili. Puoi giocare tutto il gioco senza pagare.[[/IAP]]
 
 Round brevi, personaggi adorabili e unioni che danno soddisfazione. Ci sei? Fai cadere il tuo primo dumpling!

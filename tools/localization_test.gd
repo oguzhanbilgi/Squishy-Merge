@@ -319,6 +319,14 @@ func _b_bootstrap() -> void:
 			_relaunch("es_ES") == "es")
 	for alias: String in ["TR", "tr_TR", "tr-TR", " tr "]:
 		_c("B: '%s' → tr (yalnız normalleştirme; kendimiz hep 'tr' yazarız)" % alias, Localization.normalize(alias) == "tr")
+	for alias: String in ["in", "in_ID", "IN-id", "id_ID"]:
+		_c("B: Endonezce '%s' → id (Android eski kodu 'in')" % alias, Localization.normalize(alias) == "id"
+			and Localization.is_supported(alias))
+	_c("B: 'int' / 'ind' Endonezce sayılmaz", Localization.normalize("int") == "en" and not Localization.is_supported("ind"))
+	d = _fixture()
+	d.erase("language")
+	_write_save(d)
+	_c("B: dil seçimi yok + Endonezce telefon (in_ID) → id", _relaunch("in_ID") == "id")
 	_sections_done += 1
 
 

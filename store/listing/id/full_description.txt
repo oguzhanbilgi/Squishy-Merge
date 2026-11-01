@@ -5,9 +5,9 @@ Squishy Merge adalah game puzzle jatuhkan-dan-gabungkan berbasis fisika. Geser j
 Hati-hati: kalau wadah penuh dan keping tertahan di garis, ronde berakhir. Pilih jatuhanmu dengan cermat!
 
 FITUR
-• 10 level, masing-masing dengan target dan lebar wadah sendiri. Tanpa timer, tanpa batas langkah.
+• 30 level, masing-masing dengan target dan lebar wadah sendiri. Tanpa timer, tanpa batas langkah.
 • Mode Nonstop: terbuka setelah level 10. Kalahkan skor terbaikmu sendiri.
-• Tantangan Harian: target berbeda untuk tiap hari dalam seminggu; capai dengan jumlah jatuhan terbatas.
+• Tantangan Harian: tantangan baru setiap hari; capai target dengan jumlah jatuhan terbatas.
 • Misi harian dan mingguan: selesaikan untuk mendapat Adonan, mata uang dalam game.
 • Hadiah harian dan login beruntun.
 • Peti: dapatkan peti dengan menamatkan level dan menggabungkan dumpling.
@@ -19,6 +19,6 @@ FITUR
 • Main dalam bahasa Inggris, Turki, Spanyol, Jerman, Prancis, Italia, atau Indonesia.
 
 IKLAN[[IAP]] DAN PEMBELIAN[[/IAP]]
-Squishy Merge gratis dimainkan. Game ini menampilkan iklan, dan beberapa hadiah bisa didapat dengan memilih menonton iklan. [[IAP]]Tersedia pembelian dalam aplikasi yang opsional: paket power-up, paket Adonan, Paket Pemula sekali beli untuk pemain baru, dan Hapus Iklan. Hapus Iklan mematikan iklan banner dan iklan layar penuh otomatis; iklan berhadiah yang kamu pilih untuk ditonton tetap tersedia. Kamu bisa memainkan seluruh game tanpa membayar.[[/IAP]]
+Squishy Merge gratis dimainkan. Game ini menampilkan iklan, dan beberapa hadiah bisa didapat dengan memilih menonton iklan. Iklan layar penuh tidak pernah memotong ronde: iklan hanya muncul di antara ronde. [[IAP]]Tersedia pembelian dalam aplikasi yang opsional: paket power-up, paket Adonan, Paket Pemula dan Paket Hemat sekali beli, Toples Adonan yang terisi saat bermain, Hapus Iklan, dan paket Tanpa Iklan + Adonan. Hapus Iklan mematikan iklan banner dan iklan layar penuh otomatis; iklan berhadiah yang kamu pilih untuk ditonton tetap tersedia. Kamu bisa memainkan seluruh game tanpa membayar.[[/IAP]]
 
 Ronde singkat, karakter lucu, dan gabungan yang memuaskan. Siap? Jatuhkan dumpling pertamamu!

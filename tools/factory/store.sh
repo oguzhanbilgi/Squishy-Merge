@@ -32,8 +32,8 @@ if [ $ASSETS_ONLY -eq 0 ]; then
 		grep -aE "SCRIPT ERROR|Parse Error" "$dir.log" | head -3
 		say "  $lang/$set: $n frame(s), exit $rc"
 	}
-	say "2/3 render (1080x1920, EN + TR)"
-	for lang in en tr; do
+	say "2/3 render (1080x1920, all 7 game languages)"
+	for lang in en tr es de fr it id; do
 		# genuine play is not bit-identical run to run: retry other seeds until the Dumpling King (T8) really appears
 		if want play; then
 			for sd in 7707 7708 7709; do

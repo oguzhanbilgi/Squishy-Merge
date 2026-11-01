@@ -5,9 +5,9 @@ Squishy Merge ist ein physikbasiertes Fall-und-Verschmelz-Puzzlespiel. Bewege de
 Vorsicht: Wenn das Glas voll ist und Teile auf der Linie liegen bleiben, endet die Runde. Wähle deine Würfe mit Bedacht!
 
 FEATURES
-• 10 Levels, jedes mit eigenem Ziel und eigener Glasbreite. Kein Timer, kein Zuglimit.
+• 30 Levels, jedes mit eigenem Ziel und eigener Glasbreite. Kein Timer, kein Zuglimit.
 • Endlosmodus: wird nach Level 10 freigeschaltet. Knack deinen eigenen Rekord.
-• Tages-Challenge: jeden Wochentag ein anderes Ziel; erreiche es mit einer begrenzten Zahl an Würfen.
+• Tages-Challenge: jeden Tag eine neue Challenge; erreiche das Ziel mit einer begrenzten Zahl an Würfen.
 • Tägliche und wöchentliche Aufgaben: Erledige sie und verdiene Teig, die Spielwährung.
 • Tägliche Belohnungen und eine Login-Serie.
 • Truhen: Verdiene Truhen, indem du Levels schaffst und Dumplings verschmilzt.
@@ -19,6 +19,6 @@ FEATURES
 • Spiele auf Englisch, Türkisch, Spanisch, Deutsch, Französisch, Italienisch oder Indonesisch.
 
 WERBUNG[[IAP]] UND KÄUFE[[/IAP]]
-Squishy Merge ist kostenlos spielbar. Das Spiel zeigt Werbung, und manche Belohnungen kannst du verdienen, indem du freiwillig Werbung ansiehst. [[IAP]]Optionale In-App-Käufe sind verfügbar: Power-up-Pakete, Teigpakete, ein einmaliges Starterpaket für neue Spieler und „Werbefrei“. „Werbefrei“ schaltet Bannerwerbung und die automatische Vollbildwerbung ab; Belohnungswerbung, die du freiwillig ansiehst, bleibt verfügbar. Du kannst das ganze Spiel spielen, ohne zu bezahlen.[[/IAP]]
+Squishy Merge ist kostenlos spielbar. Das Spiel zeigt Werbung, und manche Belohnungen kannst du verdienen, indem du freiwillig Werbung ansiehst. Vollbildwerbung unterbricht nie eine Runde: Sie erscheint nur zwischen den Runden. [[IAP]]Optionale In-App-Käufe sind verfügbar: Power-up-Pakete, Teigpakete, ein einmaliges Starterpaket und Vorteilspaket, das Teigglas, das sich beim Spielen füllt, „Werbefrei“ und das Paket „Werbefrei + Teig“. „Werbefrei“ schaltet Bannerwerbung und die automatische Vollbildwerbung ab; Belohnungswerbung, die du freiwillig ansiehst, bleibt verfügbar. Du kannst das ganze Spiel spielen, ohne zu bezahlen.[[/IAP]]
 
 Kurze Runden, süße Figuren und befriedigende Fusionen. Bereit? Lass deinen ersten Dumpling fallen!

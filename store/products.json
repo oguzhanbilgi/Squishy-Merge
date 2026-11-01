@@ -8,7 +8,7 @@
       "listings": {
         "en-US": {
           "title": "Starter Pack",
-          "description": "One-time offer for new players: 3 of each power-up (Bomb, Upgrader, Shake, Cleaner) and 500 Dough. Shown for 72 hours; can be bought only once."
+          "description": "One-time offer for new players: 3 of each power-up (Bomb, Upgrade, Shake, Sweep) and 500 Dough. Shown for 72 hours; can be bought only once."
         },
         "tr-TR": {
           "title": "Başlangıç Paketi",
@@ -44,7 +44,7 @@
       "listings": {
         "en-US": {
           "title": "Mini Power Pack",
-          "description": "3 of each power-up: Bomb, Upgrader, Shake and Cleaner (12 power-ups in total)."
+          "description": "3 of each power-up: Bomb, Upgrade, Shake and Sweep (12 power-ups in total)."
         },
         "tr-TR": {
           "title": "Mini Güç Paketi",
@@ -80,7 +80,7 @@
       "listings": {
         "en-US": {
           "title": "Super Power Pack",
-          "description": "6 of each power-up: Bomb, Upgrader, Shake and Cleaner (24 power-ups in total)."
+          "description": "6 of each power-up: Bomb, Upgrade, Shake and Sweep (24 power-ups in total)."
         },
         "tr-TR": {
           "title": "Süper Güç Paketi",
@@ -116,7 +116,7 @@
       "listings": {
         "en-US": {
           "title": "Mega Power Pack",
-          "description": "12 of each power-up: Bomb, Upgrader, Shake and Cleaner (48 power-ups in total)."
+          "description": "12 of each power-up: Bomb, Upgrade, Shake and Sweep (48 power-ups in total)."
         },
         "tr-TR": {
           "title": "Mega Güç Paketi",
@@ -332,7 +332,7 @@
       "listings": {
         "en-US": {
           "title": "Value Pack",
-          "description": "One-time offer: 6 of each power-up (Bomb, Upgrader, Shake, Cleaner) and 1,200 Dough. Shown for 72 hours after the Starter Pack offer ends; can be bought only once."
+          "description": "One-time offer: 6 of each power-up (Bomb, Upgrade, Shake, Sweep) and 1,200 Dough. Shown for 72 hours after the Starter Pack offer ends; can be bought only once."
         },
         "tr-TR": {
           "title": "Avantaj Paketi",

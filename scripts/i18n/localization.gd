@@ -110,13 +110,20 @@ static func loaded_paths() -> PackedStringArray:
 static func normalize(code: Variant) -> String:
 	if typeof(code) != TYPE_STRING and typeof(code) != TYPE_STRING_NAME:
 		return DEFAULT_LOCALE
-	var text: String = String(code).strip_edges().to_lower().replace("-", "_")
+	var text: String = _legacy_alias(String(code).strip_edges().to_lower().replace("-", "_"))
 	if SUPPORTED.has(text):
 		return text
 	var base: String = text.get_slice("_", 0)
 	if text.contains("_") and SUPPORTED.has(base):
 		return base
 	return DEFAULT_LOCALE
+
+
+## Android / Java eski Endonezce kodu "in" (in_ID) verebilir; oyun "id" kullanır.
+static func _legacy_alias(text: String) -> String:
+	if text == "in" or text.begins_with("in_"):
+		return "id" + text.substr(2)
+	return text
 
 
 ## Uygulanan dil (SUPPORTED'dan biri).
@@ -154,7 +161,7 @@ static func bootstrap(saved: Variant) -> String:
 static func is_supported(code: Variant) -> bool:
 	if typeof(code) != TYPE_STRING and typeof(code) != TYPE_STRING_NAME:
 		return false
-	var text: String = String(code).strip_edges().to_lower().replace("-", "_")
+	var text: String = _legacy_alias(String(code).strip_edges().to_lower().replace("-", "_"))
 	return SUPPORTED.has(text) or (text.contains("_") and SUPPORTED.has(text.get_slice("_", 0)))
 
 

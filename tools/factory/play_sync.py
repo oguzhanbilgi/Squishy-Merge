@@ -8,7 +8,7 @@ The JWT is signed with the openssl that ships with Git for Windows; the private 
 immediately. Standard library only.
 
 Dry-run (read-only; the temporary edit it opens is deleted, never committed):
-  token -> app record (edits.insert) -> listings en-US / tr-TR -> icon / featureGraphic / phoneScreenshots (sha1) ->
+  token -> app record (edits.insert) -> listings (all 7 game locales) -> icon / featureGraphic / phoneScreenshots (sha1) ->
   tracks + releases -> testers (Google Groups) per test track -> one-time products vs store/products.json (all IapCatalog SKUs)
 --apply (factory.ps1 asks for typed confirmation first): writes ONLY what differs -- listing texts and graphics -- in one
   edit and commits it. It never uploads an AAB, never changes a track / rollout, never creates or activates a product
@@ -33,7 +33,7 @@ PACKAGE = "com.obappstudio.squishymerge"
 API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + PACKAGE
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + PACKAGE
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
-LOCALES = ("en-US", "tr-TR")
+LOCALES = ("en-US", "tr-TR", "es-ES", "de-DE", "fr-FR", "it-IT", "id")  # every in-game language
 FIELDS = {"title": "title", "shortDescription": "short_description", "fullDescription": "full_description"}
 IMAGE_TYPES = {"icon": ["graphics/icon_512.png"], "featureGraphic": ["graphics/feature_1024x500.png"]}
 TEST_TRACKS = ("internal", "alpha", "beta")

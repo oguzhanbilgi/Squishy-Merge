@@ -5,9 +5,9 @@ Squishy Merge, fizik tabanlı bir bırak-ve-birleştir bulmaca oyunu. Parmağın
 Dikkat: Kap dolarsa ve parçalar çizgide kalırsa tur biter. Ne zaman bırakacağını iyi seç!
 
 NELER VAR?
-• 10 bölüm: her bölümün kendi hedefi ve kap genişliği var. Süre ya da hamle sınırı yok.
+• 30 bölüm: her bölümün kendi hedefi ve kap genişliği var. Süre ya da hamle sınırı yok.
 • Sonsuz mod: 10. bölümü bitirince açılır. Kendi rekorunu kır.
-• Meydan Okuma: haftanın her günü farklı bir hedef; sınırlı sayıda bırakışla ulaşmaya çalış.
+• Meydan Okuma: her gün yeni bir meydan okuma; hedefe sınırlı sayıda bırakışla ulaşmaya çalış.
 • Günlük ve haftalık görevler: tamamla, oyun parası Hamur kazan.
 • Günlük ödüller ve giriş serisi.
 • Sandıklar: bölüm bitirince ve birleşme yaptıkça sandık kazan.
@@ -19,6 +19,6 @@ NELER VAR?
 • İngilizce, Türkçe, İspanyolca, Almanca, Fransızca, İtalyanca ya da Endonezce oyna.
 
 REKLAMLAR[[IAP]] VE SATIN ALMALAR[[/IAP]]
-Squishy Merge ücretsiz oynanır. Oyunda reklam vardır; bazı ödüller isteğe bağlı reklam izleyerek alınabilir. [[IAP]]İsteğe bağlı uygulama içi satın almalar vardır: güç paketleri, Hamur paketleri, yeni oyunculara tek seferlik Başlangıç Paketi ve Reklamları Kaldır. Reklamları Kaldır, banner reklamları ve otomatik tam ekran reklamları kapatır; kendi isteğinle izlediğin ödüllü reklamlar kullanılabilir kalır. Oyunun tamamı ödeme yapmadan oynanabilir.[[/IAP]]
+Squishy Merge ücretsiz oynanır. Oyunda reklam vardır; bazı ödüller isteğe bağlı reklam izleyerek alınabilir. Tam ekran reklamlar asla tur ortasında çıkmaz, yalnız turlar arasında gösterilir. [[IAP]]İsteğe bağlı uygulama içi satın almalar vardır: güç paketleri, Hamur paketleri, tek seferlik Başlangıç Paketi ve Avantaj Paketi, oynadıkça dolan Hamur Kavanozu, Reklamları Kaldır ve Reklamsız + Hamur paketi. Reklamları Kaldır, banner reklamları ve otomatik tam ekran reklamları kapatır; kendi isteğinle izlediğin ödüllü reklamlar kullanılabilir kalır. Oyunun tamamı ödeme yapmadan oynanabilir.[[/IAP]]
 
 Kısa turlar, sevimli karakterler ve tatmin edici birleşmeler. Hazırsan ilk dumpling'i bırak!

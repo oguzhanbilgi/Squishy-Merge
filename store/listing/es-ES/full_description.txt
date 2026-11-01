@@ -5,9 +5,9 @@ Squishy Merge es un juego de puzles de soltar y fusionar con física. Desliza el
 Cuidado: si el frasco se llena y quedan piezas sobre la línea, la ronda termina. ¡Elige bien dónde sueltas cada pieza!
 
 CARACTERÍSTICAS
-• 10 niveles, cada uno con su propia meta y ancho de frasco. Sin cronómetros ni límite de jugadas.
+• 30 niveles, cada uno con su propia meta y ancho de frasco. Sin cronómetros ni límite de jugadas.
 • Modo sin fin: se desbloquea tras el nivel 10. Supera tu propio récord.
-• Reto diario: una meta distinta para cada día de la semana; alcánzala con un número limitado de piezas.
+• Reto diario: un reto nuevo cada día; alcanza la meta con un número limitado de piezas.
 • Misiones diarias y semanales: complétalas para ganar Masa, la moneda del juego.
 • Premios diarios y racha de inicio de sesión.
 • Cofres: gana cofres al superar niveles y al fusionar.
@@ -19,6 +19,6 @@ CARACTERÍSTICAS
 • Juega en inglés, turco, español, alemán, francés, italiano o indonesio.
 
 ANUNCIOS[[IAP]] Y COMPRAS[[/IAP]]
-Squishy Merge es gratis. Muestra anuncios, y algunos premios se pueden ganar si eliges ver un anuncio. [[IAP]]Hay compras opcionales en la app: packs de poderes, packs de Masa, un Pack de inicio único para jugadores nuevos y Quitar anuncios. Quitar anuncios desactiva los anuncios de banner y los anuncios automáticos a pantalla completa; los anuncios con premio que elijas ver siguen disponibles. Puedes jugar todo el juego sin pagar.[[/IAP]]
+Squishy Merge es gratis. Muestra anuncios, y algunos premios se pueden ganar si eliges ver un anuncio. Los anuncios a pantalla completa nunca interrumpen una partida: solo aparecen entre partidas. [[IAP]]Hay compras opcionales en la app: packs de poderes, packs de Masa, un Pack de inicio y un Pack ventaja únicos, el Tarro de Masa que se llena al jugar, Quitar anuncios y el pack Sin anuncios + Masa. Quitar anuncios desactiva los anuncios de banner y los anuncios automáticos a pantalla completa; los anuncios con premio que elijas ver siguen disponibles. Puedes jugar todo el juego sin pagar.[[/IAP]]
 
 Rondas cortas, personajes adorables y fusiones muy satisfactorias. ¿Listo? ¡Suelta tu primer dumpling!

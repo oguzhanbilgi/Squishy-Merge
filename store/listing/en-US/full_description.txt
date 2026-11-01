@@ -5,20 +5,20 @@ Squishy Merge is a physics-based drop-and-merge puzzle game. Slide your finger t
 Careful: if the container fills up and pieces stay on the line, the round ends. Choose your drops wisely!
 
 FEATURES
-• 10 levels, each with its own goal and container width. No timers, no move limits.
+• 30 levels, each with its own goal and container width. No timers, no move limits.
 • Endless mode: unlocks after level 10. Beat your own best score.
-• Daily Challenge: a different goal for each day of the week; reach it with a limited number of drops.
+• Daily Challenge: a new challenge every day; reach the goal with a limited number of drops.
 • Daily and weekly missions: complete them to earn Dough, the in-game currency.
 • Daily rewards and a login streak.
 • Chests: earn chests by finishing levels and by merging.
 • Collection: collect 20 different Squishies (Common, Rare, Epic, Legendary) and show your favorites in your profile showcase.
-• 4 power-ups: Bomb, Upgrader, Shake and Cleaner to get out of tight spots.
+• 4 power-ups: Bomb, Upgrade, Shake and Sweep to get out of tight spots.
 • Shop: spend Dough on power-ups and collection pieces.
 • Player level, achievements and titles.
 • "Pop" sounds that rise as your dumplings grow, and vibration you can turn off in Settings.
 • Play in English, Turkish, Spanish, German, French, Italian or Indonesian.
 
 ADS[[IAP]] AND PURCHASES[[/IAP]]
-Squishy Merge is free to play. It shows ads, and some rewards can be earned by choosing to watch an ad. [[IAP]]Optional in-app purchases are available: power-up packs, Dough packs, a one-time Starter Pack for new players, and Remove Ads. Remove Ads turns off banner ads and the automatic full-screen ads; rewarded ads you choose to watch stay available. You can play the whole game without paying.[[/IAP]]
+Squishy Merge is free to play. It shows ads, and some rewards can be earned by choosing to watch an ad. Full-screen ads never interrupt a round: they only appear between rounds. [[IAP]]Optional in-app purchases are available: power-up packs, Dough packs, a one-time Starter Pack and Value Pack, the Dough Jar that fills as you play, Remove Ads, and a No Ads + Dough bundle. Remove Ads turns off banner ads and the automatic full-screen ads; rewarded ads you choose to watch stay available. You can play the whole game without paying.[[/IAP]]
 
 Short rounds, cute characters and satisfying merges. Ready? Drop your first dumpling!
