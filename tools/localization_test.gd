@@ -65,6 +65,7 @@ const MIGRATED: PackedStringArray = [
 	"res://scripts/game/tutorial_events.gd",
 	"res://scripts/ui/age_gate_panel.gd",
 	"res://scripts/ui/settings_panel.gd",
+	"res://scripts/ui/license_notices.gd",
 	"res://scripts/ui/ui_toggle.gd",
 	"res://scripts/main.gd",
 	# RC (release sprint): Mağaza / Store V4 + sonuç şeridi — çeviri store.csv / core.csv'den.

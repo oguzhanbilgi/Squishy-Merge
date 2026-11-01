@@ -410,6 +410,18 @@ func _group_settings() -> void:
 	_main._settings._toggle_privacy()
 	await _settle(0.2)
 	await _capture("settings_04_privacy_open")
+	_main._settings._toggle_privacy()
+	# Owner 2026-11-01: Bize ulaşın + Lisanslar satırları (gövde sonuna kaydırılmış) ve Lisanslar penceresi.
+	(_main._settings.frame().get_meta(&"scroll") as ScrollContainer).scroll_vertical = 10000
+	await _settle(0.2)
+	await _capture("settings_06_contact_licences")
+	_main._settings.open_licenses()
+	await _settle()
+	await _capture("settings_07_licences")
+	(_main._settings.licenses_frame().get_meta(&"scroll") as ScrollContainer).scroll_vertical = 30000
+	await _settle(0.2)
+	await _capture("settings_08_licences_scrolled")
+	_main._settings.close_licenses()
 	_main.close_settings()
 	await _show_home()
 

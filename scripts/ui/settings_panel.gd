@@ -23,6 +23,16 @@ extends CanvasLayer
 ##                   yeniden giriş kipinde açar. Kayıtlı yaş / tarih GÖSTERİLMEZ (doğum
 ##                   tarihi saklanmıyor). Yalnız reklam yöneticisi varken ve yaş bandı
 ##                   biliniyorken (TEEN / ADULT) görünür (`set_age_info_visible`).
+##   Bize ulaşın     (owner 2026-11-01) Aç → `mailto:` destek adresi (project.godot `squishy/support/email`, gizlilik
+##                   politikasındaki adresin AYNISI); konu satırında uygulama sürümü + versionCode. Adres boş / geçersizse
+##                   satır HİÇ görünmez. E-posta uygulaması açılamazsa (OS.shell_open hata) satırın altında adres yazılır.
+##   Lisanslar       (owner 2026-11-01) Aç → Ayarlar'ın YERİNE aynı kabukta (modal_shell + kaydırılan gövde) Lisanslar
+##                   penceresi: Godot telif + MIT, fontlar (OFL-1.1), görsel / ses paketleri, eklentiler + motorun üçüncü
+##                   taraf bileşenleri, lisans metinleri (`license_notices.gd`; motor kısmı `Engine.get_*` ile çalışma
+##                   anında). İlk açılışta kurulur (Ayarlar açılışını yavaşlatmaz). X / KAPAT / karartma / Android geri
+##                   (`handle_back`) Lisanslar'ı kapatıp Ayarlar'a döner; Ayarlar kapanırsa (görünmez katmanla) Lisanslar da
+##                   gizlenir, bir sonraki `open_panel` Ayarlar çerçevesinden başlar (`close_panel` bilerek değişmedi —
+##                   TASK/053 kapanış yolu sabit).
 ##   Sürüm           uygulama adı + sürüm (project.godot → config/version)
 ##   Kapat           altlıkta ikincil buton; X ve karartma da kapatır
 ##
@@ -66,6 +76,14 @@ const PRIVACY_OPTIONS_BUTTON: String = "SET_OPEN"
 const PRIVACY_POLICY_TITLE: String = "SET_PRIVACY_POLICY"
 ## Owner'ın barındırdığı politika (M9-01); boş = satır yok.
 const PRIVACY_POLICY_SETTING: String = "squishy/privacy/policy_url"
+## Destek adresi (owner 2026-11-01): gizlilik politikasındaki iletişim adresiyle aynı; boş = satır yok.
+const SUPPORT_EMAIL_SETTING: String = "squishy/support/email"
+const CONTACT_TITLE: String = "SET_CONTACT"
+const CONTACT_SUBJECT: String = "SET_CONTACT_SUBJECT"
+const LICENSES_TITLE: String = "SET_LICENSES"
+const LICENSES_HEADING: String = "SET_LICENSES_TITLE"
+const LICENSE_FMT: String = "SET_LIC_LICENSE"
+const LicenseNotices: GDScript = preload("res://scripts/ui/license_notices.gd")
 const MODAL_WIDTH: float = 560.0
 ## TASK/064: anahtarın görünen rayı (değişmedi) ve dokunma alanı; satır düğmelerinin genişliği.
 const TOGGLE_TRACK: Vector2 = Vector2(96, 52)
@@ -107,6 +125,19 @@ var _age_info_row: HBoxContainer
 var _age_info_divider: Control
 var _age_info_button: Button
 var _age_info_visible: bool = false
+## Bize ulaşın (owner 2026-11-01): satır + ayırıcı (adres yoksa gizli) + e-posta açılamazsa görünen adres yazısı.
+var _contact_row: HBoxContainer
+var _contact_divider: Control
+var _contact_button: Button
+var _contact_fallback: Label
+## Lisanslar: satır + ayrı pencere (aynı katmanda, Ayarlar çerçevesinin yerine görünür); içerik ilk açılışta kurulur.
+var _licenses_row: HBoxContainer
+var _licenses_button: Button
+var _licenses_frame: Control
+var _licenses_close: SquishyButton
+var _licenses_built: bool = false
+## `OS.shell_open` (testler URL'i yakalamak için değiştirir; masaüstü testi gerçek e-posta / tarayıcı açmaz).
+var shell_open: Callable = Callable(OS, "shell_open")
 var _about: Label
 var _close: SquishyButton
 ## Dil satırı: seçici düğmesi + açılır liste (dil kodu → düğme); kayıt hatası yazısı (varsayılan gizli).
@@ -218,6 +249,18 @@ func _ready() -> void:
 	body.add_child(_age_info_row)
 	_apply_age_info_visibility()
 
+	# Bize ulaşın + Lisanslar (owner 2026-11-01): listenin sonunda, aynı satır stili (picto + başlık + Aç).
+	_build_contact_row(body)
+	body.add_child(UiKit.settings_divider())
+	_licenses_button = UiKit.button(Localization.t(PRIVACY_OPTIONS_BUTTON), &"ButtonSecondary")
+	Localization.bind(_licenses_button, PRIVACY_OPTIONS_BUTTON)
+	_licenses_button.name = "LicensesButton"
+	_licenses_button.custom_minimum_size = ROW_BUTTON
+	GestureGuard.on_pressed(_licenses_button, open_licenses)
+	_licenses_row = _row("collection", LICENSES_TITLE, _licenses_button)
+	_licenses_row.name = "LicensesRow"
+	body.add_child(_licenses_row)
+
 	# Altlık: sürüm (düşük vurgu) + Kapat. Hiç kaydırılmaz.
 	var footer: VBoxContainer = _frame.get_meta(&"footer")
 	var footer_gap := Control.new()
@@ -236,9 +279,16 @@ func _ready() -> void:
 	footer.add_child(_close)
 
 	GestureGuard.on_pressed(_frame.get_meta(&"close_button") as Button, close_panel)
-	UiKit.attach_dim_close(_dim, close_panel)
+	# Karartma: Lisanslar açıksa ona, değilse Ayarlar'a ait (Android geri ile aynı anlam).
+	UiKit.attach_dim_close(_dim, _on_dim_close)
+	_build_licenses_frame()
 	UiKit.modal_relayout(_frame)
 	Localization.locale_changed.connect(_on_locale_changed)
+
+
+func _on_dim_close() -> void:
+	if not handle_back():
+		close_panel()
 
 
 ## Ayar satırı + başlığın çeviri bağı (dil değişince başlık kendiliğinden yeniden yazılır).
@@ -344,6 +394,8 @@ func _on_language_pressed(code: String) -> void:
 func _on_locale_changed(_locale: String) -> void:
 	_set_privacy_open(_privacy.visible)
 	_apply_language_selection()
+	# Lisanslar içeriği (bölüm başlıkları, "Lisans: %s") bir sonraki açılışta yeni dilde yeniden kurulur.
+	_clear_licenses()
 	if visible:
 		UiKit.modal_relayout(_frame)
 
@@ -372,13 +424,22 @@ func open_panel() -> void:
 	_apply_privacy_options_visibility()
 	_apply_privacy_policy_visibility()
 	_apply_age_info_visibility()
+	_apply_contact_visibility()
+	_contact_fallback.visible = false
+	_show_licenses_frame(false)
 	visible = true
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	UiKit.set_modal_height_cap(_frame, view.y - UiKit.safe_top(view) - maxf(UiKit.bottom_inset(view), BOTTOM_GUARD)
-		- 2.0 * UiKit.MODAL_OUTER_MARGIN - float(_frame.get_meta(&"overhang", UiKit.MODAL_RIBBON_OVERHANG)))
+	_apply_height_cap(_frame)
 	(_frame.get_meta(&"scroll") as ScrollContainer).scroll_vertical = 0
 	UiMotion.modal_open(_frame, _dim)
 	AudioManager.play(&"ui_modal_open")
+
+
+## Pencere toplam yüksekliği: güvenli alan − alt pay (en az BOTTOM_GUARD) − dış pay − tepelik taşması. Ayarlar ve
+## Lisanslar aynı tavanı kullanır.
+func _apply_height_cap(frame_node: Control) -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	UiKit.set_modal_height_cap(frame_node, view.y - UiKit.safe_top(view) - maxf(UiKit.bottom_inset(view), BOTTOM_GUARD)
+		- 2.0 * UiKit.MODAL_OUTER_MARGIN - float(frame_node.get_meta(&"overhang", UiKit.MODAL_RIBBON_OVERHANG)))
 
 
 func close_panel() -> void:
@@ -583,3 +644,230 @@ func language_list() -> PanelContainer:
 
 func language_status() -> Label:
 	return _language_status
+
+
+# --- Bize ulaşın (owner 2026-11-01) ----------------------------------------------------------------
+
+## Destek adresi (project.godot `squishy/support/email`); "@" içermeyen / boşluklu / boş → "" (satır gizli).
+static func support_email() -> String:
+	var email: String = String(ProjectSettings.get_setting(SUPPORT_EMAIL_SETTING, "")).strip_edges()
+	return email if email.contains("@") and not email.contains(" ") else ""
+
+
+## Uygulama sürümü + Android versionCode, e-posta konusu için ("0.8.5 (5)").
+static func version_label() -> String:
+	var version: String = String(ProjectSettings.get_setting("application/config/version", "dev"))
+	var code: int = int(ProjectSettings.get_setting("squishy/release/android_version_code", 0))
+	return "%s (%d)" % [version, code] if code > 0 else version
+
+
+## `mailto:` adresi: destek adresi + konu (çevrilmiş "Squishy Merge %s - Destek", sürüm etiketiyle), URI kodlu.
+static func contact_url() -> String:
+	var email: String = support_email()
+	if email.is_empty():
+		return ""
+	var subject: String = Localization.t(CONTACT_SUBJECT, [version_label()])
+	return "mailto:%s?subject=%s" % [email, subject.uri_encode()]  # i18n-ok: URI şeması
+
+
+func _build_contact_row(body: VBoxContainer) -> void:
+	_contact_divider = UiKit.settings_divider()
+	_contact_divider.name = "ContactDivider"
+	body.add_child(_contact_divider)
+	_contact_button = UiKit.button(Localization.t(PRIVACY_OPTIONS_BUTTON), &"ButtonSecondary")
+	Localization.bind(_contact_button, PRIVACY_OPTIONS_BUTTON)
+	_contact_button.name = "ContactButton"
+	_contact_button.custom_minimum_size = ROW_BUTTON
+	GestureGuard.on_pressed(_contact_button, _on_contact_pressed)
+	_contact_row = _row("help", CONTACT_TITLE, _contact_button)
+	_contact_row.name = "ContactRow"
+	body.add_child(_contact_row)
+	# E-posta uygulaması açılamadıysa adres düz yazı olarak görünür (oyuncu elle yazabilsin).
+	_contact_fallback = UiKit.label(support_email(), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
+	_contact_fallback.name = "ContactFallback"
+	_contact_fallback.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
+	_contact_fallback.visible = false
+	body.add_child(_contact_fallback)
+	_apply_contact_visibility()
+
+
+func _apply_contact_visibility() -> void:
+	if _contact_row == null:
+		return
+	var shown: bool = not support_email().is_empty()
+	_contact_row.visible = shown
+	_contact_divider.visible = shown
+	if not shown:
+		_contact_fallback.visible = false
+	if visible and _frame != null:
+		UiKit.modal_relayout(_frame)
+
+
+func _on_contact_pressed() -> void:
+	var url: String = contact_url()
+	if not visible or url.is_empty() or is_licenses_open():
+		return
+	AudioManager.play(&"ui_tap")
+	var result: Variant = shell_open.call(url)
+	var failed: bool = typeof(result) == TYPE_INT and int(result) != OK
+	if failed != _contact_fallback.visible:
+		_contact_fallback.visible = failed
+		UiKit.modal_relayout(_frame)
+
+
+# --- Lisanslar (owner 2026-11-01) ------------------------------------------------------------------
+
+## Lisanslar penceresi: Ayarlar ile aynı kabuk (gövde içi başlık + tepelik + X), gövde kaydırılır (içerik her ekranda
+## tavanı aşar); altlıkta Ayarlar'daki KAPAT. Gövdede yalnız yazı var (düğme yok) — sürükleme her yerden kaydırır.
+func _build_licenses_frame() -> void:
+	_licenses_frame = UiKit.modal_shell(Localization.t(LICENSES_HEADING), MODAL_WIDTH, &"heading", true, true)
+	_licenses_frame.name = "LicensesShell"
+	Localization.bind(_licenses_frame.get_meta(&"heading"), LICENSES_HEADING)
+	_licenses_frame.visible = false
+	_anchor.add_child(_licenses_frame)
+	var body: VBoxContainer = _licenses_frame.get_meta(&"body")
+	body.add_theme_constant_override("separation", UiTokens.SPACE_SM)
+	var footer: VBoxContainer = _licenses_frame.get_meta(&"footer")
+	var footer_gap := Control.new()
+	footer_gap.custom_minimum_size = Vector2(0, UiTokens.SPACE_SM)
+	footer_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_child(footer_gap)
+	_licenses_close = SquishyButton.new(Localization.t(CLOSE_TEXT), SquishyButton.Kind.SECONDARY,
+		SquishyButton.SizeClass.NORMAL)
+	Localization.bind(_licenses_close, CLOSE_TEXT)
+	_licenses_close.name = "LicensesClose"
+	GestureGuard.on_pressed(_licenses_close, close_licenses)
+	footer.add_child(_licenses_close)
+	GestureGuard.on_pressed(_licenses_frame.get_meta(&"close_button") as Button, close_licenses)
+	UiKit.modal_relayout(_licenses_frame)
+
+
+## İçerik (ilk açılışta): Godot Engine (telif + MIT) / Fontlar / Görsel ve ses / Üçüncü taraf bileşenler (eklentiler +
+## motor) / Lisans metinleri. Her girdi ayrı etiket (uzun metin tek dev etikette değil: görünmeyenler çizilmez).
+func _build_licenses_content() -> void:
+	if _licenses_built:
+		return
+	_licenses_built = true
+	var content := VBoxContainer.new()
+	content.name = "LicensesContent"
+	content.add_theme_constant_override("separation", UiTokens.SPACE_MD)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fmt: String = Localization.t(LICENSE_FMT)
+	_license_heading(content, LicenseNotices.ENGINE_COMPONENT)
+	_license_text(content, LicenseNotices.reflow(Engine.get_license_text()))
+	_license_heading(content, Localization.t("SET_LIC_FONTS"))
+	for entry: Dictionary in LicenseNotices.FONTS:
+		_license_text(content, LicenseNotices.entry_text(entry, fmt))
+	_license_heading(content, Localization.t("SET_LIC_ASSETS"))
+	for entry: Dictionary in LicenseNotices.ASSETS:
+		_license_text(content, LicenseNotices.entry_text(entry, fmt))
+	_license_heading(content, Localization.t("SET_LIC_THIRD_PARTY"))
+	for entry: Dictionary in LicenseNotices.PLUGINS:
+		_license_text(content, LicenseNotices.entry_text(entry, fmt))
+	for entry: Dictionary in LicenseNotices.engine_components():
+		_license_text(content, LicenseNotices.entry_text(entry, fmt))
+	_license_heading(content, Localization.t("SET_LIC_TEXTS"))
+	for item: Dictionary in LicenseNotices.license_texts():
+		_license_heading(content, String(item["id"]), true)
+		_license_text(content, String(item["text"]))
+	# Tek seferde gövdeye: her etiket için ayrı yeniden yerleşim tetiklenmesin.
+	(_licenses_frame.get_meta(&"body") as VBoxContainer).add_child(content)
+
+
+func _license_heading(parent: Control, text: String, minor: bool = false) -> void:
+	var heading: Label = UiKit.label(text, &"LabelSection")
+	heading.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY if minor else UiTokens.TEXT_PRIMARY)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(heading)
+
+
+func _license_text(parent: Control, text: String) -> void:
+	var label: Label = UiKit.label(text, &"LabelCaption")
+	label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(label)
+
+
+func _clear_licenses() -> void:
+	if not _licenses_built or _licenses_frame == null:
+		return
+	_licenses_built = false
+	var content: Node = (_licenses_frame.get_meta(&"body") as VBoxContainer).get_node_or_null(^"LicensesContent")
+	if content != null:
+		content.get_parent().remove_child(content)
+		content.queue_free()
+
+
+func _show_licenses_frame(open: bool) -> void:
+	if _licenses_frame == null:
+		return
+	_licenses_frame.visible = open
+	_frame.visible = not open
+
+
+## Ayarlar → Lisanslar: Ayarlar çerçevesi gizlenir, Lisanslar en baştan görünür (karartma aynen kalır).
+func open_licenses() -> void:
+	if not visible or is_licenses_open():
+		return
+	AudioManager.play(&"ui_tap")
+	_build_licenses_content()
+	_show_licenses_frame(true)
+	_apply_height_cap(_licenses_frame)
+	(_licenses_frame.get_meta(&"scroll") as ScrollContainer).scroll_vertical = 0
+	UiMotion.modal_open(_licenses_frame)
+	AudioManager.play(&"ui_modal_open")
+
+
+## Lisanslar → Ayarlar (X, KAPAT, karartma, Android geri). Ayarlar açık kalır, kaydırma yeri korunur.
+func close_licenses() -> void:
+	if not visible or not is_licenses_open():
+		return
+	_show_licenses_frame(false)
+	UiKit.modal_relayout(_frame)
+	UiMotion.modal_open(_frame)
+	AudioManager.play(&"ui_modal_close")
+
+
+## Android geri (Main): Lisanslar açıksa onu kapatır ve true döner (geri tüketildi); değilse false — Main Ayarlar'ı
+## kapatır.
+func handle_back() -> bool:
+	if visible and is_licenses_open():
+		close_licenses()
+		return true
+	return false
+
+
+## Ayarlar görünür VE Lisanslar çerçevesi açık (kapalı katmanda kalan çerçeve sayılmaz).
+func is_licenses_open() -> bool:
+	return visible and _licenses_frame != null and _licenses_frame.visible
+
+
+func licenses_frame() -> Control:
+	return _licenses_frame
+
+
+func licenses_row() -> HBoxContainer:
+	return _licenses_row
+
+
+func licenses_button() -> Button:
+	return _licenses_button
+
+
+func licenses_close_button() -> SquishyButton:
+	return _licenses_close
+
+
+func contact_row() -> HBoxContainer:
+	return _contact_row
+
+
+func contact_button() -> Button:
+	return _contact_button
+
+
+func contact_fallback() -> Label:
+	return _contact_fallback

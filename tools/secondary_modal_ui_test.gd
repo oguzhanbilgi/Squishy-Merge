@@ -98,6 +98,7 @@ func _ready() -> void:
 
 	await _test_settings()
 	await _test_settings_sizes()
+	await _test_settings_about()
 	await _test_daily()
 	await _test_pause()
 	await _test_chest()
@@ -430,6 +431,193 @@ func _test_settings_sizes() -> void:
 	_c("tavan kalkınca pencere 640'ın üstüne büyür (güvenli yüksekliğe kadar)", frame.size.y > 640.5)
 	_main.close_settings()
 	await _resize(VIEWS[0])
+
+
+## Owner 2026-11-01 (lansman öncesi denetim): Bize ulaşın (mailto + sürüm) ve Lisanslar penceresi (Godot MIT, motorun
+## üçüncü taraf bildirimleri, font OFL'leri, görsel / ses emeği). `shell_open` yakalanır: gerçek e-posta açılmaz.
+func _test_settings_about() -> void:
+	print("-- Ayarlar: Bize ulaşın + Lisanslar")
+	var settings: CanvasLayer = _main._settings
+	var frame: Control = settings.frame()
+	var file_before: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
+	var closed_count: Array = []
+	var on_closed: Callable = func() -> void: closed_count.append(true)
+	settings.closed.connect(on_closed)
+	var opened: Array[String] = []
+	var open_result: Array[int] = [OK]
+	var original_open: Callable = settings.shell_open
+	settings.shell_open = func(url: String) -> int:
+		opened.append(url)
+		return open_result[0]
+	await _resize(VIEWS[0])
+	_main.open_settings()
+	await _settle(4)
+
+	# Bize ulaşın.
+	var contact_row: HBoxContainer = settings.contact_row()
+	var contact: Button = settings.contact_button()
+	var version: String = String(ProjectSettings.get_setting("application/config/version", "dev"))
+	var code: int = int(ProjectSettings.get_setting("squishy/release/android_version_code", 0))
+	_c("Bize ulaşın satırı görünür: başlık 'Bize ulaşın', düğme 'Aç' ≥ 64 px, satır stili (picto + başlık + düğme)",
+		contact_row.is_visible_in_tree() and (contact_row.get_meta(&"title_label") as Label).text == "Bize ulaşın"
+		and contact.text == "Aç" and contact.size.y >= UiTokens.TOUCH_COMPACT
+		and contact_row.get_meta(&"icon") is Control and contact.theme_type_variation == &"ButtonSecondary")
+	var url: String = settings.contact_url()
+	_c("mailto: gizlilik politikasındaki adres + sürümlü konu (%s)" % url,
+		url.begins_with("mailto:oguzhanbilgidev@gmail.com?subject=")
+		and url.contains(("Squishy Merge %s (%d) - Destek" % [version, code]).uri_encode()) and not url.contains(" "))
+	contact.pressed.emit()
+	await _settle(2)
+	_c("Aç → shell_open bir kez, aynı mailto; adres yazısı gizli", opened.size() == 1 and opened[0] == url
+		and not settings.contact_fallback().visible)
+	open_result[0] = ERR_CANT_OPEN
+	contact.pressed.emit()
+	await _settle(2)
+	_c("e-posta uygulaması açılamazsa adres satırın altında yazılı", settings.contact_fallback().visible
+		and settings.contact_fallback().text == "oguzhanbilgidev@gmail.com")
+	open_result[0] = OK
+
+	# Lisanslar: aç.
+	var licenses_row: HBoxContainer = settings.licenses_row()
+	var licenses_button: Button = settings.licenses_button()
+	_c("Lisanslar satırı görünür: başlık 'Lisanslar', düğme 'Aç' ≥ 64 px",
+		licenses_row.is_visible_in_tree() and (licenses_row.get_meta(&"title_label") as Label).text == "Lisanslar"
+		and licenses_button.text == "Aç" and licenses_button.size.y >= UiTokens.TOUCH_COMPACT)
+	var scroll: ScrollContainer = frame.get_meta(&"scroll")
+	scroll.scroll_vertical = 10000
+	await _settle(2)
+	var host_rect: Rect2 = (frame.get_meta(&"body_host") as Control).get_global_rect()
+	_c("Ayarlar sonuna kaydırılınca Bize ulaşın + Lisanslar yuvada görünür",
+		host_rect.encloses(licenses_row.get_global_rect().grow(-0.5))
+		and host_rect.encloses(contact_row.get_global_rect().grow(-0.5)))
+	licenses_button.pressed.emit()
+	await _settle(4)
+	var lic: Control = settings.licenses_frame()
+	var lic_panel: Control = lic.get_meta(&"panel")
+	var canvas: Vector2 = get_viewport().get_visible_rect().size
+	_c("Lisanslar açık: Ayarlar çerçevesi gizli, aynı katman, başlık 'LİSANSLAR', tepelik + oturmuş X",
+		settings.visible and settings.is_licenses_open() and not frame.visible and lic.visible
+		and (lic.get_meta(&"heading") as Label).text == "LİSANSLAR" and lic.get_meta(&"topper") != null
+		and (lic.get_meta(&"close_button") as Button).has_meta(&"seat_ring"))
+	_c("Lisanslar gövdesi kaydırılır; KAPAT panelde; pencere ekranda ve alt paydan (%d) uzak" % int(settings.BOTTOM_GUARD),
+		bool(lic.get_meta(&"body_scrolls")) and lic_panel.get_global_rect().encloses(
+			settings.licenses_close_button().get_global_rect()) and settings.licenses_close_button().title() == "KAPAT"
+		and Rect2(Vector2.ZERO, canvas).encloses(lic.get_global_rect())
+		and lic.get_global_rect().end.y <= canvas.y - settings.BOTTOM_GUARD + 0.5)
+	var all_text: String = _labels_text(lic.get_meta(&"body"))
+	var _notices: GDScript = load("res://scripts/ui/license_notices.gd")
+	var godot_text: String = Engine.get_license_text()
+	_c("reflow: yalnız boşluk değişir (kelime dizisi aynı), paragraflar ve maddeler korunur",
+		_words(_notices.reflow(godot_text)) == _words(godot_text)
+		and _notices.reflow("a\nb\n\nc\n- d") == "a b\n\nc\n- d")
+	_c("içerik: Godot telif + MIT metni (Engine.get_license_text)", all_text.contains(_notices.reflow(Engine.get_license_text()))
+		and all_text.contains("Permission is hereby granted"))
+	_c("içerik: motorun üçüncü taraf bileşenleri (FreeType, Mbed TLS, HarfBuzz) + lisans metinleri (Apache-2.0, FTL)",
+		all_text.contains("The FreeType Project") and all_text.contains("Mbed TLS") and all_text.contains("HarfBuzz")
+		and all_text.contains(_notices.reflow(String(Engine.get_license_info()["FTL"])).substr(0, 200))
+		and all_text.contains(_notices.reflow(String(Engine.get_license_info()["Apache-2.0"])).substr(0, 200)))
+	_c("içerik: fontlar (Baloo 2 / Nunito telifi, OFL-1.1 tam metni) + eklentiler + görsel / ses (Kenney CC0)",
+		all_text.contains("© 2019 The Baloo 2 Project Authors") and all_text.contains("© 2014 The Nunito Project Authors")
+		and all_text.contains("Lisans: OFL-1.1") and all_text.contains("The goals of the Open Font License (OFL)")
+		and all_text.contains("Godot AdMob Plugin") and all_text.contains("Godot Google Play Billing")
+		and all_text.contains("Kenney (www.kenney.nl)") and all_text.contains("Lisans: CC0-1.0")
+		and all_text.contains("Yazı tipleri") and all_text.contains("Üçüncü taraf bileşenler"))
+	_c("Lisanslar gövdesinde dokunuş yutan kontrol yok (sürükleme her yerden kaydırır)",
+		_no_stop_filter(lic.get_meta(&"body")))
+	var lic_scroll: ScrollContainer = lic.get_meta(&"scroll")
+	lic_scroll.scroll_vertical = 5000
+	await _settle(2)
+	_c("Lisanslar kaydırılabiliyor (%d px)" % lic_scroll.scroll_vertical, lic_scroll.scroll_vertical > 0)
+
+	# Kapanış yolları: her biri Ayarlar'a döner (Ayarlar açık kalır, closed yayılmaz).
+	(lic.get_meta(&"close_button") as Button).pressed.emit()
+	await _settle(2)
+	_c("X → Lisanslar kapandı, Ayarlar açık", settings.visible and frame.visible and not settings.is_licenses_open()
+		and closed_count.is_empty())
+	licenses_button.pressed.emit()
+	await _settle(4)
+	_c("yeniden açılış en baştan (kaydırma 0)", settings.is_licenses_open() and lic_scroll.scroll_vertical == 0)
+	settings.licenses_close_button().pressed.emit()
+	await _settle(2)
+	_c("KAPAT → Lisanslar kapandı, Ayarlar açık", settings.visible and frame.visible and not settings.is_licenses_open()
+		and closed_count.is_empty())
+	licenses_button.pressed.emit()
+	await _settle(4)
+	var outside: Vector2 = Vector2(canvas.x * 0.5, canvas.y - 8.0)
+	_c("ön koşul: karartma noktası pencerenin dışında", not lic.get_global_rect().has_point(outside))
+	_pointer(outside, true)
+	await get_tree().process_frame
+	_pointer(outside, false)
+	await _settle(3)
+	_c("karartma → Lisanslar kapandı, Ayarlar açık", settings.visible and frame.visible
+		and not settings.is_licenses_open() and closed_count.is_empty())
+	licenses_button.pressed.emit()
+	await _settle(4)
+	await get_tree().create_timer(0.3).timeout
+	_main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(2)
+	_c("Android geri → Lisanslar kapandı, Ayarlar AÇIK (ana ekran aynı)", settings.visible and frame.visible
+		and not settings.is_licenses_open() and closed_count.is_empty() and _main._active_tab == 0)
+	await get_tree().create_timer(0.3).timeout
+	_main._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await _settle(2)
+	_c("ikinci geri → Ayarlar kapandı (closed 1)", not settings.visible and closed_count.size() == 1)
+
+	# Ayarlar Lisanslar açıkken kapanırsa (round bitişi vb.) bir sonraki açılış Ayarlar'dan başlar.
+	_main.open_settings()
+	await _settle(4)
+	licenses_button.pressed.emit()
+	await _settle(4)
+	_main.close_settings()
+	await get_tree().process_frame
+	_c("Lisanslar açıkken Ayarlar kapandı: ikisi de gizli", not settings.visible)
+	_main.open_settings()
+	await _settle(4)
+	_c("yeniden açılış: Ayarlar çerçevesi görünür, Lisanslar kapalı, adres yazısı gizli", settings.visible
+		and frame.visible and not settings.is_licenses_open() and not settings.contact_fallback().visible)
+
+	# Dil değişimi: içerik bir sonraki açılışta yeni dilde kurulur.
+	Localization.apply("en")
+	await _settle(2)
+	licenses_button.pressed.emit()
+	await _settle(4)
+	var en_text: String = _labels_text(lic.get_meta(&"body"))
+	_c("İngilizce: başlık 'LICENCES', 'Licence: Expat', 'Third-party components', satır 'Contact Us' / 'Licences'",
+		(lic.get_meta(&"heading") as Label).text == "LICENCES" and en_text.contains("Licence: Expat")
+		and en_text.contains("Third-party components") and not en_text.contains("Lisans: ")
+		and (contact_row.get_meta(&"title_label") as Label).text == "Contact Us"
+		and (licenses_row.get_meta(&"title_label") as Label).text == "Licences")
+	settings.close_licenses()
+	_main.close_settings()
+	Localization.apply("tr")
+	await _settle(2)
+	settings.shell_open = original_open
+	settings.closed.disconnect(on_closed)
+	_c("Bize ulaşın / Lisanslar kaydı yazmadı", FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == file_before)
+
+
+func _labels_text(root: Node) -> String:
+	var parts: PackedStringArray = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_front()
+		if node is Label:
+			parts.append((node as Label).text)
+		for child in node.get_children():
+			stack.append(child)
+	return "\n".join(parts)
+
+
+func _words(text: String) -> PackedStringArray:
+	return text.replace("\n", " ").replace("\t", " ").split(" ", false)
+
+
+func _no_stop_filter(root: Node) -> bool:
+	for node: Node in root.find_children("*", "Control", true, false):
+		if (node as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+			print("    STOP: ", node.get_path())
+			return false
+	return true
 
 
 # --- Günlük ---------------------------------------------------------------------

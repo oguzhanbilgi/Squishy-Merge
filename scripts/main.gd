@@ -917,7 +917,9 @@ func _notification(what: int) -> void:
 		_tutorial.handle_back()
 		return
 	if _settings != null and _settings.visible:
-		close_settings()
+		# Owner 2026-11-01: Ayarlar → Lisanslar açıksa geri önce Lisanslar'ı kapatır (Ayarlar'a döner).
+		if not _settings.handle_back():
+			close_settings()
 		return
 	if _chest_info != null and _chest_info.visible:
 		_chest_info.close_info()

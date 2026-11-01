@@ -59,3 +59,4 @@ billing/play_license_public_key="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvx0
 release/android_package_id="com.obappstudio.squishymerge"
 release/android_version_code=5
 privacy/policy_url="https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html"
+support/email="oguzhanbilgidev@gmail.com"
