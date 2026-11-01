@@ -100,8 +100,9 @@ alınacak — şimdi tahmin/vaat yok.
   (30 level, 11 ürün, tam ekran reklam tur ortasında yok), mağaza araçları 7 dil + 7 dilde 56 ekran görüntüsü
   (`build/factory/store/play`, Play'e henüz SENKRON EDİLMEDİ — owner onayı), 7 tekrar eden level farklılaştırıldı
   (GAME_DESIGN §3.1) + tekrar koruması, Ayarlar'a **Bize ulaşın** (mailto) + **Lisanslar** (Godot MIT, motor üçüncü
-  taraf bildirimleri, font OFL, varlık kredileri), Endonezce `in_ID` → `id`. **Owner kararı bekleyen:** skor hedefli 12
-  level'da yıldız kuralı (her galibiyet 3★), Süper Güç Paketi değeri, uygulama içi değerlendirme istemi (eklenti), skor
+  taraf bildirimleri, font OFL, varlık kredileri), Endonezce `in_ID` → `id`. Skor hedefli 12 level'da yıldız kuralı
+  owner kararıyla (2026-11-01, seçenek b) uygulandı: 3★ = devamsız kazanma, devamlı 2★ (GAME_DESIGN §5.1).
+  **Owner kararı bekleyen:** Süper Güç Paketi değeri, uygulama içi değerlendirme istemi (eklenti), skor
   tablosu / bulut kayıt (non-goal), başlık ASO'su, Data safety (AdMob / Firebase), lisans-test listesi.
 
 - **Analitik — owner kararı 2026-10-28 (non-goal kaldırıldı; `sprint/integration-wave4`):** Firebase Analytics,

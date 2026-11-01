@@ -707,6 +707,8 @@ percentile kapalı formülle çıkmadığı için koddan hesaplanamıyor.
 3★ eşiğinin çok üstünde. Yani **bu iki level'ı bitirmek her zaman 3★
 veriyor.** Formüle istisna eklenmedi; ikisi de skor biriktirmeyi gerektiren
 level'lar ve bitirmek başlı başına üst düzey başarı sayılıyor.
+*(ESKİDİ — owner kararı 2026-11-01, seçenek b: skor hedefi ≥ 2★ eşiği olan 12 level'da (L8 10 13 15 16 19
+22 24 25 26 28 30) 3★ devamsız kazanma ister, devamlı kazanma 2★. Güncel kural GAME_DESIGN §5.1.)*
 
 ### 4.8 Sandık ve mağaza ekonomisi
 
@@ -4306,7 +4308,7 @@ verilmiyor:
 | # | sorun | durum |
 |---|---|---|
 | 1 | **Geç oyun Hamur enflasyonu** (§4.8). M8.5'te mağaza çalışır hâle geldi (medyan oyuncu koleksiyonun ~yarısını satın alıyor) ama koleksiyon hâlâ 6-17 günde doluyor ve sonrasında Hamur'un alıcısı kalmıyor. | 🔴 **Owner kararı bekliyor.** Fiyat/gelir değiştirilmedi. |
-| 2 | **L8 ve L10 bitirilince her zaman 3★** veriyor (§4.7). | 🟡 Kasıtlı, kabul edildi. |
+| 2 | **L8 ve L10 bitirilince her zaman 3★** veriyor (§4.7). | 🟢 Owner kararı 2026-11-01 (seçenek b): skor hedefli 12 level'da 3★ = devamsız kazanma, devamlı 2★ (GAME_DESIGN §5.1). |
 | 3 | Görsel yol haritası. | 🟢 **M8.5-12'de yapıldı** (§4.15): düğümler patikayı takip ediyor, candy patika, açılış animasyonu, Sonsuz Mod kapısı. |
 | 4 | Açılmış skin'ler hâlâ placeholder (renkli daire). Skin başına ayrı görsel owner'dan gelmedi; sadece kilitli silüet gerçek asset. | 🟡 Asset bekliyor. |
 | 5 | Sandık görseli her rarity'de aynı; Common-Legendary farkı yalnızca efekt katmanlarında. | 🟢 Owner'a soruldu, şimdilik böyle kalsın denmedi/denildi — düşük öncelik. |

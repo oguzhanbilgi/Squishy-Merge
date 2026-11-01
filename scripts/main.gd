@@ -2180,7 +2180,10 @@ func _on_round_finished(won: bool) -> void:
 
 	var score: int = GameState.score
 	var merges: int = GameState.merge_count
-	var stars: int = _current_level.stars_earned(won, score)
+	# Owner kararı 2026-11-01 (GAME_DESIGN §5.1, seçenek b): skor hedefli level'da 3★ devamsız kazanmayı ister —
+	# "devam kullanıldı" yalnız bu round'un board'undan okunur (kayda yazılmaz).
+	var revived: bool = _board != null and is_instance_valid(_board) and _board.revives_used() > 0
+	var stars: int = _current_level.stars_earned(won, score, revived)
 	var new_record: bool = false
 	# Sonuç ekranı için salt-okunur bağlam (M8.6-09): "LEVEL N AÇILDI /
 	# SONSUZ MOD AÇILDI" rozeti yalnız BU round yeni bir kilit açtıysa

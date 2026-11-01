@@ -22,13 +22,20 @@ extends Node
 ##               kayıp, sonsuz, Büyütücü notu XP vermez; yinelenen kesinleştirme XP /
 ##               tur / merge'i İKİNCİ KEZ yazmaz, yeni round korumayı sıfırlar; XP
 ##               aynı kayıt yazmasında dosyada.
+##   yıldız×devam owner kararı 2026-11-01 (GAME_DESIGN §5.1, seçenek b): skor hedefi ≥ 2★ eşiği olan level'lar
+##               (bugün L8 10 13 15 16 19 22 24 25 26 28 30) devamsız kazanma 3★, devamlı 2★; tier-only
+##               level'lar devamdan etkilenmez; gerçek Main: L10 devamsız 3★ / gerçek devam 2★ (sonuç ekranı
+##               aynı), kayıtlı yıldız yalnız yükselir; L9 (tier-only) devamla yine 3★.
 ##   kaynak yok  Mağaza (parça / güç), Hamur ekle / harca, sandık, günlük ücretsiz /
 ##               reklamlı sandık, reklamlı Hamur, ödüllü güç, güç tüketimi XP VERMEZ;
 ##               kaynak taraması: XP'yi yalnız SaveManager yazar, round ödülünü yalnız
 ##               Main hesaplar.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
-const SECTIONS: int = 6
+const SECTIONS: int = 7
+## Owner kararı 2026-11-01: devam kuralının uygulandığı level'lar (skor hedefi ≥ hedef tier'ın 2★ eşiği). Level
+## verisi değişirse bu liste BİLEREK kırılır — yeni sınıflama owner'a raporlanmalı.
+const REVIVE_GATED_LEVELS: Array[int] = [8, 10, 13, 15, 16, 19, 22, 24, 25, 26, 28, 30]
 const LEGACY_BASE: Dictionary = {
 	"highest_level_unlocked": 4,
 	"level_stars": {"1": 2, "2": 2, "3": 2},
@@ -82,6 +89,7 @@ func _ready() -> void:
 	_awards()
 	_migration()
 	await _round_flow()
+	await _revive_stars()
 	_no_xp_sources()
 	_c("%d/%d bölüm sonuna kadar koştu (betik hatası yok)" % [_sections_done, SECTIONS], _sections_done == SECTIONS)
 
@@ -455,6 +463,118 @@ func _round_flow() -> void:
 	_main = null
 	await _settle(2)
 	_sections_done += 1
+
+
+## Owner kararı 2026-11-01 (GAME_DESIGN §5.1, seçenek b) — skor hedefli level'da 3★ devamsız kazanmayı ister.
+func _revive_stars() -> void:
+	print("-- yıldız × devam (owner kararı 2026-11-01, seçenek b)")
+	# Saf kural: tüm sabit level'lar, kod listesi yok — sınıflama level verisinden.
+	var gated: Array[int] = []
+	var gated_ok: bool = true
+	var tier_only_ok: bool = true
+	for level in LevelLibrary.load_levels():
+		if level.is_endless:
+			continue
+		var p50: int = level.star_2_threshold()
+		var p85: int = level.star_3_threshold()
+		if level.is_revive_star_gated():
+			gated.append(level.level_number)
+			# Round hedefleri tutunca biter → kazanma skoru ≥ target_score.
+			var s: int = level.target_score
+			if level.stars_earned(true, s) != 3 or level.stars_earned(true, s, true) != 2 \
+					or level.stars_earned(true, s + 5000) != 3 or level.stars_earned(true, s + 5000, true) != 2 \
+					or level.stars_earned(false, s, true) != 0 or level.stars_earned(false, s) != 0:
+				gated_ok = false
+				print("    gated fark: L%d" % level.level_number)
+		else:
+			for pair: Array in [[0, 1], [p50 - 1, 1], [p50, 2], [p85 - 1, 2], [p85, 3], [p85 + 3000, 3]]:
+				var sc: int = int(pair[0])
+				var want: int = int(pair[1])
+				if level.stars_earned(true, sc) != want or level.stars_earned(true, sc, true) != want \
+						or level.stars_earned(false, sc, true) != 0:
+					tier_only_ok = false
+					print("    tier-only fark: L%d skor %d" % [level.level_number, sc])
+	_c("kapsam: skor hedefi ≥ 2★ eşiği olan level'lar %s (beklenen %s)" % [str(gated), str(REVIVE_GATED_LEVELS)],
+		gated == REVIVE_GATED_LEVELS)
+	_c("skor hedefli level'lar: devamsız kazanma 3★, devamlı kazanma 2★, kayıp 0 (her skorda)", gated_ok)
+	_c("tier-only level'lar: eşikler aynen (1/2/3★ p50 / p85 sınırlarında), devam yıldızı DEĞİŞTİRMEZ", tier_only_ok)
+	var endless: LevelData = LevelLibrary.load_endless()
+	_c("sonsuz: yıldız yok, devam kuralı yok", not endless.is_revive_star_gated()
+		and endless.stars_earned(true, 9999, true) == 0 and endless.stars_earned(true, 9999) == 0)
+
+	# Gerçek Main: devam board'dan okunur; kayıt yalnız yükselir (record_stars max — değişmedi).
+	_delete_save()
+	SaveManager.load_game()
+	SaveManager.data["onboarding_completed"] = true
+	SaveManager.data["last_login_date"] = Time.get_date_string_from_system()
+	SaveManager.data["highest_level_unlocked"] = 11
+	SaveManager.save_game()
+	_main = MAIN_SCENE.instantiate()
+	add_child(_main)
+	await _settle(2)
+	var l10: LevelData = _level(10)
+	var l9: LevelData = _level(9)
+
+	# 1) L10 gerçek devamla kazanma → 2★ (sonuç ekranı + kayıt).
+	_c("L10 devam kuralında, L9 (tier-only) değil", l10.is_revive_star_gated() and not l9.is_revive_star_gated())
+	var revived: bool = await _play_revived_win(l10, l10.target_score)
+	_c("L10: gerçek devam akışı (teklif → grant_revive) — board 1 devam saydı", revived)
+	_c("L10 devamlı kazanma: kayıtlı yıldız 2 (aldı %d), diskte de 2" % SaveManager.stars_for_level(10),
+		SaveManager.stars_for_level(10) == 2
+		and int((_read_save_file().get("level_stars", {}) as Dictionary).get("10", 0)) == 2)
+	_c("  … sonuç ekranı 2★ gösterdi (aldı %d)" % _main._result._stars.earned(),
+		_main._result.visible and _main._result._stars.earned() == 2)
+	await _leave_round()
+
+	# 2) L10 devamsız kazanma → 3★ (kayıt 2 → 3 yükselir).
+	await _play_round(l10, true, 0, l10.target_score, true)
+	_c("L10 devamsız kazanma: board 0 devam, kayıtlı yıldız 3 (aldı %d)" % SaveManager.stars_for_level(10),
+		_main._board.revives_used() == 0 and SaveManager.stars_for_level(10) == 3)
+	_c("  … sonuç ekranı 3★ gösterdi (aldı %d)" % _main._result._stars.earned(),
+		_main._result.visible and _main._result._stars.earned() == 3)
+	await _leave_round()
+
+	# 3) Tekrar devamlı kazanma: bu round 2★, kayıtlı en iyi 3★ korunur (yalnız yükselir).
+	await _play_revived_win(l10, l10.target_score)
+	_c("L10 tekrar devamlı: sonuç 2★, kayıtlı en iyi 3★ KORUNDU", _main._result._stars.earned() == 2
+		and SaveManager.stars_for_level(10) == 3)
+	await _leave_round()
+
+	# 4) Tier-only L9: devamla p85 skoru yine 3★ (değişmedi).
+	var revived_9: bool = await _play_revived_win(l9, l9.star_3_threshold())
+	_c("L9 (tier-only) devamlı kazanma p85 skorla 3★ (aldı sonuç %d, kayıt %d)"
+		% [_main._result._stars.earned(), SaveManager.stars_for_level(9)],
+		revived_9 and _main._result._stars.earned() == 3 and SaveManager.stars_for_level(9) == 3)
+	await _leave_round()
+
+	var main_src: String = _strip_comments(FileAccess.get_file_as_string("res://scripts/main.gd"))
+	var save_src: String = _strip_comments(FileAccess.get_file_as_string("res://scripts/autoload/save_manager.gd"))
+	_c("Main yıldızı board'un devam sayısıyla hesaplar; kayıt devamı bilmez",
+		main_src.contains("_board.revives_used() > 0") and main_src.contains("stars_earned(won, score, revived)")
+		and not save_src.contains("revive"))
+	_main.queue_free()
+	_main = null
+	await _settle(2)
+	_sections_done += 1
+
+
+## Round kur, board'u GERÇEK devam yoluna sok (taşma → teklif → Main.grant_revive), sonra hedef skorla kazan ve
+## sonuç ekranını bekle. Dönüş: devam gerçekten sayıldı mı.
+func _play_revived_win(level: LevelData, score: int) -> bool:
+	_main._start_level(level)
+	await _settle(2)
+	_main._board._trigger_overflow_fail()
+	await _settle(1)
+	var offered: bool = _main._revive.visible and _main._board.is_fail_pending()
+	var granted: bool = _main.grant_revive()
+	await _settle(1)
+	var counted: bool = _main._board.revives_used() == 1 and not _main._board.is_fail_pending()
+	GameState.add_score(score)
+	_main._board._finish(true)
+	await _settle(1)
+	await get_tree().create_timer(_main.RESULT_DELAY + 0.3).timeout
+	await _settle(2)
+	return offered and granted and counted
 
 
 ## Round kur, `merges` gerçek merge kaydı, skor, bitir. `wait_result`: sonuç ekranı

@@ -331,20 +331,25 @@ yer.
 >
 > Sonsuz modda yıldız yok; sadece skor ve kişisel rekor.
 >
-> **Skor hedefli level'larda istisna (L8 ve L10):** bu iki level'ın bitirme
-> koşulu ayrıca bir skor eşiği içeriyor ve ikisinde de bu eşik, hedef tier'ın
-> p85 yıldız eşiğinin çok üstünde kalıyor:
+> **Skor hedefli level'lar — devam kuralı (owner kararı 2026-11-01, seçenek b — KİLİTLİ):**
+> round iki hedef de tutunca bittiği için, skor hedefi hedef tier'ın **2★ eşiğine (p50) eşit ya da
+> üstünde** olan level'da her kazanma zaten ≥ 2★ ve bugünkü tüm bu level'larda skor hedefi p85'in de
+> üstünde → eskiden **her kazanma 3★** idi (tier eşikleri ayırt etmiyordu). Bu level'larda:
 >
-> | level | bitirme koşulu | 3★ eşiği (p85) | sonuç |
-> |---|---|---|---|
-> | 8 | tier 7 + skor ≥ 6750 | 2430 | tamamlamak her zaman 3★ |
-> | 10 | tier 8 + skor ≥ 5000 | 4990 | tamamlamak her zaman 3★ |
+> - **3★** — devam (revive) KULLANMADAN kazan
+> - **2★** — en az bir devam kullanarak kazan
+> - (kayıp 0★; tier eşikleri yine hesaplanır, devam yalnız üst sınırı 2★'a indirir — bugünkü level'larda
+>   sonuç tam olarak 3★ / 2★)
 >
-> Bu kasıtlı ve **formüle istisna eklenmedi.** İkisi de skor biriktirmeyi
-> gerektiren level'lar; bitirmek başlı başına üst düzey başarı sayılıyor.
-> Yıldız sistemi asıl ayırt edici işini diğer sekiz level'da yapıyor.
-> (M8 notu: L8'e skor eşiği eklenirken bu çakışma tekrar ölçüldü, formülü
-> zorlamak yerine istisna kapsamı genişletildi.)
+> Kapsam level verisinden türer (`LevelData.is_revive_star_gated()`: skor hedefi > 0 VE ≥ hedef tier'ın p50'si;
+> kod listesi yok). 2026-11-01 level verisiyle **12 level:** L8, L10, L13, L15, L16, L19, L22, L24, L25, L26,
+> L28, L30. Skor hedefi olmayan (tier-only) level'lar ve eşikleri **aynen**; devam onlarda yıldızı
+> değiştirmez. "Devam kullanıldı" yalnız o round'un board'undan okunur (`GameBoard.revives_used()`), kayda
+> yazılmaz; kayıtlı yıldız yine **en iyi** değerdir (yalnız yükselir — devamlı tekrar 3★'ı düşürmez).
+> Sonuç ekranı / harita yalnız yıldız sayısını gösterir; yeni metin / UI yok.
+> *(Tarihsel: M3–M8'de bu çakışma yalnız L8 ve L10'da vardı ve "formüle istisna eklenmedi — bitirmek her
+> zaman 3★" diye kabul edilmişti; 11–30 eklenince kapsam 12 level'a çıktı ve owner 2026-11-01'de bu kuralı
+> seçti.)*
 >
 > Eşikler `TierConfig.SCORE_P50` / `SCORE_P85` dizilerinde sabit duruyor —
 > percentile kapalı formülle çıkmadığı için koddan hesaplanamıyor. **Merge puan
@@ -1775,7 +1780,10 @@ oyuncu devam istemedi, ya da devam hakkı kalmadı.
 ### 11.5 Kazanma ve sonsuz mod
 
 Devam kullanıldıktan sonra level kazanılırsa **normal kazanma**: normal
-yıldız, normal sandık, normal merge ödülleri. **Devam cezası YOK.**
+yıldız, normal sandık, normal merge ödülleri. **Devam cezası YOK** — tek
+istisna (owner kararı 2026-11-01, seçenek b, §5.1): skor hedefi ≥ 2★ eşiği
+olan level'larda (bugün 12 level) devamlı kazanma **2★**, 3★ devamsız kazanma
+ister. Tier-only level'larda yıldız devamdan etkilenmez.
 
 Sonsuz modda revive aynen çalışır (kodda `is_endless` dalı yoktur); rekor
 kaydı yine tek `round_finished` sinyaline bağlı olduğu için mevcut endless

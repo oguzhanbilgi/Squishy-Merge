@@ -36,15 +36,28 @@ func star_3_threshold() -> int:
 	return TierConfig.score_p85(target_tier)
 
 
-## Sonsuz modda yıldız yok — sadece skor ve rekor.
-func stars_earned(won: bool, score: int) -> int:
+## Owner kararı 2026-11-01 (seçenek b, GAME_DESIGN §5.1): skor hedefi hedef tier'ın 2★ eşiğine (p50)
+## eşit / üstündeyse round hedefleri tutunca bittiği için her kazanma ≥ 2★ (bugün hepsi p85'in de üstünde →
+## her kazanma 3★) — tier eşikleri ayırt etmez. Bu level'larda 3★ devamsız (revive kullanmadan) kazanmayı ister.
+## Yalnız level verisinden türer (liste yok) — yeni / düzenlenen .tres kendiliğinden doğru sınıflanır.
+func is_revive_star_gated() -> bool:
+	return not is_endless and has_score_target() and target_score >= star_2_threshold()
+
+
+## Sonsuz modda yıldız yok — sadece skor ve rekor. `revived`: bu round'da en az bir devam (revive) kullanıldı;
+## yalnız `is_revive_star_gated()` level'larda etkili — orada yıldız en fazla 2★ (skor hedefi ≥ p50 olduğu için
+## devamlı kazanma tam 2★). Tier-only level'larda eşikler aynen.
+func stars_earned(won: bool, score: int, revived: bool = false) -> int:
 	if is_endless or not won:
 		return 0
+	var stars: int = 1
 	if score >= star_3_threshold():
-		return 3
-	if score >= star_2_threshold():
-		return 2
-	return 1
+		stars = 3
+	elif score >= star_2_threshold():
+		stars = 2
+	if revived and is_revive_star_gated():
+		stars = mini(stars, 2)
+	return stars
 
 
 func has_score_target() -> bool:
