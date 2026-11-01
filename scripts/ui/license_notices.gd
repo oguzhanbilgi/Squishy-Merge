@@ -26,6 +26,7 @@ const FONTS: Array[Dictionary] = [
 const PLUGINS: Array[Dictionary] = [
 	{"name": "Godot AdMob Plugin", "copyright": ["2025 Cengiz (https://github.com/cengiz-pz) and Godot Engine Community SDK Integrations"], "license": "Expat"},  # i18n-ok: özel ad / telif
 	{"name": "Godot Google Play Billing", "copyright": ["2020 Godot Engine contributors"], "license": "Expat"},  # i18n-ok: özel ad / telif
+	{"name": "Godot In-app Review Plugin", "copyright": ["2024-present Cengiz (https://github.com/cengiz-pz)"], "license": "Expat"},  # i18n-ok: özel ad / telif
 ]
 
 const ASSETS: Array[Dictionary] = [

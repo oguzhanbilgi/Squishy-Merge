@@ -101,6 +101,7 @@ func _ready() -> void:
 	_test_tfat_api()
 	_test_age_band_routing_gate()
 	_test_notification_permissions()
+	_test_review_prompt()
 	await _test_privacy_policy_row()
 
 	for key in KEYSTORE_ENV:
@@ -1322,6 +1323,72 @@ func _test_age_band_routing_gate() -> void:
 ## (SCHEDULE_EXACT_ALARM, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) squishy_release export eklentisince birleşik
 ## manifest'ten silinir; oyun kodu kesin alarm / pil optimizasyonu API'lerini hiç çağırmaz. (Gerçek APK'da doğrulama:
 ## factory preview + manifest grep — bu test kaynak sözleşmesini tutar.)
+## Değerlendirme istemi (owner 2026-11-01, GAME_DESIGN §5.4.3): eklenti etkin + kurallar (yalnız galibiyet, 5 level,
+## 60 gün) sahte arka uçla. Kayıt bellekte geçici değişir ve geri alınır; durum dosyası silinir.
+class _FakeReview extends RefCounted:
+	signal review_info_generated()
+	signal review_info_generation_failed()
+	signal review_flow_launched()
+	signal review_flow_launch_failed()
+	var generated: int = 0
+	var launched: int = 0
+
+	func generate_review_info() -> void:
+		generated += 1
+		review_info_generated.emit()
+
+	func launch_review_flow() -> void:
+		launched += 1
+		review_flow_launched.emit()
+
+
+func _test_review_prompt() -> void:
+	print("-- §5.4.3: uygulama içi değerlendirme istemi")
+	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
+	var cfg: String = FileAccess.get_file_as_string("res://addons/InappReviewPlugin/plugin.cfg")
+	_c("değerlendirme eklentisi [editor_plugins]'de etkin, sürüm 5.2 (iki AAR var)",
+		enabled.has("res://addons/InappReviewPlugin/plugin.cfg") and cfg.contains("version=\"5.2\"")
+		and FileAccess.file_exists("res://addons/InappReviewPlugin/bin/release/InappReviewPlugin-release.aar")
+		and FileAccess.file_exists("res://addons/InappReviewPlugin/bin/debug/InappReviewPlugin-debug.aar"))
+	var day: int = 86400
+	_c("due: 5 level bitmeden hayır, sonra ilk kez evet", not ReviewPrompt.due(5, 1000 * day, 0) and ReviewPrompt.due(6, 1000 * day, 0))
+	_c("due: 60 gün dolmadan hayır, 60. gün evet", not ReviewPrompt.due(20, 1000 * day, 941 * day)
+		and ReviewPrompt.due(20, 1000 * day, 940 * day))
+	if FileAccess.file_exists(ReviewPrompt.STATE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ReviewPrompt.STATE_PATH))
+	var saved_highest: Variant = SaveManager.data.get("highest_level_unlocked", null)
+	var prompt := ReviewPrompt.new()
+	var fake := _FakeReview.new()
+	prompt.use_backend(fake)
+	SaveManager.data["highest_level_unlocked"] = 12
+	prompt.note_round(false, true)
+	_c("kayıptan sonra sorulmaz", not prompt.maybe_request() and fake.generated == 0)
+	prompt.note_round(true, false)
+	_c("sonsuz / meydan okuma galibiyetinden sonra sorulmaz", not prompt.maybe_request() and fake.generated == 0)
+	SaveManager.data["highest_level_unlocked"] = 4
+	prompt.note_round(true, true)
+	_c("ilk 5 level bitmeden sorulmaz", not prompt.maybe_request() and fake.generated == 0)
+	SaveManager.data["highest_level_unlocked"] = 12
+	prompt.note_round(true, true)
+	_c("level galibiyeti (12. level açık) → Google penceresi bir kez istendi", prompt.maybe_request()
+		and fake.generated == 1 and fake.launched == 1 and ReviewPrompt.last_asked() > 0)
+	prompt.note_round(true, true)
+	_c("60 gün dolmadan ikinci galibiyette sorulmaz", not prompt.maybe_request() and fake.generated == 1)
+	_c("hak tek kullanımlık: note_round olmadan sorulmaz", not prompt.maybe_request() and fake.generated == 1)
+	prompt.free()
+	if saved_highest == null:
+		SaveManager.data.erase("highest_level_unlocked")
+	else:
+		SaveManager.data["highest_level_unlocked"] = saved_highest
+	if FileAccess.file_exists(ReviewPrompt.STATE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ReviewPrompt.STATE_PATH))
+	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
+	_c("Main: istem yalnız sonuç kapanışındaki güvenli anda, bildirim izni sorulmadıysa",
+		main_src.contains("_review_prompt.note_round(won, _round_kind == RoundKind.NORMAL and not _current_level.is_endless)")
+		and main_src.contains("if not permission_due:
+		_maybe_request_review()"))
+
+
 func _test_notification_permissions() -> void:
 	print("-- §5.4.2: bildirim eklentisi + kısıtlı izinlerin silinmesi")
 	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())

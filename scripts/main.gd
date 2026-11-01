@@ -142,6 +142,7 @@ var _age_band: int = AgeGate.Band.UNKNOWN
 var _age_panel: CanvasLayer
 ## Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): yerel bildirim; masaüstünde no-op.
 var _reminder: DailyReminder
+var _review_prompt: ReviewPrompt
 ## Analitik (owner 2026-10-28, GAME_DESIGN §5.12): 13+ bant + UMP izniyle; masaüstünde no-op.
 var _analytics: Analytics
 ## TASK/046.1: yaş ekranı açılırken bırakılan reklam yüzeyi (kapanınca geri gelir); -1 = yok.
@@ -344,6 +345,10 @@ func _ready() -> void:
 	_reminder.name = "DailyReminder"
 	add_child(_reminder)
 	_settings.notifications_toggled.connect(_reminder.refresh.unbind(1))
+	# Değerlendirme istemi (§5.4.3): yalnız level galibiyetinden sonra, aynı güvenli anda.
+	_review_prompt = ReviewPrompt.new()
+	_review_prompt.name = "ReviewPrompt"
+	add_child(_review_prompt)
 	# Analitik (§5.12): rıza + yaş kaynağı reklam yöneticisi; reklam / tutorial / günlük ödül olaylarını kendisi dinler.
 	_analytics = Analytics.new()
 	_analytics.name = "Analytics"
@@ -2157,6 +2162,8 @@ func _on_round_finished(won: bool) -> void:
 	if _round_finalized:
 		return
 	_round_finalized = true
+	if _review_prompt != null:
+		_review_prompt.note_round(won, _round_kind == RoundKind.NORMAL and not _current_level.is_endless)
 	# TASK/048: gecikmeli sonuç / geçiş reklamı BU round'un — nesil gecikmeden ÖNCE yakalanır.
 	var generation: int = _round_generation
 	# Round gerçekten bitti: teklif penceresi her hâlükârda kapanır (kazanma
@@ -2428,7 +2435,10 @@ func _on_exit_pressed() -> void:
 	_clear_board()
 	# Oyundan çıkınca haritaya dönülür — oynanan yerin yanına.
 	_show_tab(1)
+	var permission_due: bool = _reminder != null and DailyReminder.permission_due()
 	_maybe_request_notification_permission()
+	if not permission_due:
+		_maybe_request_review()
 
 
 ## §5.4.2: bildirim izni (Android 13+) tek sefer — ilk kazanılan level'dan sonra sonuç kapanıp kabuğa dönülünce. Oyun,
@@ -2446,3 +2456,19 @@ func _maybe_request_notification_permission() -> void:
 		if layer != null and layer.visible:
 			return
 	_reminder.maybe_request_permission()
+
+
+## §5.4.3: değerlendirme istemi — bildirim izniyle aynı güvenli an (oyun / tutorial / sonuç / reklam / pencere yok).
+## Kural ve 60 günlük aralık ReviewPrompt'ta; bu an kaçarsa hak düşer (bir sonraki galibiyet yeniden dener).
+func _maybe_request_review() -> void:
+	if _review_prompt == null:
+		return
+	if (_board != null and is_instance_valid(_board)) or is_tutorial_active() or _result.visible 			or (_ads != null and _ads.fullscreen_ad_active()):
+		_review_prompt.note_round(false, false)
+		return
+	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
+			_challenge_sheet, _age_panel]:
+		if layer != null and layer.visible:
+			_review_prompt.note_round(false, false)
+			return
+	_review_prompt.maybe_request()

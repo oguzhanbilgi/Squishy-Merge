@@ -596,6 +596,15 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
   `tools:node="remove"`); hatırlatıcı kesin olmayan alarmla gelir (birkaç dakika kayabilir).
   Kalan: POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED (yeniden başlatmada yeniden kurma), WAKE_LOCK.
 
+### 5.4.3 Uygulama içi değerlendirme istemi (owner kararı 2026-11-01 — rakip analizi)
+
+Google Play'in kendi değerlendirme penceresi (In-App Review API; `addons/InappReviewPlugin`, godot-inapp-review v5.2,
+MIT; `ReviewPrompt`, Main sahibi). Oyun kendi "bizi puanla" penceresini GÖSTERMEZ, ödül vermez, puana göre yönlendirme
+yapmaz. İstem yalnız: **normal bir level KAZANILDIKTAN sonra** sonuç kapanıp kabuğa dönülünce (bildirim izniyle aynı
+güvenli an; oyun / tutorial / sonuç / reklam / pencere yokken), **ilk kez en az 5 level bitince** (`highest_level_unlocked`
+≥ 6), sonra **en erken 60 gün** arayla. Bildirim izni aynı anda sorulduysa beklenir. Durum `user://review_prompt.cfg`
+(oyun kaydı değil). Pencerenin gerçekten gösterilmesine Google kendi kotasıyla karar verir.
+
 ### 5.5 Level haritası
 - Level'lar bir yol üzerinde sıralı düğümler; kilitli level bulanık/gri,
   açılınca kısa bir "unlock" animasyonu
@@ -634,7 +643,7 @@ koleksiyona girer (vitrine otomatik eklenmez; gameplay'i değiştirmez).
 > - **Dürüst etiketler (Mağaza):** "EN AVANTAJLI" ve "+N%" yalnız Play'in GERÇEK fiyatından hesaplanır
 >   (`IapCatalog.value_labels`, aynı para birimi; bilinmiyorsa etiket yok). USD tabanında: Küçük 400/$0.99 = 404,0 Hamur/$
 >   taban → **Büyük 1.200/$1.99 = 603,0/$ → +49 %** (istenen "+50 %" matematikte TUTMUYOR: 1,4925; bu yüzden +49 %),
->   **Dev 3.000/$3.99 = 751,9/$ → +86 % + EN AVANTAJLI**; güç: Mini 12/$0.99 taban → Süper 24/$1.99 −0,5 % (etiket yok),
+>   **Dev 3.000/$3.99 = 751,9/$ → +86 % + EN AVANTAJLI**; güç: Mini 12/$0.99 taban → Süper 24/**$1.79** (owner 2026-11-01; önce $1.99 = −0,5 %, almak için neden yoktu) → **+10 %** (taban aşağı yuvarlanır),
 >   **Mega 48/$2.99 → +32 % + EN AVANTAJLI**. Etiketler %5 altında gösterilmez.
 > - Nazik Reklamları Kaldır önerisi §12.4.
 
