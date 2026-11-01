@@ -15,7 +15,7 @@
 ## Product
 Fizik tabanlı (Suika Game / watermelon-game tarzı) squishy dumpling
 birleştirme mobil oyunu. Üstten kaba düşen dumpling'ler aynı tier'da
-çarpışınca birleşip bir üst tier'a evriliyor. 10 sabit level + level 10
+çarpışınca birleşip bir üst tier'a evriliyor. 30 sabit level (harita sayfaları 1–10 / 11–20 / 21–30) + level 10
 sonrası açılan sonsuz mod. Tema: sevimli/kawaii squishy dumpling
 karakterleri, ASMR/rahatlatıcı his.
 
@@ -47,9 +47,9 @@ sevenler. Kısa oturumlarla (30–90 sn round) oynamayı tercih eden kullanıcı
   kanıtı ister. Koleksiyon parçaları doğrudan ücretli SKU olarak satılmaz (satın alınan Hamur ile alınabilir). **Owner kararı
   2026-10-28:** +Reklamsız + Hamur paketi, Avantaj Paketi (Başlangıç teklifinin takibi), Hamur Kavanozu (§5.6.1); Başlangıç
   penceresi ilk kaybedilen round'da başlar; dürüst değer etiketleri; nazik Reklamları Kaldır önerisi (GAME_DESIGN §5.6,
-  §12.4; bayrak hâlâ KAPALI). Oyun
-  **İngilizce varsayılan** (telefon Türkçe olsa bile ilk açılış `en`), **Türkçe ikinci dil** (Ayarlar → Language / Dil;
-  yeniden başlatmadan; tercih kalıcı). Aşağıdaki "Güç Paketi HENÜZ KURULMADI" ve Türkçe-öncelikli varsayımlar bu kararla
+  §12.4; ücretli mağaza bayrağı vc5'ten beri AÇIK — owner 2026-10-31, A36 lisans-test kanıtı). Oyun
+  **7 dil** (en, tr, es, de, fr, it, id; owner 2026-10-28): ilk açılış telefonun dili, desteklenmiyorsa `en`; Ayarlar → Language / Dil
+  (yeniden başlatmadan; tercih kalıcı). *(2026-10-20 kaydı: İngilizce varsayılan + Türkçe — tarihsel.)* Aşağıdaki "Güç Paketi HENÜZ KURULMADI" ve Türkçe-öncelikli varsayımlar bu kararla
   geçersiz; tarihsel olarak korunur.
 - *(Tarihsel, 2026-10-20 öncesi:)* Gerçek para **Güç Paketi** planlanıyor ama **HENÜZ KURULMADI** — Play
   Billing yok, fiyat/product ID yok. Koleksiyon parçaları (eski "skin") hiçbir
@@ -93,6 +93,16 @@ alınacak — şimdi tahmin/vaat yok.
 **Kanonik durum — 2026-10-18.** Bugünün gerçeği bu bölüm +
 [Current release blockers](#current-release-blockers) +
 [Next action](#next-action); aşağıdaki "Milestone tarihçesi" değil.
+
+- **2026-11-01 — vc5 kapalı testte + rakip / boşluk analizi düzeltmeleri (`sprint/integration-wave4`, yerel, main'de DEĞİL):**
+  vc5 (10e94da, ücretli mağaza AÇIK, A36 lisans-test kanıtı) owner onayıyla Play API'den **alpha (kapalı test)**
+  kanalına yüklendi, `completed`; production / açık test boş. Analiz sonrası: mağaza metni 7 dilde oyunla eşleşti
+  (30 level, 11 ürün, tam ekran reklam tur ortasında yok), mağaza araçları 7 dil + 7 dilde 56 ekran görüntüsü
+  (`build/factory/store/play`, Play'e henüz SENKRON EDİLMEDİ — owner onayı), 7 tekrar eden level farklılaştırıldı
+  (GAME_DESIGN §3.1) + tekrar koruması, Ayarlar'a **Bize ulaşın** (mailto) + **Lisanslar** (Godot MIT, motor üçüncü
+  taraf bildirimleri, font OFL, varlık kredileri), Endonezce `in_ID` → `id`. **Owner kararı bekleyen:** skor hedefli 12
+  level'da yıldız kuralı (her galibiyet 3★), Süper Güç Paketi değeri, uygulama içi değerlendirme istemi (eklenti), skor
+  tablosu / bulut kayıt (non-goal), başlık ASO'su, Data safety (AdMob / Firebase), lisans-test listesi.
 
 - **Analitik — owner kararı 2026-10-28 (non-goal kaldırıldı; `sprint/integration-wave4`):** Firebase Analytics,
   birinci taraf Godot Android eklentisi `addons/SquishyAnalytics` (Java kaynağı `android_plugins/squishy_analytics/`,

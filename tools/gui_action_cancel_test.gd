@@ -427,6 +427,9 @@ func _map() -> void:
 		"8": 3, "9": 3, "10": 3}})
 	await _tab(1)
 	map = _main._screens[1]
+	# 30 level / 3 sayfa (2026-10-28): highest 11 haritayı 11–20 sayfasında açar; Sonsuz madalyonu 1–10 sayfasının sonunda.
+	map.show_page(0)
+	await _wait_settled()
 	var endless: Button = map.endless_node()
 	_watch(endless, "endless")
 	_mark()
@@ -436,6 +439,8 @@ func _map() -> void:
 	_c("C9 Sonsuz basılı + GERİ + bırak: Ana Sayfa, round başlamadı", not _board_live() and _main._active_tab == 0
 		and _count("endless.pressed") == 0)
 	await _tab(1)
+	map.show_page(0)   # Haritaya dönüş giriş sayfasını (11–20) yeniden açar
+	await _wait_settled()
 	endless = map.endless_node()
 	_watch(endless, "endless")
 	await _gesture(endless, "focus")
@@ -1365,6 +1370,8 @@ func _ownership_sweep() -> void:
 		"8": 3, "9": 3, "10": 3}})
 	var home: CanvasLayer = _main._screens[0]
 	var map: CanvasLayer = _main._screens[1]
+	map.show_page(0)   # Sonsuz madalyonu 1–10 sayfasında (highest 11 → giriş sayfası 11–20)
+	await _wait_settled()
 	var shop: CanvasLayer = _main._screens[3]
 	var profile: CanvasLayer = _main._screens[4]
 	var settings: CanvasLayer = _main._settings
