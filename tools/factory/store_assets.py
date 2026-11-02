@@ -21,10 +21,13 @@ import sys
 
 from PIL import Image, ImageFilter
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import store_marketing  # noqa: E402  framed marketing shots (owner 2026-11-02)
+
 LOCALES = {"en": "en-US", "tr": "tr-TR", "es": "es-ES", "de": "de-DE", "fr": "fr-FR", "it": "it-IT", "id": "id"}  # every in-game language
 LIMITS = {"title": 30, "short_description": 80, "full_description": 4000}
 SHOTS = [  # (name, set, chooser)
-    ("01_merge", "play", "combo"),
+    ("01_merge", "play", "big_merge"),   # owner 2026-11-02: a full board + big combo badge, not an early empty board
     ("02_gameplay", "play", "board"),
     ("03_dumpling_king", "play", "king"),
     ("04_home", "home", "01_home_"),
@@ -42,6 +45,12 @@ def sha(path):
 def pick(raw_dir, kind):
     files = sorted(glob.glob(os.path.join(raw_dir, "*.png")))
     names = [os.path.basename(f) for f in files]
+    if kind == "big_merge":
+        # right after a T7 merge (f03 = the combo badge at full size) in the middle of the run: board full, King not yet
+        hits = [f for f, n in zip(files, names) if re.search(r"_merge_t7_t\d+s_f03", n)]
+        if hits:
+            return hits[len(hits) // 2]
+        kind = "combo"
     if kind == "combo":
         best = None
         for f, n in zip(files, names):
@@ -188,6 +197,8 @@ def main():
         problems += ["%s: %s" % (kind, e) for e in errs]
         manifest["graphics"][kind] = {"file": os.path.relpath(p, play).replace("\\", "/"), "sha256": sha(p)}
 
+    cap_path = os.path.join(repo, "store", "screenshot_captions.json")
+    captions = json.load(open(cap_path, encoding="utf-8")) if os.path.exists(cap_path) else {}
     for lang, loc in LOCALES.items():
         d = os.path.join(play, "screenshots", loc)
         os.makedirs(d)
@@ -199,7 +210,12 @@ def main():
                 problems.append("%s %s missing" % (loc, name))
                 continue
             dst = os.path.join(d, name + ".png")
-            Image.open(src).convert("RGB").save(dst, optimize=True)
+            text = captions.get(loc, {}).get(name, "")
+            if text:   # real game frame inside a phone, caption on top (store_marketing.py)
+                store_marketing.compose(repo, src, text, dst, variant=[n for n, _, _ in SHOTS].index(name))
+            else:
+                problems.append("%s %s: no caption in store/screenshot_captions.json" % (loc, name))
+                Image.open(src).convert("RGB").save(dst, optimize=True)
             info, errs = check_image(dst, "shot")
             rows.append(("%s %s" % (loc, name), info + " <- " + os.path.basename(src), "OK" if not errs else "FAIL " + "; ".join(errs)))
             problems += ["%s %s: %s" % (loc, name, e) for e in errs]

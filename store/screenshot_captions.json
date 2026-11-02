@@ -1,0 +1,73 @@
+{
+  "_note": "Store screenshot captions (owner 2026-11-02): one short, cute line per framed shot, per Play locale. No ranking / price / promo words (Play metadata policy). Keys = store_assets.py SHOTS names.",
+  "en-US": {
+    "01_merge": "Drop & merge cute dumplings!",
+    "02_gameplay": "Squishy, relaxing physics",
+    "03_dumpling_king": "Grow the Dumpling King!",
+    "04_home": "Daily rewards & chests",
+    "05_map": "30 sweet levels to explore",
+    "06_challenge": "A fresh challenge every day",
+    "07_collection": "Collect 20 cute Squishies",
+    "08_profile": "Show off your favorites"
+  },
+  "tr-TR": {
+    "01_merge": "Sevimli dumpling'leri birleştir!",
+    "02_gameplay": "Yumuşacık, rahatlatıcı fizik",
+    "03_dumpling_king": "Dumpling Kralı'na ulaş!",
+    "04_home": "Günlük ödüller ve sandıklar",
+    "05_map": "Keşfedilecek 30 tatlı bölüm",
+    "06_challenge": "Her gün yeni bir meydan okuma",
+    "07_collection": "20 sevimli Squishy topla",
+    "08_profile": "Favorilerini sergile"
+  },
+  "es-ES": {
+    "01_merge": "¡Suelta y fusiona dumplings!",
+    "02_gameplay": "Física blandita y relajante",
+    "03_dumpling_king": "¡Crea al Rey Dumpling!",
+    "04_home": "Premios diarios y cofres",
+    "05_map": "30 niveles adorables",
+    "06_challenge": "Un reto nuevo cada día",
+    "07_collection": "Colecciona 20 Squishies",
+    "08_profile": "Presume de tus favoritos"
+  },
+  "de-DE": {
+    "01_merge": "Lass süße Dumplings verschmelzen!",
+    "02_gameplay": "Weiche, entspannende Physik",
+    "03_dumpling_king": "Erschaffe den Dumpling-König!",
+    "04_home": "Tägliche Belohnungen & Truhen",
+    "05_map": "30 süße Level warten",
+    "06_challenge": "Jeden Tag eine neue Challenge",
+    "07_collection": "Sammle 20 süße Squishies",
+    "08_profile": "Zeig deine Lieblinge"
+  },
+  "fr-FR": {
+    "01_merge": "Lâche et fusionne les dumplings !",
+    "02_gameplay": "Une physique toute douce",
+    "03_dumpling_king": "Fais grandir le Roi Dumpling !",
+    "04_home": "Cadeaux du jour et coffres",
+    "05_map": "30 niveaux tout mignons",
+    "06_challenge": "Un nouveau défi chaque jour",
+    "07_collection": "Collectionne 20 Squishies",
+    "08_profile": "Montre tes favoris"
+  },
+  "it-IT": {
+    "01_merge": "Lascia cadere e unisci i dumpling!",
+    "02_gameplay": "Fisica morbida e rilassante",
+    "03_dumpling_king": "Fai crescere il Re Dumpling!",
+    "04_home": "Premi giornalieri e forzieri",
+    "05_map": "30 livelli tutti da scoprire",
+    "06_challenge": "Una nuova sfida ogni giorno",
+    "07_collection": "Colleziona 20 Squishy",
+    "08_profile": "Mostra i tuoi preferiti"
+  },
+  "id": {
+    "01_merge": "Jatuhkan & gabungkan dumpling!",
+    "02_gameplay": "Fisika empuk yang menenangkan",
+    "03_dumpling_king": "Ciptakan Raja Dumpling!",
+    "04_home": "Hadiah harian & peti harta",
+    "05_map": "30 level lucu menantimu",
+    "06_challenge": "Tantangan baru setiap hari",
+    "07_collection": "Kumpulkan 20 Squishy lucu",
+    "08_profile": "Pamerkan favoritmu"
+  }
+}
