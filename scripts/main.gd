@@ -141,6 +141,8 @@ var _ads_nudge: RemoveAdsNudge = null
 var _age_band: int = AgeGate.Band.UNKNOWN
 var _age_panel: CanvasLayer
 ## Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): yerel bildirim; masaüstünde no-op.
+## Yaş ekranı haritanın ilk kilit açma anını örttü: panel kapanınca `LevelSelect.replay_unlock`.
+var _replay_unlock_after_age: bool = false
 var _reminder: DailyReminder
 var _review_prompt: ReviewPrompt
 ## Analitik (owner 2026-10-28, GAME_DESIGN §5.12): 13+ bant + UMP izniyle; masaüstünde no-op.
@@ -583,6 +585,10 @@ func _on_age_resolved(band: int, transition: String) -> void:
 ## Yeniden giriş penceresi kapandı (vazgeç / tamam): Ayarlar açık kalır.
 func _on_age_panel_closed() -> void:
 	_refresh_age_settings_row()
+	if _replay_unlock_after_age:
+		_replay_unlock_after_age = false
+		if _active_tab == 1 and _screens[1].visible:
+			_screens[1].replay_unlock()
 
 
 ## TASK/046.1: yaş sorusu ekrandayken banner gösterilmez — yüzey NONE; panel kapanınca
@@ -692,6 +698,8 @@ func _show_tab(tab: int, auto_daily: bool = true) -> void:
 	# TASK/043: yaş bilinmiyorsa İLK güvenli kabukta nötr yaş ekranı — günlük pencereden
 	# (reklamlı girişler) ve rızadan ÖNCE.
 	if _maybe_request_age():
+		# İlk galibiyet sonrası Harita: kilit açma animasyonu panelin arkasında kaldı — kapanınca yeniden oynar.
+		_replay_unlock_after_age = tab == 1
 		return
 	# Oyundan / sonuçtan kabuğa dönüldü: günlük pencere bugün hiç
 	# gösterilmediyse (açılış oyun içindeyken ertelenmişse) şimdi.

@@ -715,6 +715,15 @@ func _animation() -> void:
 		not map._unlock_playing and not map._scroll_running()
 		and _near(map.scroll_offset(), map.focus_scroll()) and _in_band(map, _hit(map.nodes()[4]))
 		and map.trail().done_segments() == 4)
+	# 2026-11-02: zorunlu yaş ekranı ilk açılışı örttüyse Main panel kapanınca bir kez yeniden oynatır.
+	map.replay_unlock()
+	await _settle(2)
+	_c("replay_unlock: aynı açılış (level 5) bir kez daha oynar", map._unlock_playing)
+	await get_tree().create_timer(1.0).timeout
+	map.replay_unlock()
+	await _settle(2)
+	_c("  … ikinci replay_unlock bir şey yapmaz (tek sefer); patika 4 sıcak segment", not map._unlock_playing
+		and map.trail().done_segments() == 4)
 	# Süzülme sırasında dokunuş süzülmeyi durdurur (kamera oyuncunun).
 	SaveManager.data["highest_level_unlocked"] = 6
 	SaveManager.data["level_stars"] = {"1": 3, "2": 3, "3": 2, "4": 2, "5": 1}

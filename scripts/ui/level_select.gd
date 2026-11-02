@@ -174,6 +174,8 @@ var _sparkles: Array[TextureRect] = []
 ## Son tazelemede görülen en yüksek açık level. -1 = henüz görülmedi
 ## (ilk tazeleme animasyon oynatmaz). Kayda YAZILMIYOR — bellek içi.
 var _last_unlocked: int = -1
+## Bu tazelemede oynayan kilit açma (yoksa 0) — `replay_unlock` için.
+var _last_unlock_played: int = 0
 var _time: float = 0.0
 ## Açılış animasyonu oynuyor: giriş pop'u ve nefes ölçeğe dokunmaz.
 var _unlock_playing: bool = false
@@ -638,8 +640,20 @@ func refresh() -> void:
 	if entry or newly_unlocked > 0:
 		_focus_camera()
 
+	_last_unlock_played = newly_unlocked if newly_unlocked > 0 else 0
 	if newly_unlocked > 0:
 		_play_unlock(newly_unlocked)
+
+
+## Kilit açma, zorunlu yaş ekranının (TASK/043) ARKASINDA oynadıysa Main panel kapanınca bir kez yeniden oynatır
+## (ilk galibiyetten sonra haritaya ilk dönüşte oyuncu bu anı hiç görmüyordu). Yeni bir tazeleme sıfırlar.
+func replay_unlock() -> void:
+	if _last_unlock_played <= 0 or not visible:
+		return
+	var level_number: int = _last_unlock_played
+	_last_unlock_played = 0
+	_kill_animations()
+	_play_unlock(level_number)
 
 
 ## MEYDAN portalı: bugünün meydan okuması (DailyChallenge.current_view — Ana Sayfa karosuyla AYNI okuma; YAZMAZ —
