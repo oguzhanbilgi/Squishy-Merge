@@ -176,7 +176,12 @@ func _on_body_entered(body: Node) -> void:
 	# Her iki taraf da bu callback'i alır; merge'i yalnızca biri yürütsün.
 	if get_instance_id() < other.get_instance_id():
 		return
+	request_merge_with(other)
 
+
+## Merge isteği (temas callback'i ya da board'un yakınlık taraması). Çağıran kuralları denetlemiş olmalı:
+## iki parça aynı tier, ikisi de merge'de değil, max tier yalnız `annihilates_at_max` ile.
+func request_merge_with(other: Dumpling) -> void:
 	is_merging = true
 	other.is_merging = true
 	merge_requested.emit(self, other, (global_position + other.global_position) * 0.5)

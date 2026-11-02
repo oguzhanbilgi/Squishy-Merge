@@ -77,6 +77,17 @@ const DANGER_STRIPE_TEXTURE: Texture2D = preload("res://assets/visual/ui/danger_
 const DROP_BAG := preload("res://scripts/game/drop_bag.gd")
 
 const WALL_THICKNESS: float = 20.0
+## Fizik duvarı / tabanı görsel kalınlıktan KALIN (iç yüzeyler aynı yerde; yalnız dışa doğru büyür). Ölçüm
+## 2026-11-02: bir merge büyük parçayı küçük komşusunun üstüne doğurunca çözücü küçüğü tek adımda 25–30 px
+## itebiliyor; 20 px'lik duvar / tabandan kap dışına kaçış (4 / 4.340 tur). Kalın gövde parçayı geri iter.
+const PHYSICS_WALL_THICKNESS: float = 200.0
+## Fizik iki aynı tier parçayı ~0–0.5 px arayla temas raporlamadan dinlendirebiliyor (`body_entered` hiç
+## gelmez; ölçüm 2026-11-02: turların %5–9'unda, en uzun 19 s "değiyor ama birleşmiyor"). Bu pay kadar
+## yakın aynı tier çiftleri her fizik adımında aynı kuralla merge ister.
+const MERGE_PROXIMITY_SLACK: float = 1.5
+## Taşma şeridinden hâlâ hızla DÜŞEN parça tehlike sayılmaz: duvara değerek bırakılan parça ilk temasta
+## `has_landed` olur ve şeritten geçerken yanlış alarm veriyordu (ölçüm: tehlike anlarının ~%90'ı).
+const DANGER_MAX_FALL_SPEED: float = 150.0
 ## Taşma çizgisine bu süre boyunca temas edilirse round biter (GAME_DESIGN.md §1).
 const OVERFLOW_GRACE: float = 1.5
 const DROP_COOLDOWN: float = 0.4
@@ -875,12 +886,10 @@ func _build_walls() -> void:
 
 	var top: float = container_top_y()
 	var height: float = FLOOR_Y - top
-	_add_wall(Vector2(_left_x() - WALL_THICKNESS * 0.5, top + height * 0.5),
-		Vector2(WALL_THICKNESS, height))
-	_add_wall(Vector2(_right_x() + WALL_THICKNESS * 0.5, top + height * 0.5),
-		Vector2(WALL_THICKNESS, height))
-	_add_wall(Vector2(_center_x(), FLOOR_Y + WALL_THICKNESS * 0.5),
-		Vector2(level.container_width + WALL_THICKNESS * 2.0, WALL_THICKNESS))
+	var t: float = PHYSICS_WALL_THICKNESS
+	_add_wall(Vector2(_left_x() - t * 0.5, top + height * 0.5), Vector2(t, height))
+	_add_wall(Vector2(_right_x() + t * 0.5, top + height * 0.5), Vector2(t, height))
+	_add_wall(Vector2(_center_x(), FLOOR_Y + t * 0.5), Vector2(level.container_width + t * 2.0, t))
 	queue_redraw()
 
 
@@ -2401,6 +2410,8 @@ func _physics_process(delta: float) -> void:
 	if _is_finished:
 		return
 
+	_merge_resting_neighbours()
+
 	# TASK/047: son bırakıştan sonraki yatışma (yalnız meydan okumada; kararı ertelenir — aşağıdaki
 	# taşma bu adımda kesinleşirse o geçerlidir).
 	_tick_challenge_settle(delta)
@@ -2432,9 +2443,35 @@ func _physics_process(delta: float) -> void:
 func _is_overflowing() -> bool:
 	for body in _overflow_area.get_overlapping_bodies():
 		var dumpling := body as Dumpling
-		if dumpling != null and dumpling.has_landed and not dumpling.is_merging:
+		if dumpling != null and dumpling.has_landed and not dumpling.is_merging 				and dumpling.linear_velocity.y < DANGER_MAX_FALL_SPEED:
 			return true
 	return false
+
+
+func _merge_resting_neighbours() -> void:
+	var by_tier: Dictionary = {}
+	for node in _dumpling_layer.get_children():
+		var d := node as Dumpling
+		if d == null or not is_instance_valid(d) or d.is_merging or not d.has_landed or d.is_simulation_frozen():
+			continue
+		if d.tier >= TierConfig.MAX_TIER and not d.annihilates_at_max:
+			continue
+		if not by_tier.has(d.tier):
+			by_tier[d.tier] = []
+		by_tier[d.tier].append(d)
+	for group: Array in by_tier.values():
+		if group.size() < 2:
+			continue
+		var reach: float = TierConfig.radius(group[0].tier) * 2.0 + MERGE_PROXIMITY_SLACK
+		for i in group.size():
+			var a: Dumpling = group[i]
+			if a.is_merging:
+				continue
+			for j in range(i + 1, group.size()):
+				var b: Dumpling = group[j]
+				if not b.is_merging and a.global_position.distance_squared_to(b.global_position) <= reach * reach:
+					a.request_merge_with(b)
+					break
 
 
 # --- Stok 0 refill duraklaması (GAME_DESIGN.md §5.7.3) ---
