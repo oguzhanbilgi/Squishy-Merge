@@ -28,7 +28,9 @@ const MANY_ACHIEVEMENTS: String = "RES_MANY_ACHIEVEMENTS"
 const ONE_MISSION: String = "RES_ONE_MISSION"
 const MANY_MISSIONS: String = "RES_MANY_MISSIONS"
 ## TASK/061: görev rozetinin ikinci vurgusu — ödül GÖREVLER penceresinde alınır (bu şerit Hamur vermez).
-const MISSION_CLAIM_TAG: String = "UI_CLAIM"
+## 2026-11-02: "HAZIR" (durum) — "ÖDÜLÜ AL" basılabilir bir eylem gibi okunuyordu ama rozet dokunuş almaz;
+## ödül GÖREVLER penceresinden alınır.
+const MISSION_CLAIM_TAG: String = "HOME_READY"
 const FLOW_DELAY: float = 0.35
 
 var _bar: PlayerLevelBar

@@ -316,8 +316,11 @@ func _relayout() -> void:
 		top = maxf(top, _bounds.position.y + BAND_PAD)
 		bottom = minf(bottom, _bounds.end.y - BAND_PAD)
 
-	_skip.position = Vector2(view.x - EDGE - _skip.custom_minimum_size.x, top)
-	_skip.size = _skip.custom_minimum_size
+	# Gerçek yazı genişliğinden (Almanca "ÜBERSPRINGEN" 100 px'e sığmıyordu; sağ kenardan taşıyordu).
+	var skip_size := Vector2(maxf(_skip.custom_minimum_size.x, _skip.get_combined_minimum_size().x),
+		_skip.custom_minimum_size.y)
+	_skip.position = Vector2(view.x - EDGE - skip_size.x, top)
+	_skip.size = skip_size
 
 	if not _card.visible:
 		# Kartsız adım (ilk parça otururken): yalnız spot/kılavuz çizilir.

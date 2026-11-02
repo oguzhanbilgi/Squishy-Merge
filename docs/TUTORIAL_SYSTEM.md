@@ -59,9 +59,9 @@ controller karar verir; tamamlanmayı yalnız `Onboarding.complete()` yazar.
 
 | adım | metin | girdi | board | görsel |
 |---|---|---|---|---|
-| `WELCOME` | "Hoş geldin!" / "Hamurları birleştirip büyüt." · **BAŞLA** | kilitli | donuk | maskot (`tutorial_pose`) + karartma |
+| `WELCOME` | "Hoş geldin!" / "Dumpling'leri birleştirip büyüt." *(2026-11-02: "Hamur" para birimiyle karışıyordu)* · **BAŞLA** | kilitli | donuk | maskot (`tutorial_pose`) + karartma |
 | `FIRST_DROP` | "Parmağını sağa–sola sürükle, sonra bırak." | normal nişan/bırakma | oynuyor | karartma YOK, sürükleme ipucu (ray + parmak + ok) |
-| `MATCH_DROP` | "Aynı hamurları buluştur!" | normal nişan/bırakma | oynuyor | ilk T1'de altın halka + cyan kılavuz çizgisi |
+| `MATCH_DROP` | "Aynı dumpling'leri buluştur!" | normal nişan/bırakma | oynuyor | ilk T1'de altın halka + cyan kılavuz çizgisi |
 | `MERGE_SUCCESS` | "Harika!" / "Aynılar birleşip büyür." | kilitli | donuk | kısa kutlama (1,25 s, sonra otomatik) |
 | `GOAL` | "Hedefin burada." / "Birleştirerek gerekli büyüklüğe ulaş." · **DEVAM** | kilitli | donuk | HUD HEDEF plakası spot |
 | `DANGER` | "Parçaların bu çizginin üstünde kalmasına izin verme!" · **DEVAM** | kilitli | donuk | taşma çizgisi bandı spot |

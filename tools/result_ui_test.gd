@@ -40,7 +40,7 @@ extends Node
 ##             reveal bitmeden etkin (bloklamaz), rozet dokunma almaz, tek sonuç çerçevesi,
 ##             görev yoksa rozet yok; gerçek Main round'u (TEST kayıt yolunda; gerçek kayıt dosyası
 ##             bayt-aynı): Hamur = görev + sandık, çip kanonik. RESPONSIVE'de en uzun şerit (LV. 20 +
-##             en uzun başarım + "6 GÖREV TAMAMLANDI · ÖDÜLÜ AL" — TASK/061: görev Hamur'u round'da VERİLMEZ, rozet
+##             en uzun başarım + "6 GÖREV TAMAMLANDI · HAZIR" — TASK/061: görev Hamur'u round'da VERİLMEZ, rozet
 ##             yalnız GÖREVLER penceresine yönlendirir) + 3 ödül her boyutta ve A36'da.
 ##   x2        (owner kararı 2026-10-28) kazanılan sabit level: "x2 · +N" yalnız reklam hazırken; talep → token;
 ##             yanlış / ikinci callback vermez; ödül → +N tam bir kez, buton gider; ödülsüz → yeniden basılabilir;
@@ -530,13 +530,13 @@ func _test_missions() -> void:
 	var strip: ResultProgressStrip = result.progress_strip()
 	var base: Dictionary = PlayerProgression.round_summary(700, 742, [], [])
 	var cases: Array = [
-		["bir günlük", [&"daily_clear"], 0, "GÖREV TAMAMLANDI · ÖDÜLÜ AL"],
-		["bir haftalık", [&"weekly_rounds"], 0, "GÖREV TAMAMLANDI · ÖDÜLÜ AL"],
-		["günlük + haftalık", [&"daily_merges", &"weekly_merges"], 0, "2 GÖREV TAMAMLANDI · ÖDÜLÜ AL"],
+		["bir günlük", [&"daily_clear"], 0, "GÖREV TAMAMLANDI · HAZIR"],
+		["bir haftalık", [&"weekly_rounds"], 0, "GÖREV TAMAMLANDI · HAZIR"],
+		["günlük + haftalık", [&"daily_merges", &"weekly_merges"], 0, "2 GÖREV TAMAMLANDI · HAZIR"],
 		["çoklu (2 günlük + 1 haftalık)", [&"daily_merges", &"daily_rounds", &"weekly_merges"], 0,
-			"3 GÖREV TAMAMLANDI · ÖDÜLÜ AL"],
+			"3 GÖREV TAMAMLANDI · HAZIR"],
 		# Round önceki günün alınmamış ödülünü teslim etse de (özet "dough" > 0) rozet bu round'un tamamlamasını söyler.
-		["dönem teslimiyle birlikte", [&"daily_clear"], 20, "GÖREV TAMAMLANDI · ÖDÜLÜ AL"],
+		["dönem teslimiyle birlikte", [&"daily_clear"], 20, "GÖREV TAMAMLANDI · HAZIR"],
 	]
 	for entry: Array in cases:
 		var progress: Dictionary = base.duplicate(true)
@@ -558,12 +558,12 @@ func _test_missions() -> void:
 		and not result.secondary_button().disabled and _count_named(anchor, "ResultShell") == 1)
 	await _wait_reveal(result)
 	await get_tree().create_timer(1.6).timeout
-	_c("birlikte: '+38 XP' + 'SEVİYE ATLADIN! · LV. 5' + 'Başarım açıldı: Hamur Isınıyor' + '2 GÖREV TAMAMLANDI · ÖDÜLÜ AL'",
+	_c("birlikte: '+38 XP' + 'SEVİYE ATLADIN! · LV. 5' + 'Başarım açıldı: Hamur Isınıyor' + '2 GÖREV TAMAMLANDI · HAZIR'",
 		strip.gain_text() == "+38 XP" and strip.level_up_text() == "SEVİYE ATLADIN! · LV. 5"
 		and strip.achievement_text() == "Başarım açıldı: Hamur Isınıyor"
-		and strip.mission_text() == "2 GÖREV TAMAMLANDI · ÖDÜLÜ AL")
+		and strip.mission_text() == "2 GÖREV TAMAMLANDI · HAZIR")
 	_check_pills("birlikte", result)
-	_c("görev rozeti ve 'ÖDÜLÜ AL' etiketi dokunma almaz, buton değil (sonuçta talep / ikinci pencere YOK)",
+	_c("görev rozeti ve 'HAZIR' etiketi dokunma almaz, buton değil (sonuçta talep / ikinci pencere YOK)",
 		strip.mission_pill().mouse_filter == Control.MOUSE_FILTER_IGNORE and strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
 		and strip.mission_claim_tag().mouse_filter == Control.MOUSE_FILTER_IGNORE
 		and strip.mission_claim_tag().find_children("*", "BaseButton", true, false).is_empty())
@@ -609,8 +609,8 @@ func _test_missions() -> void:
 	for reward: ChestReward in result._rewards:
 		if not reward.is_skin_reward():
 			chest_dough += reward.dough
-	_c("gerçek round: 'GÖREV TAMAMLANDI · ÖDÜLÜ AL' (level görevi alınabilir), tek sonuç", strip.mission_text()
-		== "GÖREV TAMAMLANDI · ÖDÜLÜ AL" and _count_named(anchor, "ResultShell") == 1
+	_c("gerçek round: 'GÖREV TAMAMLANDI · HAZIR' (level görevi alınabilir), tek sonuç", strip.mission_text()
+		== "GÖREV TAMAMLANDI · HAZIR" and _count_named(anchor, "ResultShell") == 1
 		and Missions.is_claimable(SaveManager.missions_state(), &"daily_clear"))
 	_c("gerçek round: Hamur = önceki + yalnız sandık (%d) — görev Hamur'u YOK; çip kanonik bakiyeye vardı" % chest_dough,
 		SaveManager.dough() == dough_before + chest_dough and result.dough_text() == GameplayHud._thousands(SaveManager.dough()))
@@ -930,7 +930,7 @@ func _test_responsive() -> void:
 		await _settle(6)
 		_check_fit("%dx%d kayıp 2 ödül" % [view_size.x, view_size.y], result, 0.0)
 		await _leave()
-		# TASK/046: en uzun şerit (LV. 20 + en uzun başarım + "6 GÖREV TAMAMLANDI · ÖDÜLÜ AL") + 3 ödül.
+		# TASK/046: en uzun şerit (LV. 20 + en uzun başarım + "6 GÖREV TAMAMLANDI · HAZIR") + 3 ödül.
 		await _open_progress(LEVEL_04, true, 1230, three, _worst_progress())
 		await get_tree().create_timer(0.6).timeout
 		_check_fit("%dx%d üç rozet + 3 ödül" % [view_size.x, view_size.y], result, 0.0)
