@@ -16,17 +16,20 @@ import json
 import os
 import sys
 
-# data type -> (shared?, collection purposes, sharing purposes)   every type: collected, not ephemeral, REQUIRED
+# data type -> (shared?, collection purposes, sharing purposes, required?)   every type: collected, not ephemeral
 AD_PURPOSES = ["PSL_ANALYTICS", "PSL_FRAUD_PREVENTION_SECURITY", "PSL_ADVERTISING"]
 DECLARATION = {
     "types": {
         # AdMob (collected + shared: advertising, analytics, fraud prevention) + Firebase Analytics (analytics)
-        "PSL_APPROX_LOCATION": (True, AD_PURPOSES, AD_PURPOSES),
-        "PSL_USER_INTERACTION": (True, AD_PURPOSES, AD_PURPOSES),
-        "PSL_PERFORMANCE_DIAGNOSTICS": (True, AD_PURPOSES, AD_PURPOSES),
-        "PSL_DEVICE_ID": (True, AD_PURPOSES, AD_PURPOSES),
-        # Firebase Analytics only (automatic in_app_purchase event): collected for analytics, Google = service provider
-        "PSL_PURCHASE_HISTORY": (False, ["PSL_ANALYTICS"], []),
+        "PSL_APPROX_LOCATION": (True, AD_PURPOSES, AD_PURPOSES, True),
+        "PSL_USER_INTERACTION": (True, AD_PURPOSES, AD_PURPOSES, True),
+        "PSL_PERFORMANCE_DIAGNOSTICS": (True, AD_PURPOSES, AD_PURPOSES, True),
+        "PSL_DEVICE_ID": (True, AD_PURPOSES, AD_PURPOSES, True),
+        # Firebase Analytics only (automatic in_app_purchase event): collected for analytics. OPTIONAL: it exists only
+        # when the player buys, and the game is fully playable without buying (Play: optional when the user "can use
+        # the app without providing it" — like data "only collected when a user signs in"). Shared only when the
+        # Google Analytics "Google products & services" data sharing setting is ON (--ga-sharing on).
+        "PSL_PURCHASE_HISTORY": (False, ["PSL_ANALYTICS"], ["PSL_ANALYTICS"], False),
     },
     "encrypted_in_transit": True,
     "user_request_delete": False,
@@ -51,13 +54,14 @@ def answer(q, r, types):
         _, t, field = q.split(":")
         if t not in types:
             return ""
-        shared, cpur, spur = types[t]
+        shared, cpur, spur, required = types[t]
         if field == "PSL_DATA_USAGE_COLLECTION_AND_SHARING":
             return {"PSL_DATA_USAGE_ONLY_COLLECTED": "TRUE", "PSL_DATA_USAGE_ONLY_SHARED": "TRUE" if shared else ""}.get(r, "")
         if field == "PSL_DATA_USAGE_EPHEMERAL":
             return "FALSE"
         if field == "DATA_USAGE_USER_CONTROL":
-            return "TRUE" if r == "PSL_DATA_USAGE_USER_CONTROL_REQUIRED" else ""
+            want = "PSL_DATA_USAGE_USER_CONTROL_REQUIRED" if required else "PSL_DATA_USAGE_USER_CONTROL_OPTIONAL"
+            return "TRUE" if r == want else ""
         if field == "DATA_USAGE_COLLECTION_PURPOSE":
             return "TRUE" if r in cpur else ""
         if field == "DATA_USAGE_SHARING_PURPOSE":
@@ -77,7 +81,7 @@ def build(template, out):
             seen_types.add(r)
     if seen_types != set(types):
         problems.append("data type rows: template has %s, declaration %s" % (sorted(seen_types), sorted(types)))
-    for t, (shared, cpur, spur) in types.items():
+    for t, (shared, cpur, spur, _required) in types.items():
         mine = [x for x in body if x[0].startswith("PSL_DATA_USAGE_RESPONSES:%s:" % t)]
         if not mine:
             problems.append("%s: no usage rows in the template" % t)
@@ -121,7 +125,11 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--csv")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--ga-sharing", choices=["on", "off"], default="off",
+                    help="Google Analytics data sharing (Google products & services): on = Firebase purchase history is shared")
     a = ap.parse_args()
+    if a.ga_sharing == "on":
+        DECLARATION["types"]["PSL_PURCHASE_HISTORY"] = (True, ["PSL_ANALYTICS"], ["PSL_ANALYTICS"], False)
     if a.template:
         return build(a.template, a.out)
     return submit(a.csv, a.apply)

@@ -35,12 +35,17 @@ help answer/10787469 "download a sample CSV") → `data_safety.csv`. Submission 
 | App activity → App interactions | yes | **yes** | required | no | Analytics, Advertising or marketing, Fraud prevention | same | AdMob interactions + Firebase events |
 | App info and performance → Diagnostics | yes | **yes** | required | no | Analytics, Advertising or marketing, Fraud prevention | same | AdMob diagnostics |
 | Device or other IDs | yes | **yes** | required | no | Analytics, Advertising or marketing, Fraud prevention | same | AdMob ad ID / app set ID + Firebase app-instance ID |
-| Financial info → Purchase history | yes | no | required | no | Analytics | — | Firebase automatic `in_app_purchase` (Google processes for us = service provider) |
+| Financial info → Purchase history | yes | no* | **optional** | no | Analytics | — (*Analytics if GA sharing is on) | Firebase automatic `in_app_purchase`; exists only when the player buys and the game is fully playable without buying (Play: optional when the user "can use the app without providing it", like data "only collected when a user signs in") |
 
-Owner checks before submit: Firebase console → Google Analytics **data sharing settings** stay off (if on, Google
-uses the data for its own purposes and Purchase history must also be "Shared").
+**Open fact (owner):** Google Analytics → Admin → Account settings → **Data sharing settings → "Google products &
+services"**. OFF → submit `data_safety.csv` (purchase history collected only). ON → submit
+`data_safety_ga_sharing_on.csv` (purchase history also shared, purpose Analytics). Not visible to the lead (no GA
+access; the Play service account is not used for other Google services).
 
-## Privacy policy gaps (store/legal/squishy-merge-privacy.html)
-- §4a does not mention that Analytics records **in-app purchase events (product, price)** nor the **approximate
-  location derived from the IP address**.
-- §4 lists device / interaction data but not AdMob's **app and SDK performance (diagnostics)** data.
+## Privacy policy (store/legal/squishy-merge-privacy.html, EN + TR, effective 2 November 2026 — not published yet)
+- §4 AdMob: + diagnostic information (app / ads software performance: loading time, stability).
+- §4a Firebase: + automatic in-app purchase events (product, price, currency) + approximate location from the masked
+  IP; "change your choice in Privacy Options" now only "where consent is required" (the option is shown only there).
+- §5 purchases: "offers" (live since vc5) + the purchase event is recorded by Analytics when analytics is on.
+- Deletion: unchanged — §7 / §9 promise no deletion service (no account, no server; "we will help where we can");
+  the form answers "No".
