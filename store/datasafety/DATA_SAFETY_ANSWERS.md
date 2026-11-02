@@ -1,4 +1,11 @@
-# Data safety — proposed final answers (vc6, prepared 2026-11-02, NOT submitted)
+# Data safety — vc6 answers (APPLIED to Play 2026-11-02, owner-approved)
+
+**Applied:** `data_safety_ga_sharing_on.csv` (owner checked GA "Google products & services" = ON) via
+`applications.dataSafety` → HTTP 200. Built on `play_form_structure_2026-11.csv` (current form: Google's sample rows +
+account-creation and deletion questions Play added; a first submit on the bare sample was rejected for missing
+`PSL_SUPPORTED_ACCOUNT_CREATION_METHODS`, nothing written). Account creation: `PSL_ACM_NONE`; deletion:
+`DATA_DELETION_NO`. Previous form (recorded "no data collected") — no read API; reconstructed backup kept outside the
+repo. Privacy policy published the same day (obappstudio-legal commit 71e15c0).
 
 Built by `tools/factory/data_safety.py` from Google's official sample CSV (`google_sample_template.csv`, Play Console
 help answer/10787469 "download a sample CSV") → `data_safety.csv`. Submission = `--apply` after owner approval

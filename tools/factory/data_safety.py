@@ -3,7 +3,8 @@
   python tools/factory/data_safety.py --template SAMPLE.csv --out store/datasafety/data_safety.csv     # build + check
   python tools/factory/data_safety.py --csv store/datasafety/data_safety.csv [--apply]                 # submit
 
-Build: starts from Google's official sample CSV (Play Console help, "download a sample CSV"), clears every sample
+Build: starts from a form-structure CSV -- store/datasafety/play_form_structure_2026-11.csv (the current Play form
+rows: Google's sample CSV + the account-creation and deletion questions Play added; every answer blank) -- clears every
 answer and fills ONLY the answers in DECLARATION below, then checks that every selected data type has its required
 usage answers and no unselected type has any. Submit: DRY-RUN by default (prints what would be sent);
 --apply POSTs the CSV to applications.dataSafety (overwrites the whole form; the API has no read method).
@@ -46,8 +47,12 @@ def answer(q, r, types):
         return "TRUE"
     if q == "PSL_DATA_COLLECTION_ENCRYPTED_IN_TRANSIT":
         return B(DECLARATION["encrypted_in_transit"])
-    if q == "PSL_DATA_COLLECTION_USER_REQUEST_DELETE":
+    if q == "PSL_DATA_COLLECTION_USER_REQUEST_DELETE":   # older form layout (Google's sample CSV)
         return B(DECLARATION["user_request_delete"])
+    if q == "PSL_SUPPORT_DATA_DELETION_BY_USER":         # current form layout (2026-11)
+        return "TRUE" if r == ("DATA_DELETION_YES" if DECLARATION["user_request_delete"] else "DATA_DELETION_NO") else ""
+    if q == "PSL_SUPPORTED_ACCOUNT_CREATION_METHODS":    # no accounts in the game
+        return "TRUE" if r == "PSL_ACM_NONE" else ""
     if q.startswith("PSL_DATA_TYPES_"):
         return "TRUE" if r in types and TYPE_GROUP[r] == q else ""
     if q.startswith("PSL_DATA_USAGE_RESPONSES:"):

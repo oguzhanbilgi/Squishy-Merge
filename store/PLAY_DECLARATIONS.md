@@ -29,7 +29,7 @@ declarations complete). Differences from the prepared answers are marked **OWNER
 | "Unintended appeal to children" | cute art = real risk; listing has no "kids" wording | **OWNER** |
 | Advertising ID | Yes — used for advertising (Google Mobile Ads) | manifest AD_ID permission |
 | Government / financial / health / news | No / none / no / no | — |
-| Data safety — collected & shared | prepared: **Yes**, by the Google Mobile Ads SDK only, to Google. **OWNER 2026-10-27: saved as "No"** (store shows "No data collected / No data shared"); kept by owner decision after the lead flagged the mismatch with the AdMob SDK disclosure and the published privacy policy — review risk accepted by owner | AdMob disclosure |
+| Data safety — collected & shared | **2026-11-02 APPLIED (owner): Yes** — AdMob + Firebase Analytics, see `store/datasafety/DATA_SAFETY_ANSWERS.md`. *(History:)* prepared: **Yes**, by the Google Mobile Ads SDK only, to Google. **OWNER 2026-10-27: saved as "No"** (store shows "No data collected / No data shared"); kept by owner decision after the lead flagged the mismatch with the AdMob SDK disclosure and the published privacy policy — review risk accepted by owner | AdMob disclosure |
 | — data types | Location → Approximate location (IP); App activity → App interactions; App info and performance → Diagnostics; Device or other IDs | AdMob disclosure (Play category mapping is Google's "likely", owner confirms) |
 | — purposes | Advertising or marketing; Analytics; Fraud prevention, security and compliance | AdMob disclosure |
 | — encrypted in transit | Yes (TLS) | AdMob disclosure |
