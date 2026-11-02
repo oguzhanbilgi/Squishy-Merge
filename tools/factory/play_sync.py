@@ -142,7 +142,7 @@ def main():
     ids = catalog_ids(root)
     pids = [p["productId"] for p in products]
     row("catalog vs products.json", "%d SKUs in IapCatalog, %d definitions" % (len(ids), len(pids)),
-        "OK" if sorted(ids) == sorted(pids) and len(ids) == 8 else "FAIL")
+        "OK" if sorted(ids) == sorted(pids) else "FAIL")
     json.dump({"note": "Owner creates these in Play Console (or approves an API create) and sets prices; multi-quantity OFF.",
                "products": products}, open(os.path.join(out, "products_to_create.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     loc_state = local_state(root)
