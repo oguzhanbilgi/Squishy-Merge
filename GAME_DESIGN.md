@@ -1161,7 +1161,7 @@ geri yazılmaz.
 | `stars_15` | Yıldız Avcısı | Toplam 15 yıldız kazan. | 15 yıldız | Yıldız Avcısı |
 | `stars_30` | Gökyüzü Tamam | 30 yıldız kazan. (owner 2026-10-28: artık 90 yıldız var; önce "30 yıldızın tamamını kazan.") | 30 yıldız | Yıldız Ustası |
 | `levels_3` | Yolculuk Başlıyor | 3 bölümü tamamla. | 3 level | — |
-| `levels_10` | Harita Ustası | 10 bölümün tamamını tamamla. | 10 level | Harita Ustası |
+| `levels_10` | Harita Ustası | 10 bölüm tamamla. (2026-11-02: 30 level var; önce "10 bölümün tamamını tamamla.") | 10 level | Harita Ustası |
 | `collection_5` | İlk Raf | 5 Squishy keşfet. | 5 parça | — |
 | `collection_10` | Koleksiyoncu | 10 Squishy keşfet. | 10 parça | Koleksiyoncu |
 | `collection_20` | Squishy Arşivcisi | 20 Squishy'nin tamamını keşfet. | 20 parça | Squishy Arşivcisi |

@@ -49,7 +49,7 @@ const EXPECTED: Array = [
 	["stars_15", "Yıldız Avcısı", "Toplam 15 yıldız kazan.", "stars", 15, "yildiz_avcisi"],
 	["stars_30", "Gökyüzü Tamam", "30 yıldız kazan.", "stars", 30, "yildiz_ustasi"],
 	["levels_3", "Yolculuk Başlıyor", "3 bölümü tamamla.", "levels", 3, ""],
-	["levels_10", "Harita Ustası", "10 bölümün tamamını tamamla.", "levels", 10, "harita_ustasi"],
+	["levels_10", "Harita Ustası", "10 bölüm tamamla.", "levels", 10, "harita_ustasi"],
 	["collection_5", "İlk Raf", "5 Squishy keşfet.", "collection", 5, ""],
 	["collection_10", "Koleksiyoncu", "10 Squishy keşfet.", "collection", 10, "koleksiyoncu"],
 	["collection_20", "Squishy Arşivcisi", "20 Squishy'nin tamamını keşfet.", "collection", 20, "squishy_arsivcisi"],

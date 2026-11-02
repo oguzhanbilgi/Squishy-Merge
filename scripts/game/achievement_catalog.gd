@@ -39,7 +39,7 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 		"metric": METRIC_STARS, "target": 30},
 	{"id": &"levels_3", "name": "Yolculuk Başlıyor", "description": "3 bölümü tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_LEVELS, "target": 3},
-	{"id": &"levels_10", "name": "Harita Ustası", "description": "10 bölümün tamamını tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
+	{"id": &"levels_10", "name": "Harita Ustası", "description": "10 bölüm tamamla.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_LEVELS, "target": 10},
 	{"id": &"collection_5", "name": "İlk Raf", "description": "5 Squishy keşfet.",  # i18n-ok kilitli TR kaynak (§5.9); görünen: ACH_*
 		"metric": METRIC_COLLECTION, "target": 5},
