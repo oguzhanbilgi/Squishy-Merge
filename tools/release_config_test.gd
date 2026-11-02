@@ -1384,7 +1384,7 @@ func _test_review_prompt() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ReviewPrompt.STATE_PATH))
 	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	_c("Main: istem yalnız sonuç kapanışındaki güvenli anda, bildirim izni sorulmadıysa",
-		main_src.contains("_review_prompt.note_round(won, _round_kind == RoundKind.NORMAL and not _current_level.is_endless)")
+		main_src.contains("_review_prompt.note_round(won, not _current_level.is_endless)")
 		and main_src.contains("if not permission_due:
 		_maybe_request_review()"))
 

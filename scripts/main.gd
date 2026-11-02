@@ -2163,7 +2163,7 @@ func _on_round_finished(won: bool) -> void:
 		return
 	_round_finalized = true
 	if _review_prompt != null:
-		_review_prompt.note_round(won, _round_kind == RoundKind.NORMAL and not _current_level.is_endless)
+		_review_prompt.note_round(won, not _current_level.is_endless)   # meydan okuma kendi işleyicisinde biter (TASK/047)
 	# TASK/048: gecikmeli sonuç / geçiş reklamı BU round'un — nesil gecikmeden ÖNCE yakalanır.
 	var generation: int = _round_generation
 	# Round gerçekten bitti: teklif penceresi her hâlükârda kapanır (kazanma
