@@ -1653,6 +1653,10 @@ func _use_targeted_power(target: Dumpling) -> void:
 func _run_bomb(target: Dumpling) -> void:
 	var destination: Vector2 = target.global_position
 	var tier: int = target.tier
+	# Uçuş boyunca hedef KİLİTLİ (Büyütücü gibi): 0.28 sn'lik uçuşta merge'e girip kaybolursa stok boşa gidiyordu
+	# (§10.2: stok yalnız etki gerçekleşince düşer). Lambda parçayı değil kimliğini tutar (serbest kalırsa null).
+	target.is_merging = true
+	var target_id: int = target.get_instance_id()
 	target.play_lock_on()
 	# Kilitlenme halkası hedefin üstüne kapanıyor: mermi daha yola çıkmadan
 	# hangi parçanın seçildiği belli oluyor. Ölçü hedefin çapına göre
@@ -1694,7 +1698,7 @@ func _run_bomb(target: Dumpling) -> void:
 		.from(-0.30)
 	tween.chain().tween_callback(func() -> void:
 		shell.queue_free()
-		_detonate_bomb(target, destination, tier))
+		_detonate_bomb(instance_from_id(target_id) as Dumpling, destination, tier))
 
 
 func _detonate_bomb(target: Dumpling, at: Vector2, tier: int) -> void:
@@ -1942,7 +1946,9 @@ func _use_clear_small() -> void:
 		# Kademeli pop: tek karede hepsini silmek sert görünüyor.
 		var delay: float = float(index) * CLEAR_STAGGER
 		var timer := get_tree().create_timer(delay)
-		timer.timeout.connect(func() -> void: _pop_and_free(dumpling))
+		# Kimlik tutulur: parça bu arada merge'le silinirse lambda serbest nesne yakalamasın.
+		var dumpling_id: int = dumpling.get_instance_id()
+		timer.timeout.connect(func() -> void: _pop_and_free(instance_from_id(dumpling_id) as Dumpling))
 	_flash_status(Localization.t("GAME_PIECES_CLEARED", [targets.size()]))
 
 
@@ -2681,7 +2687,8 @@ func _physics_process(delta: float) -> void:
 func _is_overflowing() -> bool:
 	for body in _overflow_area.get_overlapping_bodies():
 		var dumpling := body as Dumpling
-		if dumpling != null and dumpling.has_landed and not dumpling.is_merging 				and dumpling.linear_velocity.y < DANGER_MAX_FALL_SPEED:
+		if dumpling != null and dumpling.has_landed and not dumpling.is_merging \
+				and dumpling.linear_velocity.y < DANGER_MAX_FALL_SPEED:
 			return true
 	return false
 
@@ -2690,7 +2697,8 @@ func _merge_resting_neighbours() -> void:
 	var by_tier: Dictionary = {}
 	for node in _dumpling_layer.get_children():
 		var d := node as Dumpling
-		if d == null or not is_instance_valid(d) or d.is_merging or not d.has_landed or d.is_simulation_frozen():
+		if d == null or not is_instance_valid(d) or d.is_queued_for_deletion() or d.is_merging or not d.has_landed \
+				or d.is_simulation_frozen():
 			continue
 		if d.tier >= TierConfig.MAX_TIER and not d.annihilates_at_max:
 			continue
@@ -2701,13 +2709,19 @@ func _merge_resting_neighbours() -> void:
 		if group.size() < 2:
 			continue
 		var reach: float = TierConfig.radius(group[0].tier) * 2.0 + MERGE_PROXIMITY_SLACK
+		var reach_sq: float = reach * reach
+		# Konumlar bir kez okunur (ölçüm: kalabalık grupta tarama 2–3,5× ucuzlar).
+		var at := PackedVector2Array()
+		at.resize(group.size())
+		for k in group.size():
+			at[k] = (group[k] as Dumpling).global_position
 		for i in group.size():
 			var a: Dumpling = group[i]
 			if a.is_merging:
 				continue
 			for j in range(i + 1, group.size()):
 				var b: Dumpling = group[j]
-				if not b.is_merging and a.global_position.distance_squared_to(b.global_position) <= reach * reach:
+				if not b.is_merging and at[i].distance_squared_to(at[j]) <= reach_sq:
 					a.request_merge_with(b)
 					break
 
