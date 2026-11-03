@@ -87,6 +87,10 @@ var _board: Node2D
 ## hiç devreye girmez (eski oyuncu normal kabuğa açılır).
 var _tutorial: TutorialController
 var _tutorial_overlay: TutorialOverlay
+## Owner 2026-11-03: kısa tutorial'ın bıraktığı açıklamalar (tehlike çizgisi, güçler) — oyuncu o mekaniğe ilk kez
+## rastladığında tek seferlik, girdiyi kilitlemeyen küçük ipucu (kendi overlay örneği; tutorial'ınkiyle paylaşılmaz).
+var _hints: TutorialHints
+var _hint_overlay: TutorialOverlay
 ## Tutorial round'un ORTASINDA bitti: monetizasyon açılışı bir sonraki güvenli
 ## geçişe (kabuk ekranı / yeni round) ertelendi — banner yuvası açılıp board
 ## yeniden yerleşmesin (§19). GEÇİCİ bir sunum bayrağı: KAYDA YAZILMAZ,
@@ -392,6 +396,13 @@ func _ready() -> void:
 	_tutorial.setup(_tutorial_overlay)
 	_tutorial.completed.connect(_on_tutorial_completed)
 	add_child(_tutorial)
+	_hint_overlay = TUTORIAL_OVERLAY_SCENE.instantiate()
+	_hint_overlay.name = "HintOverlay"
+	add_child(_hint_overlay)
+	_hints = TutorialHints.new()
+	_hints.name = "TutorialHints"
+	_hints.setup(_hint_overlay, _hints_blocked)
+	add_child(_hints)
 
 	# TASK/043 → TASK/046.1: yaş ekranı (katman 14; yalnız 13+ doğum tarihi seçilebilir). 13 yaş
 	# altı kısıt / çıkış ekranı EMEKLİ. Panelin açılış / kapanış / adım değişimleri TASK/045.2
@@ -470,6 +481,9 @@ func _first_level() -> LevelData:
 ## çağrı tek kayıt mutasyonu yapar.
 func _on_tutorial_completed(source: String) -> void:
 	Onboarding.complete(source, _tutorial.completion_context() if _tutorial != null else {})
+	# Owner 2026-11-03: kısa tutorial'ı bitiren / atlayan oyuncu için tek seferlik bağlamsal ipuçları açılır
+	# (`user://tutorial_hints.cfg`; oyun kaydı değil). Eski 4 kartlık tutorial'ı görmüş oyuncuda dosya yok → ipucu yok.
+	TutorialHints.arm()
 	# IAP dalgası 4: Başlangıç Paketi penceresinin başlangıç olayı onboarding'in bitişi (yalnız servis varken).
 	if _billing != null and is_instance_valid(_billing):
 		SaveManager.observe_starter_offer(StarterPack.now_unix())
@@ -515,6 +529,25 @@ func _on_banner_slot_changed(_px: float) -> void:
 ## Tutorial şu an ekranda mı (mola/ayarlar bastırması ve geri tuşu için).
 func is_tutorial_active() -> bool:
 	return _tutorial != null and _tutorial.is_active()
+
+
+## Owner 2026-11-03 — bağlamsal ipucu ŞU AN gösterilemez mi (TutorialHints her karede de sorar; true → açık ipucu
+## kapanır): tutorial, normal olmayan round, tam ekran reklam ya da herhangi bir pencere / sonuç.
+func _hints_blocked() -> bool:
+	if is_tutorial_active() or _round_kind != RoundKind.NORMAL:
+		return true
+	if (_tutorial_overlay != null and _tutorial_overlay.visible) or (_ads != null and _ads.fullscreen_ad_active()):
+		return true
+	for layer: CanvasLayer in [_result, _revive, _refill, _settings, _pause, _chest_info, _daily_rewards, _missions,
+			_challenge_sheet, _age_panel, _ads_nudge]:
+		if layer != null and layer.visible:
+			return true
+	return false
+
+
+## Testler / çekim aracı.
+func hints() -> TutorialHints:
+	return _hints
 
 
 # --- Nötr yaş ekranı + yaş bandı yönlendirmesi (TASK/043) ---
@@ -1667,6 +1700,9 @@ func _start_level(level: LevelData, tutorial_queue: Array[int] = []) -> void:
 	if not tutorial_queue.is_empty():
 		_board.setup_tutorial_queue(tutorial_queue)
 	_board.round_finished.connect(_on_round_finished)
+	# Owner 2026-11-03: bağlamsal ipuçları yalnız normal round'da (meydan okuma bu yoldan geçmez); koşullar sinyal anında.
+	if _hints != null:
+		_hints.attach(_board)
 	add_child(_board)
 	# TASK/051: mevcut 300 ms geçiş yatışması (yeni kural değil; meydan okuma başlangıcıyla aynı nokta: board girdiye
 	# hazır olduğu an) — Yeniden Başlat / TEKRAR / Harita düğmesine hızlı ikinci dokunuş, basılı tutulsa da, yeni board'a
@@ -1830,6 +1866,8 @@ func _clear_board() -> void:
 	# DEĞİŞMEZ (onboarding false kalır, bir sonraki açılışta baştan, §25).
 	if _tutorial != null and _tutorial.is_active():
 		_tutorial.abort()
+	if _hints != null:
+		_hints.detach()
 	if _revive != null:
 		_revive.hide_offer()
 	if _refill != null:

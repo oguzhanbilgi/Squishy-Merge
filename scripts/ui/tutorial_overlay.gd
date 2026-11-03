@@ -62,6 +62,8 @@ var _pulse: float = 0.0
 var _measured_card_h: float = -1.0
 ## Kartın girebileceği güvenli bant (boş = ekranın güvenli alanı).
 var _bounds: Rect2 = Rect2()
+## Kompakt kart (owner 2026-11-03 bağlamsal ipuçları — `TutorialHints`): genişlik yazıya göre, en çok CARD_WIDTH.
+var _compact: bool = false
 
 
 func _ready() -> void:
@@ -210,11 +212,13 @@ func _build_skip() -> void:
 ##   bounds           : Rect2 — kartın ve ATLA'nın girebileceği güvenli bant
 ##                      (HUD'un altı ↔ evrim şeridinin üstü). Verilmezse
 ##                      ekranın güvenli alanı kullanılır.
+##   compact          : kart genişliği yazıya göre (tek satırlık bağlamsal ipucu; en çok CARD_WIDTH)
 func show_step(spec: Dictionary) -> void:
 	_target = spec.get("target", Rect2()) as Rect2
 	_bounds = spec.get("bounds", Rect2()) as Rect2
 	_dim = bool(spec.get("dim", true))
 	_guide_x = float(spec.get("guide_x", -1.0))
+	_compact = bool(spec.get("compact", false))
 
 	var title: String = String(spec.get("title", ""))
 	var body: String = String(spec.get("body", ""))
@@ -328,15 +332,16 @@ func _relayout() -> void:
 		_spot.queue_redraw()
 		return
 
-	_card.size = Vector2(CARD_WIDTH, 0.0)
+	var card_w: float = _card_width(view)
+	_card.size = Vector2(card_w, 0.0)
 	_card.reset_size()
-	_card.size.x = CARD_WIDTH
+	_card.size.x = card_w
 	var card_h: float = _card.get_combined_minimum_size().y
 	_measured_card_h = card_h
-	_card.size = Vector2(CARD_WIDTH, card_h)
+	_card.size = Vector2(card_w, card_h)
 	var block_h: float = card_h + (MASCOT_HEIGHT if _mascot.visible else 0.0)
 
-	var card_x: float = (view.x - CARD_WIDTH) * 0.5
+	var card_x: float = (view.x - card_w) * 0.5
 	var card_y: float = 0.0
 	# ATLA'nın altında kalan dikey alan kart için kullanılabilir (ATLA sağ üst
 	# köşede küçük bir kontrol; kart tam genişlikte olduğu için onun altından
@@ -393,6 +398,21 @@ func _relayout() -> void:
 		_pointer.size = Vector2(view.x - (EDGE + 40.0) * 2.0, cue_h)
 
 	_spot.queue_redraw()
+
+
+## Kart genişliği: normal adımda CARD_WIDTH; kompakt ipucunda gövde yazısının tek satır genişliği + iç pay
+## (en az bir CTA genişliği, en çok CARD_WIDTH ve ekran — uzun dilde yazı yine sarılır).
+func _card_width(view: Vector2) -> float:
+	var widest: float = minf(CARD_WIDTH, view.x - EDGE * 2.0)
+	if not _compact:
+		return CARD_WIDTH
+	var font: Font = _body.get_theme_font("font")
+	var font_size: int = _body.get_theme_font_size("font_size")
+	var text_w: float = font.get_string_size(_body.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	# Kartın kendi payları (panel içerik payı + iç MarginContainer): sarılan gövde yazısının en küçük genişliği ~0,
+	# kalan en küçük genişlik yalnız paylardır.
+	var chrome: float = _card.get_combined_minimum_size().x
+	return clampf(ceilf(text_w + chrome + 8.0), 220.0, widest)
 
 
 # --- Çizim ------------------------------------------------------------------------

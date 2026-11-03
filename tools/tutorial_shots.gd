@@ -111,17 +111,9 @@ func _run_steps() -> void:
 	await _await_step(TutorialController.Step.MERGE_SUCCESS)
 	await _shot("04_merge_success")
 
+	# Owner 2026-11-03 kısa tutorial: GOAL son adım (OYNA bitirir). Eski 06_danger / 07_powers / 08_ready kartları yok.
 	await _await_step(TutorialController.Step.GOAL)
 	await _shot("05_goal")
-	_tutorial().advance()
-	await _await_step(TutorialController.Step.DANGER)
-	await _shot("06_danger")
-	_tutorial().advance()
-	await _await_step(TutorialController.Step.POWERS)
-	await _shot("07_powers")
-	_tutorial().advance()
-	await _await_step(TutorialController.Step.READY)
-	await _shot("08_ready")
 
 	# Geri onayı (Android geri / oyun içi Geri).
 	_tutorial().handle_back()
@@ -130,17 +122,83 @@ func _run_steps() -> void:
 	_tutorial().advance()                       # DEVAM ET
 	await _settle(0.4)
 
-	# Tamamla: overlay kapanır, round reklamsız sürer.
+	# OYNA: overlay kapanır, round reklamsız sürer.
 	_tutorial().advance()
 	await _settle(0.6)
 	await _shot("10_after_complete")
 	_measure_after_complete()
+
+	# Bağlamsal ipuçları (owner 2026-11-03). Ekrandaki yığın gerçek parçalar; ipucu board'un tehlike sinyaliyle açılır
+	# (yığın kendiliğinden tehlike üretmediyse sinyal elle — ipucu yolu aynı).
+	TutorialHints.state_path_override = "user://qa_tutorial_shots_hints.cfg"
+	if FileAccess.file_exists(TutorialHints.state_path_override):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TutorialHints.state_path_override))
+	# Yığın Level 1'i (hedef tier 4) kazandırırdı: ipucu çekimleri hedefi tier 6 olan Level 4 / 5'te.
+	await _start_numbered(4)
+	await _pile(_board(), [[5, 3, 4, 2, 1], [2, 4, 1, 3], [3, 1, 2, 4], [1, 3, 2, 1]])
+	_reset_hints()
+	_board().danger_started.emit()
+	await _settle(0.5)
+	await _shot("11_hint_danger")
+	_main.hints().hide_hint()
+	TutorialHints.mark_seen(TutorialHints.DANGER)
+	await _start_numbered(5)
+	await _pile(_board(), [[5, 3, 4, 2], [2, 4, 1, 3], [3, 1, 2]])
+	_main.hints()._shown_this_round = false
+	_board().danger_started.emit()
+	await _settle(0.5)
+	await _shot("12_hint_powers")
+	_main.hints().hide_hint()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TutorialHints.state_path_override))
+	TutorialHints.state_path_override = ""
+
+
+func _start_numbered(number: int) -> void:
+	for level: LevelData in LevelLibrary.load_levels():
+		if level.level_number == number:
+			_main._start_level(level)
+	await _settle(0.5)
+
+
+## Çekim: ipucu durumu sıfır (yığın yerleşirken gerçek bir tehlike ipucu açıp kapatmış olabilir).
+func _reset_hints() -> void:
+	_main.hints().hide_hint()
+	if FileAccess.file_exists(TutorialHints.state_path_override):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TutorialHints.state_path_override))
+	TutorialHints.arm()
+	_main.hints()._shown_this_round = false
+
+
+## Birleşmeyen yığın (komşu tier'lar farklı): ipucu çekimine gerçekçi bir kap.
+func _pile(board: Node2D, rows: Array) -> void:
+	var left: float = board._left_x()
+	var right: float = board._right_x()
+	var y: float = board.FLOOR_Y - 40.0
+	for row: Array in rows:
+		var total_w: float = 0.0
+		for t: int in row:
+			total_w += TierConfig.radius(t) * 2.0 + 6.0
+		var x: float = (left + right) * 0.5 - total_w * 0.5
+		var row_h: float = 0.0
+		for t: int in row:
+			var r: float = TierConfig.radius(t)
+			x += r + 3.0
+			board._spawn_dumpling(t, Vector2(clampf(x, left + r, right - r), y - r))
+			x += r + 3.0
+			row_h = maxf(row_h, r * 2.0)
+		y -= row_h + 4.0
+		for i in 12:
+			await get_tree().physics_frame
+	for i in 90:
+		await get_tree().physics_frame
 
 
 # --- Ölçüm ------------------------------------------------------------------------
 
 func _measure(name: String) -> void:
 	var overlay: TutorialOverlay = _main._tutorial_overlay
+	if not overlay.is_open() and _main._hint_overlay.is_open():
+		overlay = _main._hint_overlay   # owner 2026-11-03 bağlamsal ipucu
 	if not overlay.is_open():
 		_report.append("%-18s overlay kapalı" % name)
 		return

@@ -14,6 +14,11 @@ extends RefCounted
 ##   tutorial_first_merge {tier, elapsed_ms}
 ##   tutorial_completed {day_key, source, elapsed_ms}
 ##   tutorial_skipped   {day_key, source, step, elapsed_ms}
+##   tutorial_hint      {hint}   owner 2026-11-03: bağlamsal tek seferlik ipucu gösterildi ("danger" / "powers";
+##                               TutorialHints). Analitik sağlayıcısına GİTMEZ (Firebase olay listesi §5.12 aynen).
+##
+## Adımlar (owner 2026-11-03 kısa tutorial): welcome, first_drop, match_drop, merge_success, goal. Eski
+## danger / powers / ready adımları KALDIRILDI (ipucuna dönüştü).
 ##
 ## KİŞİSEL/CİHAZ VERİSİ YOK: yalnız adım adı, süre ve kaynak. Kayda/diske
 ## hiçbir şey yazılmaz; son RECENT_LIMIT olay bellekte tutulur.
@@ -21,7 +26,7 @@ extends RefCounted
 const RECENT_LIMIT: int = 100
 const NAMES: Array[StringName] = [
 	&"tutorial_started", &"tutorial_step", &"tutorial_first_drop",
-	&"tutorial_first_merge", &"tutorial_completed", &"tutorial_skipped",
+	&"tutorial_first_merge", &"tutorial_completed", &"tutorial_skipped", &"tutorial_hint",
 ]
 
 static var _listeners: Array[Callable] = []

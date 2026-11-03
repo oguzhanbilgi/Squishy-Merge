@@ -26,6 +26,12 @@ signal dumpling_dropped(tier: int)
 ## Günlük meydan okuma (TASK/047): sayılan bir bırakıştan sonra kalan hamle. Normal oyunda hiç
 ## yayılmaz.
 signal drops_changed(remaining: int)
+## --- Bağlamsal ipucu dikişleri (owner 2026-11-03, TutorialHints — docs/TUTORIAL_SYSTEM.md §3.1) ---
+## PASİF: yalnız yayılır, oyun mantığı bunlara bağlı DEĞİL. Board ipuçlarını BİLMEZ.
+## Tehlike başladı: taşma sayacı sıfırdan saymaya başladı (`_is_overflowing` — gerçek taşma sinyali).
+signal danger_started
+## Oyuncu bir güç slotuna bastı (stoklu / stok 0; güçler açıkken, oyun akarken).
+signal power_engaged(type: int)
 
 const DUMPLING_SCENE: PackedScene = preload("res://scenes/game/dumpling.tscn")
 const POP_EFFECT_SCENE: PackedScene = preload("res://scenes/game/pop_effect.tscn")
@@ -1279,6 +1285,7 @@ func _on_power_pressed(type_index: int) -> void:
 		return
 	if _is_finished or _is_paused():
 		return
+	power_engaged.emit(type_index)
 	var type: PowerUp.Type = type_index as PowerUp.Type
 	if PowerUp.is_targeted(type):
 		_powerups.request(type)
@@ -2427,6 +2434,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _is_overflowing():
+		if _overflow_elapsed <= 0.0:
+			danger_started.emit()
 		_overflow_elapsed += delta
 		# Gerilim sesi (GAME_DESIGN.md §6): tehlike sürdükçe tekrar eder.
 		_danger_tick -= delta
@@ -2567,6 +2576,12 @@ func is_fail_pending() -> bool:
 ## açılır). Main bu aralıkta mola açmaz (M8.6-09).
 func is_finished() -> bool:
 	return _is_finished
+
+
+## Oyun herhangi bir dondurma yüzünden duruyor mu (fail / refill / menü / tutorial) — salt okuma
+## (TutorialHints: ipucu donuk board'un üstünde gösterilmez).
+func is_play_paused() -> bool:
+	return _is_paused()
 
 
 ## Bu round'da ulaşılan en yüksek tier — sonuç ekranının kayıp notu için

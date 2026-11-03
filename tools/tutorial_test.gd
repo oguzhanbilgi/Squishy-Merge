@@ -15,6 +15,8 @@ const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const FAKE_BACKEND: GDScript = preload("res://tools/fake_ad_backend.gd")
 const DAY_A: String = "2026-09-22"
 const DAY_B: String = "2026-09-23"
+## Owner 2026-11-03: bağlamsal ipucu durumu bu suite'te ayrı dosyada (TutorialHints.state_path_override).
+const HINTS_PATH: String = "user://qa_tutorial_test_hints.cfg"
 
 var _fails: int = 0
 var _checks: int = 0
@@ -42,6 +44,9 @@ func _ready() -> void:
 	TutorialController.time_scale = 0.05
 	DailyRewards.auto_popup_enabled = false
 	TutorialEvents.subscribe(_on_event)
+	# Owner 2026-11-03: ipucu durumu test dosyasında (gerçek user://tutorial_hints.cfg'ye dokunulmaz).
+	TutorialHints.state_path_override = HINTS_PATH
+	_delete_hints()
 
 	# Oturma niteliği + üretim izolasyonu: Main YOKKEN, kendi board'uyla —
 	# tutorial board'una hiç dokunmaz (çapraz merge sinyali riski sıfır).
@@ -59,9 +64,14 @@ func _ready() -> void:
 	await _test_restart_before_completion()
 	await _test_onboarded_replay()
 	await _test_monetization_defer()
+	await _test_danger_signal()
+	await _test_contextual_hints()
 
 	TutorialEvents.unsubscribe(_on_event)
 	await _teardown_main()
+	_delete_hints()
+	TutorialHints.state_path_override = ""
+	TutorialHints.time_scale = 1.0
 	DailyRewards.clock_override = ""
 	DailyRewards.auto_popup_enabled = true
 	TutorialController.time_scale = 1.0
@@ -130,10 +140,16 @@ func _teardown_main() -> void:
 		await get_tree().process_frame
 
 
+func _delete_hints() -> void:
+	if FileAccess.file_exists(HINTS_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(HINTS_PATH))
+
+
 ## Sıfırdan bir oyuncu: kayıt dosyası yok, gün DAY_A, sahte reklam arka ucu.
 func _boot_fresh(with_ads: bool = false) -> void:
 	await _teardown_main()
 	_delete_save()
+	_delete_hints()
 	DailyRewards.clock_override = DAY_A
 	SaveManager.load_game()
 	var main_script: GDScript = load("res://scripts/main.gd")
@@ -446,38 +462,54 @@ func _test_merge_identity() -> void:
 	_c("olayın tier'ı 2", int(_events_named(&"tutorial_first_merge")[0].get("tier", 0)) == 2)
 
 
-# --- 5. Açıklama adımları: girdi kapalı, spot hedefi kapatmıyor -----------------
+# --- 5. Kısa tutorial (owner 2026-11-03): merge'den sonra TEK adım — GOAL + OYNA ----
 
 func _test_explain_steps() -> void:
-	print("\n-- açıklama adımları --")
+	print("\n-- kısa tutorial: GOAL son adım --")
 	await _frames(30)
 	_c("kutlama kendiliğinden GOAL'a geçti",
 		_tutorial().current_step() == TutorialController.Step.GOAL)
-	for step: Array in [[TutorialController.Step.GOAL, "hedef"],
-			[TutorialController.Step.DANGER, "tehlike"],
-			[TutorialController.Step.POWERS, "güçler"]]:
-		_c("%s adımında girdi kilitli" % step[1], _board().is_tutorial_input_locked())
-		_c("%s adımında board donuk" % step[1], _board().is_tutorial_paused())
-		var target: Rect2 = _overlay().target_rect()
-		_c("%s adımında spot hedefi var" % step[1], target.size != Vector2.ZERO)
-		_c("%s adımında coach kartı hedefi ÖRTMÜYOR" % step[1],
-			not GameplayLayout.overlaps(_overlay().card_rect(), target))
-		var before: int = SaveManager.powerup_count(PowerUp.Type.BOMB)
-		_tutorial().advance()
-		await get_tree().process_frame
-		_c("%s adımı güç stoğunu değiştirmedi" % step[1],
-			SaveManager.powerup_count(PowerUp.Type.BOMB) == before)
-	_c("POWERS -> READY", _tutorial().current_step() == TutorialController.Step.READY)
-	_c("READY'de ATLA gizli (ana CTA DEVAM)", not _overlay().skip_button().visible)
+	_c("GOAL adımında girdi kilitli", _board().is_tutorial_input_locked())
+	_c("GOAL adımında board donuk", _board().is_tutorial_paused())
+	var target: Rect2 = _overlay().target_rect()
+	_c("GOAL adımında spot = HUD hedef plakası", target.size != Vector2.ZERO
+		and target.is_equal_approx(_board().tutorial_goal_rect()))
+	_c("GOAL adımında coach kartı hedefi ÖRTMÜYOR", not GameplayLayout.overlaps(_overlay().card_rect(), target))
+	_c("GOAL kartı: 'Hedefin burada.' + CTA OYNA (son adım, DEVAM değil)", _overlay().title_text() == "Hedefin burada."
+		and _overlay().cta_button().visible
+		and (_overlay().cta_button().get_meta(&"title_label") as Label).text == Localization.t("UI_PLAY"))
+	_c("GOAL'da ATLA gizli (ana CTA zaten bitiriyor)", not _overlay().skip_button().visible)
+	_c("eski açıklama kartları YOK: enum'da DANGER / POWERS / READY adımı kalmadı",
+		not TutorialController.Step.has("DANGER") and not TutorialController.Step.has("POWERS")
+		and not TutorialController.Step.has("READY"))
+	var names: Array[String] = []
+	for event in _events_named(&"tutorial_step"):
+		names.append(String(event.get("step", "")))
+	# MATCH_DROP güvenlik ağıyla (MERGE_TIMEOUT, testte hızlandırılmış) yeniden kurulabilir: ardışık tekrarlar tek sayılır.
+	var order: Array[String] = []
+	for step_name: String in names:
+		if order.is_empty() or order[order.size() - 1] != step_name:
+			order.append(step_name)
+	_c("adım olayları: welcome → first_drop → match_drop → merge_success → goal (%s)" % ", ".join(names),
+		", ".join(order) == "welcome, first_drop, match_drop, merge_success, goal")
+	_c("tutorial ipuçları henüz KURULMADI (onboarding bitmeden dosya yok)", not TutorialHints.is_armed())
 
 
-# --- 6. READY: tamamlanma tam bir kez -------------------------------------------
+# --- 6. GOAL → OYNA: tamamlanma tam bir kez --------------------------------------
 
 func _test_ready_completion() -> void:
-	print("\n-- tamamlanma --")
+	print("\n-- tamamlanma (GOAL'da OYNA) --")
 	var dough_before: int = SaveManager.dough()
+	var bomb_before: int = SaveManager.powerup_count(PowerUp.Type.BOMB)
 	_tutorial().advance()
 	await get_tree().process_frame
+	_c("OYNA tutorial'ı bitirdi (COMPLETE)", _tutorial().current_step() == TutorialController.Step.COMPLETE)
+	_c("tamamlanma bağlamı son adım = goal", String(_events_named(&"tutorial_completed")[0].get("step", "")) == "goal"
+		if not _events_named(&"tutorial_completed").is_empty() else false)
+	_c("GOAL / tamamlanma güç stoğunu değiştirmedi", SaveManager.powerup_count(PowerUp.Type.BOMB) == bomb_before)
+	_c("owner 2026-11-03: tamamlanma bağlamsal ipuçlarını KURDU (danger + powers bekliyor)", TutorialHints.is_armed()
+		and TutorialHints.pending().size() == 2 and TutorialHints.pending().has(TutorialHints.DANGER)
+		and TutorialHints.pending().has(TutorialHints.POWERS))
 	_c("onboarding_completed = true", SaveManager.onboarding_completed())
 	_c("onboarding_completed_day = tutorial günü",
 		SaveManager.onboarding_completed_day() == DAY_A)
@@ -735,6 +767,7 @@ func _test_restart_before_completion() -> void:
 func _test_onboarded_replay() -> void:
 	print("\n-- onboarded oyuncu Level 1 tekrarı --")
 	await _teardown_main()
+	_delete_hints()
 	_write_json({"highest_level_unlocked": 5, "onboarding_completed": true,
 		"powerup_starter_granted": true, "total_merges": 300, "dough": 120})
 	SaveManager.load_game()
@@ -763,6 +796,11 @@ func _test_onboarded_replay() -> void:
 	_c("tutorial kuyruğu boş (normal torba)", _board().tutorial_queue_size() == 0)
 	await _player_drop(360.0)
 	_c("ilk bırakma anında çalıştı", _pieces().size() == 1)
+	# Owner 2026-11-03: eski tutorial'ı görmüş / migration'lı oyuncuda ipucu dosyası yok → bağlamsal ipucu YOK.
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("onboarded oyuncu (ipucu dosyası yok): tehlike anında ipucu açılmaz", not TutorialHints.is_armed()
+		and not _main.hints().is_showing() and not _main._hint_overlay.is_open())
 	_main.abandon_run()
 	await get_tree().process_frame
 
@@ -823,3 +861,187 @@ func _test_monetization_defer() -> void:
 		not Onboarding.daily_rewards_unlocked())
 	await _frames(4)
 	_c("banner yuvası artık hesaplanıyor", UiKit.banner_slot() >= 0.0)
+
+
+# --- 12. Board'un GERÇEK tehlike sinyali (owner 2026-11-03 ipucu tetikleyicisi) -------------------------------------
+#
+# `GameBoard.danger_started` taşma sayacı sıfırdan saymaya başladığında yayılır — `_is_overflowing` ile AYNI kural:
+# oturmuş (`has_landed`), birleşmeyen, yavaşlamış parça çizgide. Çizgiden geçerek DÜŞEN parça sayılmaz (a292914).
+
+func _test_danger_signal() -> void:
+	print("\n-- board tehlike sinyali (gerçek taşma kuralı) --")
+	await _teardown_main()
+	var plain: Node2D = load("res://scenes/game/game_board.tscn").instantiate()
+	plain.setup(load("res://resources/levels/level_04.tres"))
+	add_child(plain)
+	await _frames(3)
+	var fired: Array[int] = [0]
+	plain.danger_started.connect(func() -> void: fired[0] += 1)
+	var falling: Dumpling = plain._spawn_dumpling(2, Vector2(plain._center_x(), plain.drop_line_y()))
+	var crossed: bool = false
+	for i in 90:
+		await get_tree().physics_frame
+		if is_instance_valid(falling) and falling.global_position.y > plain.overflow_line_y() + 40.0:
+			crossed = true
+	_c("tek parça çizgiden DÜŞEREK geçti: tehlike sinyali YOK", crossed and fired[0] == 0)
+	# Çizgide oturan (yavaş, inmiş) parça: gerçek tehlike.
+	var stuck: Dumpling = plain._spawn_dumpling(5, Vector2(plain._center_x(), plain.overflow_line_y()))
+	stuck.gravity_scale = 0.0
+	stuck.linear_velocity = Vector2.ZERO
+	stuck.has_landed = true
+	await _frames(6)
+	_c("çizgide oturan parça → danger_started tam bir kez (sayaç sürerken yinelenmez)", fired[0] == 1)
+	stuck.queue_free()
+	await _frames(6)
+	var again: Dumpling = plain._spawn_dumpling(5, Vector2(plain._center_x(), plain.overflow_line_y()))
+	again.gravity_scale = 0.0
+	again.linear_velocity = Vector2.ZERO
+	again.has_landed = true
+	await _frames(6)
+	_c("tehlike bitip yeniden başlayınca sinyal yeniden yayılır", fired[0] == 2)
+	again.queue_free()
+	plain.queue_free()
+	await _frames(3)
+
+
+# --- 13. Bağlamsal tek seferlik ipuçları (owner 2026-11-03) ----------------------------------------------------------
+
+func _hint_ui_ok(target: Rect2) -> bool:
+	var hover: TutorialOverlay = _main._hint_overlay
+	return hover.is_open() and hover.target_rect().is_equal_approx(target) \
+		and not GameplayLayout.overlaps(hover.card_rect(), target) \
+		and not hover.cta_button().visible and not hover.cta_alt_button().visible and not hover.skip_button().visible \
+		and hover.card_rect().size.x <= TutorialOverlay.CARD_WIDTH + 0.5
+
+
+func _start_numbered(number: int) -> void:
+	for level: LevelData in LevelLibrary.load_levels():
+		if level.level_number == number:
+			_main._start_level(level)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+
+func _tap_screen() -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = Vector2(4.0, 4.0)
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+
+
+func _test_contextual_hints() -> void:
+	print("\n-- bağlamsal ipuçları (owner 2026-11-03) --")
+	TutorialHints.time_scale = 1.0
+	await _boot_fresh()
+	var hints: TutorialHints = _main.hints()
+	var hover: TutorialOverlay = _main._hint_overlay
+	_c("ipucu katmanı tutorial katmanından AYRI örnek", hover != null and hover != _overlay())
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("tutorial sürerken (WELCOME) tehlike sinyali ipucu açmaz; ipuçları henüz kurulu değil",
+		not hints.is_showing() and not hover.is_open() and not TutorialHints.is_armed())
+	_tutorial().skip()
+	await get_tree().process_frame
+	_c("ATLA da ipuçlarını kurar (atlayan oyuncu tehlike / güçleri hiç görmedi)", TutorialHints.is_armed()
+		and TutorialHints.pending().size() == 2)
+	_events.clear()
+
+	# İlk gerçek tehlike: DANGER (tutorial'dan doğan Level 1'in kalanında).
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("ilk tehlike anı → DANGER ipucu", hints.active_hint() == TutorialHints.DANGER)
+	_c("  metin = M8.10 tehlike kartının metni (TUT_DANGER)", hover.body_text() == Localization.t("TUT_DANGER")
+		and hover.title_text() == "")
+	_c("  halka taşma çizgisi bandında, kart çizgiyi örtmüyor, buton / ATLA yok, kompakt",
+		_hint_ui_ok(_board().tutorial_danger_rect()))
+	_c("  GİRDİ KİLİTLENMEDİ, board DONMADI (oyun akıyor)", not _board().is_tutorial_input_locked()
+		and not _board().is_tutorial_paused() and not _board().is_play_paused())
+	_c("  karartma yok; kart / spot dokunuş almıyor (parmak board'a geçer)", not hover._dim
+		and hover._card.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and hover._spot.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and hover._root.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	_c("  görüldü GÖSTERİLİRKEN diske yazıldı", TutorialHints.is_seen(TutorialHints.DANGER)
+		and FileAccess.get_file_as_string(HINTS_PATH).contains("danger=true"))
+	_c("  tutorial_hint {hint: danger} olayı bir kez", _events_named(&"tutorial_hint").size() == 1
+		and String(_events_named(&"tutorial_hint")[0].get("hint", "")) == "danger")
+	var pieces_before: int = _pieces().size()
+	_board()._drop_cooldown = 0.0
+	await _player_drop(360.0)
+	_c("  ipucu açıkken bırakma çalışıyor", _pieces().size() == pieces_before + 1)
+	await get_tree().create_timer(TutorialHints.TOUCH_GRACE_SEC + 0.1).timeout
+	await _tap_screen()
+	_c("ekrana dokunuş ipucunu kapattı (olay tüketilmez)", not hints.is_showing() and not hover.is_open())
+
+	# Aynı round'da ikinci tehlike: round başına en çok BİR ipucu.
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("aynı round'da ikinci tehlike → ipucu YOK (round başına bir), POWERS bekliyor", not hints.is_showing()
+		and not TutorialHints.is_seen(TutorialHints.POWERS))
+
+	# Sonraki round: POWERS.
+	await _start_numbered(2)
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("sonraki round'un ilk tehlikesi → POWERS ipucu", hints.active_hint() == TutorialHints.POWERS
+		and hover.body_text() == Localization.t("TUT_POWERS_TITLE"))
+	_c("  halka dört güç slotunda (iki tepsi), kart onları örtmüyor", _hint_ui_ok(_board().tutorial_powers_rect()))
+	TutorialHints.time_scale = 0.05
+	await get_tree().create_timer(TutorialHints.SHOW_SEC * 0.05 + 0.2).timeout
+	_c("  süre dolunca kendiliğinden kapandı", not hints.is_showing() and not hover.is_open())
+	TutorialHints.time_scale = 1.0
+	await _start_numbered(3)
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("ikisi de görüldü: sonraki tehlikede ipucu YOK, bekleyen yok", not hints.is_showing()
+		and TutorialHints.pending().is_empty() and _events_named(&"tutorial_hint").size() == 2)
+
+	# Pencere / mola açıkken gösterilmez; açılınca kapanır.
+	_delete_hints()
+	TutorialHints.arm()
+	await _start_numbered(2)
+	_main.open_pause_menu()
+	await get_tree().process_frame
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("mola açıkken tehlike sinyali ipucu AÇMAZ ve hakkı yakmaz", _main._pause.visible and not hints.is_showing()
+		and not TutorialHints.is_seen(TutorialHints.DANGER))
+	_main.resume_game()
+	await get_tree().process_frame
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("mola kapanınca sonraki tehlikede gösterilir", hints.active_hint() == TutorialHints.DANGER)
+	_main.open_pause_menu()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_c("ipucu açıkken mola açılınca ipucu ANINDA kapanır", _main._pause.visible and not hints.is_showing()
+		and not hover.is_open())
+	_main.resume_game()
+	await get_tree().process_frame
+
+	# Oyuncu güçleri kendisi keşfetti: POWERS gösterilmeden görüldü.
+	await _start_numbered(3)
+	_board()._on_power_pressed(int(PowerUp.Type.BOMB))
+	await get_tree().process_frame
+	_c("güç slotuna basan oyuncu: POWERS ipucu GÖSTERİLMEDEN görüldü", TutorialHints.is_seen(TutorialHints.POWERS)
+		and not hints.is_showing())
+	_board()._powerups.cancel()
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("  sonraki tehlikede yine ipucu yok", not hints.is_showing())
+
+	# Board giderse açık ipucu kapanır.
+	_delete_hints()
+	TutorialHints.arm()
+	await _start_numbered(4)
+	_board().danger_started.emit()
+	await get_tree().process_frame
+	_c("(hazırlık) DANGER açık", hints.is_showing())
+	_main.abandon_run()
+	await get_tree().process_frame
+	_c("round terk edilince ipucu kapandı", not hints.is_showing() and not hover.is_open())
+

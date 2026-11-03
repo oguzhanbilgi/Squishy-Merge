@@ -26,6 +26,9 @@ signal completed(source: String)
 ## Adım değişti (harness/çekim kancası).
 signal step_changed(step: int)
 
+## Owner kararı 2026-11-03 (GAME_DESIGN §1.1): kısa tutorial. Rehberli merge'den sonra art arda dört kart
+## (HEDEF / TEHLİKE / GÜÇLER / HAZIRSIN) yerine TEK kısa adım kaldı: GOAL (hedef plakası spot + OYNA → bitir).
+## Tehlike çizgisi ve güçler oyuncu o mekaniğe ilk kez rastladığında `TutorialHints` ile anlatılır.
 enum Step {
 	INACTIVE,
 	WELCOME,
@@ -33,9 +36,6 @@ enum Step {
 	MATCH_DROP,
 	MERGE_SUCCESS,
 	GOAL,
-	DANGER,
-	POWERS,
-	READY,
 	COMPLETE,
 }
 
@@ -43,7 +43,6 @@ enum Step {
 const STEP_NAMES: Dictionary = {
 	Step.INACTIVE: "inactive", Step.WELCOME: "welcome", Step.FIRST_DROP: "first_drop",
 	Step.MATCH_DROP: "match_drop", Step.MERGE_SUCCESS: "merge_success", Step.GOAL: "goal",
-	Step.DANGER: "danger", Step.POWERS: "powers", Step.READY: "ready",
 	Step.COMPLETE: "complete",
 }
 
@@ -189,22 +188,11 @@ func _enter(step: Step) -> void:
 			_show({"title": "TUT_MERGED_TITLE", "body": "TUT_MERGED_BODY"})
 			_start_timer(MERGE_SUCCESS_HOLD, func() -> void: _enter(Step.GOAL))
 		Step.GOAL:
+			# Son adım: hedef plakası spot + OYNA (bitirir). ATLA gizli — ana CTA zaten bitiriyor.
 			_gate(true, true)
 			_show({"title": "TUT_GOAL_TITLE",
-				"body": "TUT_GOAL_BODY", "cta": "TUT_NEXT",
-				"target": _board.tutorial_goal_rect()})
-		Step.DANGER:
-			_gate(true, true)
-			_show({"body": "TUT_DANGER",
-				"cta": "TUT_NEXT", "target": _board.tutorial_danger_rect()})
-		Step.POWERS:
-			_gate(true, true)
-			_show({"title": "TUT_POWERS_TITLE", "body": "TUT_POWERS_BODY",
-				"cta": "TUT_NEXT", "target": _board.tutorial_powers_rect()})
-		Step.READY:
-			_gate(true, true)
-			_show({"title": "TUT_READY_TITLE", "body": "TUT_READY_BODY",
-				"cta": "TUT_NEXT", "mascot": true, "skip": false})
+				"body": "TUT_GOAL_BODY", "cta": "UI_PLAY",
+				"target": _board.tutorial_goal_rect(), "skip": false})
 
 
 ## Coach yüzeyini kurar. Her adım, kartın ve ATLA kontrolünün girebileceği
@@ -242,12 +230,6 @@ func _on_cta() -> void:
 		Step.WELCOME:
 			_enter(Step.FIRST_DROP)
 		Step.GOAL:
-			_enter(Step.DANGER)
-		Step.DANGER:
-			_enter(Step.POWERS)
-		Step.POWERS:
-			_enter(Step.READY)
-		Step.READY:
 			_finish(Onboarding.SOURCE_TUTORIAL)
 		_:
 			pass

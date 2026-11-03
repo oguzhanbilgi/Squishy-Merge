@@ -14,6 +14,11 @@
 > M8.10 KAPANDI, ilk açılış deneyimi DONDURULDU.** Dal `task/035-first-run-tutorial`
 > duruyor. Üretim engelleri değişmedi (§13 sonu): tutorial kapısının geçmesi
 > monetizasyonu üretime hazır YAPMAZ.
+>
+> **Owner kararı 2026-11-03 — kısa tutorial:** merge'den sonraki dört açıklama kartı (HEDEF / TEHLİKE /
+> GÜÇLER / HAZIRSIN) iki kısa adıma indi (kutlama + HEDEF→OYNA); tehlike çizgisi ve güçler oyuncu o
+> mekaniğe ilk kez rastladığında tek seferlik bağlamsal ipucuyla anlatılır (§3.1). Aşağıdaki §11.1 / §12.1
+> cihaz kanıtları 4 kartlık M8.10 akışınındır (TARİHSEL); kısa akış masaüstü testleriyle doğrulandı.
 
 ## 1. Ne çözüyor
 
@@ -47,6 +52,7 @@ Eski Level 1 ipucu **kaldırıldı** (iki tutorial sistemi yarışmıyor).
 | `Onboarding` | `scripts/game/onboarding.gd` | "tamamlandı mı", "hangi gün", "günlük ödüller açık mı" — **ilk gün kuralının TEK kapısı** |
 | `SaveManager` | `scripts/autoload/save_manager.gd` | kalıcılık (`onboarding_completed`, `onboarding_completed_day`) |
 | `TutorialEvents` | `scripts/game/tutorial_events.gd` | analitik olay dikişi (sağlayıcı YOK) |
+| `TutorialHints` | `scripts/game/tutorial_hints.gd` (+ ayrı bir `TutorialOverlay` örneği, `HintOverlay`) | owner 2026-11-03: tek seferlik bağlamsal ipuçları (tehlike / güçler), `user://tutorial_hints.cfg` |
 | `GameBoard` | `scripts/game/game_board.gd` | GERÇEK fizik + pasif tutorial dikişleri |
 | `Main` | `scripts/main.gd` | açılış dalı, geri tuşu, ertelenmiş monetizasyon |
 
@@ -63,17 +69,42 @@ controller karar verir; tamamlanmayı yalnız `Onboarding.complete()` yazar.
 | `FIRST_DROP` | "Parmağını sağa–sola sürükle, sonra bırak." | normal nişan/bırakma | oynuyor | karartma YOK, sürükleme ipucu (ray + parmak + ok) |
 | `MATCH_DROP` | "Aynı dumpling'leri buluştur!" | normal nişan/bırakma | oynuyor | ilk T1'de altın halka + cyan kılavuz çizgisi |
 | `MERGE_SUCCESS` | "Harika!" / "Aynılar birleşip büyür." | kilitli | donuk | kısa kutlama (1,25 s, sonra otomatik) |
-| `GOAL` | "Hedefin burada." / "Birleştirerek gerekli büyüklüğe ulaş." · **DEVAM** | kilitli | donuk | HUD HEDEF plakası spot |
-| `DANGER` | "Parçaların bu çizginin üstünde kalmasına izin verme!" · **DEVAM** | kilitli | donuk | taşma çizgisi bandı spot |
-| `POWERS` | "Zorlanırsan güçler burada." / "Şimdilik sakla." · **DEVAM** | kilitli | donuk | dört güç slotu (iki tepsi) spot |
-| `READY` | "Hazırsın!" / "Şimdi Level 1'i tamamla." · **DEVAM** | kilitli | donuk | maskot |
+| `GOAL` | "Hedefin burada." / "Birleştirerek gerekli büyüklüğe ulaş." · **OYNA** (bitirir) | kilitli | donuk | HUD HEDEF plakası spot; ATLA gizli |
 
-Normal bir oyuncu için rehberli kısım ~20–45 sn. Sert zamanlayıcı YOK:
+*(Owner 2026-11-03: eski `DANGER` / `POWERS` / `READY` kartları KALDIRILDI — ilk ikisi §3.1 ipuçlarına dönüştü,
+"Hazırsın" kartı yok; OYNA doğrudan oyuna döner.)*
+
+Normal bir oyuncu için rehberli kısım ~15–35 sn. Sert zamanlayıcı YOK:
 `MERGE_SUCCESS` dışındaki her adım oyuncunun dokunuşunu bekler.
 
 **Tutorial ÖDÜL VERMEZ**: ne Hamur, ne sandık, ne ekstra güç. Başlangıç güç
 stoğu (`powerup_starter_granted`) kayıt başına bir kez, tutorial'dan
-BAĞIMSIZ verilir; `POWERS` adımı yalnız görseldir ve stok tüketmez.
+BAĞIMSIZ verilir; güçler ipucu (§3.1) yalnız görseldir ve stok tüketmez.
+
+## 3.1 Bağlamsal tek seferlik ipuçları (owner kararı 2026-11-03)
+
+Kısa tutorial'ın bıraktığı iki açıklama oyuncu o mekaniğe İLK KEZ rastladığında gösterilir (`TutorialHints`, Main
+sahibi; kendi `TutorialOverlay` örneği `HintOverlay` — tutorial katmanıyla paylaşılmaz):
+
+| ipucu | tetikleyici | görsel | metin (mevcut çeviri) |
+|---|---|---|---|
+| `danger` | ilk gerçek tehlike anı: `GameBoard.danger_started` (taşma sayacı sıfırdan saymaya başladı — `_is_overflowing` ile AYNI kural: inmiş, birleşmeyen, `DANGER_MAX_FALL_SPEED` altında parça çizgide; düşen parça sayılmaz, a292914) | taşma çizgisi bandı halkası + kompakt kart (çizgiyi örtmez) | `TUT_DANGER` |
+| `powers` | `danger` görüldükten sonra, SONRAKİ bir round'un ilk tehlike anı (güçler açık normal round) | dört güç slotu halkası + kompakt kart | `TUT_POWERS_TITLE` |
+
+- **Girdiyi kilitlemez, board'u dondurmaz:** kart / halka / kök `MOUSE_FILTER_IGNORE`, karartma yok, buton / ATLA yok.
+  `SHOW_SEC` (3,2 sn) sonra ya da ekrana ilk dokunuşta (ilk 0,6 sn hariç) kapanır — dokunuş TÜKETİLMEZ, oyuna geçer.
+- **Round başına en çok bir ipucu**; tehlike ile güçler aynı round'da üst üste gelmez.
+- **Gösterilmez / anında kapanır:** tutorial açıkken, normal olmayan round (meydan okuma — `attach` hiç çağrılmaz),
+  tam ekran reklam, sonuç, devam / refill, mola, Ayarlar, günlük ödüller, sandık bilgisi, GÖREVLER, MEYDAN OKUMA,
+  yaş ekranı, Reklamları Kaldır önerisi, donuk / bitmiş board (`Main._hints_blocked` + `GameBoard.is_play_paused`).
+  O an gösterilemeyen ipucunun hakkı yanmaz (bir sonraki tehlikede yeniden denenir).
+- **Oyuncu bir güç slotuna kendisi basarsa** (`GameBoard.power_engaged`; stoklu ya da stok 0) güçleri keşfetmiştir:
+  `powers` gösterilmeden "görüldü".
+- **Kalıcılık:** `user://tutorial_hints.cfg` (`[hints] armed / danger / powers`) — oyun kaydı DEĞİL (`save_manager.gd`
+  / `save_file.gd` faturalandırma kaydına sabitli; `ReviewPrompt` deseni). "Görüldü" GÖSTERİLMEDEN önce yazılır;
+  yazılamazsa ipucu gösterilmez (her round yinelenmesin). `armed` yalnız `Main._on_tutorial_completed`'te
+  (tamamlama VE atlama) yazılır: eski 4 kartlık tutorial'ı görmüş / migration'lı oyuncuda dosya yok → ipucu yok.
+- Olay: `tutorial_hint {hint}` (§9); analitik sağlayıcısına gitmez.
 
 ### Deterministik ilk merge
 
@@ -120,7 +151,7 @@ vardır; "Ana Menüye Dön" ile onboarding yarım kalamaz.
 ## 5. ATLA ve Android geri
 
 **ATLA** (`skip`): küçük, gösterişsiz, üst sağ köşede, ana CTA DEĞİL.
-`READY` adımında gizlenir (orada zaten DEVAM var). Atlama **aynı kanonik
+Son adım `GOAL`'da gizlenir (orada OYNA zaten bitiriyor; owner 2026-11-03 — önce `READY`'de gizliydi). Atlama **aynı kanonik
 tamamlanma yolundan** geçer — ayrı bir "sahte tamamlandı" bayrağı YOK:
 onboarding true + tamamlanma günü + aynı ilk gün bastırması. Çift dokunuş
 ikinci kez bitiremez.
@@ -256,7 +287,12 @@ tutorial_first_drop  {elapsed_ms}
 tutorial_first_merge {tier, elapsed_ms}
 tutorial_completed   {day_key, source, step, elapsed_ms}
 tutorial_skipped     {day_key, source, step, elapsed_ms}
+tutorial_hint        {hint}            owner 2026-11-03 — "danger" / "powers" (§3.1)
 ```
+
+`tutorial_step.step` değerleri (owner 2026-11-03): `welcome`, `first_drop`, `match_drop`, `merge_success`, `goal`
+(eski `danger` / `powers` / `ready` artık yayılmaz). Normal tamamlanmanın `step` bağlamı `goal`. Firebase'e
+yalnız `tutorial_completed` → `tutorial_complete` gider (GAME_DESIGN §5.12 listesi DEĞİŞMEDİ).
 
 Tamamlanma/atlama olayı **yalnız `Onboarding.complete()`'ten** yayılır —
 çift bitirme ikinci bir olay üretemez. Kişisel/cihaz verisi yok; kayda
@@ -369,11 +405,15 @@ ikinci +15 YOK, ikinci pencere YOK.
 
 ## 12. Testler
 
-- **`tools/tutorial_test.tscn`** — oturma niteliği + üretim izolasyonu,
+- **`tools/tutorial_test.tscn`** — (owner 2026-11-03) kısa akış: GOAL son adım (OYNA bitirir, ATLA gizli, adım
+  olayları welcome→…→goal, eski kart adımları yok), board'un gerçek tehlike sinyali (düşen parça sayılmaz, çizgide
+  oturan parça tam bir kez), bağlamsal ipuçları (kurulum ATLA / tamamlama ile, DANGER → sonraki round POWERS, round
+  başına bir, girdi / board serbest, dokunuş ve süre kapatır, mola açıkken yok + hakkı yanmaz, güce basan oyuncu,
+  onboarded oyuncuda yok, board giderken kapanır); oturma niteliği + üretim izolasyonu,
   rehberli merge kimliği, ilk gün disk alanları, yeni kayıt açılışı, WELCOME girdi kapısı,
   FIRST_DROP clamp'i ve tek geçerli bırakma, MATCH_DROP hizalaması,
   GERÇEK merge şartı (T2 + skor + sayaç + tutorial T2'si board'da kalıyor),
-  açıklama adımlarında girdi/dondurma ve "kart hedefi örtmüyor", tamamlanma
+  GOAL adımında girdi/dondurma ve "kart hedefi örtmüyor", tamamlanma
   atomikliği (iki alan tek transaction, çift tamamlanma yazmıyor), ilk gün
   bastırmasının tamamı, ertesi gün +15/seri, ATLA'nın aynı yoldan geçmesi,
   Android geri onayı, yarıda kapanma → baştan başlama, onboarded oyuncunun
@@ -382,7 +422,7 @@ ikinci +15 YOK, ikinci pencere YOK.
 - **`tools/daily_rewards_test.tscn`** — ilk gün kuralı bölümü eklendi
   (A günü bastırma, B günü normal döngü, migration'da bastırma yok).
 - **`tools/monetization_test.tscn`** — onboarding öncesi rıza ertelemesi.
-- **`tools/tutorial_shots.tscn`** — üç boyutta (720×1280, 1080×1920,
+- **`tools/tutorial_shots.tscn`** — (owner 2026-11-03: GOAL son adım + iki ipucu çekimi) üç boyutta (720×1280, 1080×1920,
   1080×2340 → tuval 720×1280 / 720×1280 / 720×1560) adım çekimleri.
 
 ## 12.1 A36 cihaz kapısı (M8.10.1, 2026-09-22) — GEÇTİ
@@ -471,4 +511,7 @@ Kanıt: `build/qa_m8.10.1/` (yerel; çekimler + notlar).
    COPPA/TFCD/TFUA kitle kararı, gerçek AdMob kimlikleri (App ID + banner +
    ödüllü + geçiş). M9-01 tutorial'a ve onboarding rıza ertelemesine DOKUNMADI
    (`tutorial_test` 199/199, latch testleri aynen).
-3. Tutorial metinleri yalnız Türkçe (v1 kapsamı; lokalizasyon non-goal).
+3. ~~Tutorial metinleri yalnız Türkçe~~ → 7 dil (owner 2026-10-28).
+4. Kısa akış + ipuçları (owner 2026-11-03) henüz A36'da GERÇEK dokunuşla doğrulanmadı (masaüstü testleri + çekimler).
+   Artık kullanılmayan çeviri anahtarları `TUT_POWERS_BODY`, `TUT_READY_TITLE`, `TUT_READY_BODY`, `TUT_NEXT` core.csv'de
+   duruyor (zararsız; temizlik ayrı iş).

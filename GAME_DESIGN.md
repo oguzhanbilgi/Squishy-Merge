@@ -27,7 +27,7 @@ uydurulmaz.
 > çalışılmayacak bir "çelişki" değil, tasarımın parçası. Tek şart:
 > kesin/otomatik game-over olmamalı.
 
-### 1.1 İlk açılış tutorial'ı (owner kararı, M8.10 — KİLİTLİ)
+### 1.1 İlk açılış tutorial'ı (owner kararı, M8.10 — KİLİTLİ; kısaltma owner 2026-11-03)
 
 > **M8 art turundaki "Level 1'de sürükle • bırak ipucu" KALDIRILDI.** O ipucu
 > onboarded bir oyuncu Level 1'i tekrar oynadığında da çıkıyordu ve gerçek
@@ -39,11 +39,25 @@ doğrudan gerçek Level 1 tutorial'ına girer — Ana Sayfa → OYNA → Harita
 yolculuğu yok. Onboarded oyuncu Level 1'i tekrar oynadığında **hiçbir
 tutorial öğesi görmez**; sonsuz mod ve Level 2+ hiç görmez.
 
-Adımlar: karşılama (maskot + BAŞLA) → ilk bırakma (gerçek sürükle/bırak,
-güvenli banda sınırlı) → eşleştirme (ikinci T1 birinciye hizalanır) →
-**GERÇEK merge** (T2 production fizikten doğar; sahte merge YOK) → kısa
-kutlama → hedef / tehlike çizgisi / güçler anlatımı → hazırsın. Küçük bir
-**ATLA** kontrolü her an var (ana CTA değil). Rehberli kısım ~20–45 sn.
+Adımlar (**owner kararı 2026-11-03 — kısa tutorial**): karşılama (maskot + BAŞLA) → ilk bırakma (gerçek
+sürükle/bırak, güvenli banda sınırlı) → eşleştirme (ikinci T1 birinciye hizalanır) → **GERÇEK merge** (T2
+production fizikten doğar; sahte merge YOK) → kısa kutlama ("Harika!", ~1,25 sn, kendiliğinden) → **hedef**
+(HUD hedef plakası spot + **OYNA** → tutorial biter). Küçük bir **ATLA** kontrolü her an var (ana CTA değil;
+son adımda gizli). Rehberli kısım ~15–35 sn.
+
+*(Owner 2026-11-03: merge'den sonraki art arda dört açıklama kartı — hedef / tehlike çizgisi / güçler / hazırsın —
+iki kısa adıma indi: kutlama + hedef. "Hazırsın" kartı kaldırıldı.)* **Tehlike çizgisi ve güçler artık oyuncu o
+mekaniğe İLK KEZ rastladığında tek seferlik bağlamsal ipucuyla anlatılır** (`TutorialHints`):
+
+- **Tehlike:** ilk gerçek tehlike anında (board'un gerçek taşma sinyali — çizgide oturan, yavaşlamış parça; düşen
+  parça sayılmaz) çizgi halkalanır + "Parçaların bu çizginin üstünde kalmasına izin verme!".
+- **Güçler:** tehlike ipucu görüldükten sonra, SONRAKİ bir round'daki ilk tehlike anında güç tepsileri halkalanır +
+  "Zorlanırsan güçler burada." Oyuncu bir güç slotuna kendisi basarsa güçleri keşfetmiştir — ipucu gösterilmez.
+- İpucu küçük ve kompakttır, **girdiyi kilitlemez, oyunu dondurmaz**, ~3 sn sonra ya da ekrana ilk dokunuşta
+  kapanır (dokunuş oyuna geçer); round başına en çok bir; mola / Ayarlar / devam / refill / sonuç / reklam / pencere
+  açıkken gösterilmez (açılırsa kapanır); meydan okumada yok. Her ipucu bir kez (`user://tutorial_hints.cfg`, oyun
+  kaydı değil); yalnız kısa tutorial'ı bitiren ya da atlayan oyuncuda — eski 4 kartlık tutorial'ı görmüş oyuncu
+  ipucu görmez.
 
 Tutorial **ÖDÜL VERMEZ** (Hamur, sandık, ekstra güç yok) ve başlangıç güç
 stoğuna dokunmaz. Tutorial boyunca reklam, UMP formu ve günlük ödül
