@@ -204,6 +204,7 @@ func _ready() -> void:
 
 	# quality/feel (owner 2026-11-03): oyun hissi kontrolleri.
 	await _feel_aim_guide()
+	await _feel_near_line()
 
 	print("-- mola / çıkış akışı (Main)")
 	# M8.10: bu harness KABUGU olcuyor — onboarding tamamlanmis olmali,
@@ -407,5 +408,50 @@ func _feel_aim_guide() -> void:
 	_board_touch(board, x, false, true)
 	_c("iptal edilen bırakış (ACTION_CANCEL): parça düşmez, kılavuz kapanır",
 		board.live_dumplings().size() == before + 1 and not board.aim_guide_wanted())
+	board.queue_free()
+	await get_tree().process_frame
+
+
+func _feel_near_line() -> void:
+	print("-- çizgiye yaklaşma uyarısı (quality/feel)")
+	var board: Node2D = await _make_board("res://resources/levels/level_10.tres")
+	var line: float = board.overflow_line_y()
+	var cx: float = board._center_x()
+	_c("eşikler: rampa 120 px, gerçek tehlike şeridi aynen (IDLE 0.20 / MAX 1.0)", board.NEAR_LINE_DEPTH == 120.0
+		and board.DANGER_STRIPE_ALPHA_IDLE == 0.20 and board.DANGER_STRIPE_ALPHA_MAX == 1.0)
+	_c("boş board: rampa 0", board.near_line_target() == 0.0)
+	var low: Dumpling = board._spawn_dumpling(4, Vector2(cx + 100.0, line + board.NEAR_LINE_DEPTH + 30.0 + 42.0))
+	low.set_simulation_frozen(true)
+	low.has_landed = true
+	_c("yığın tepesi rampanın altında (çizgi + 150): 0", board.near_line_target() == 0.0)
+	var mid: Dumpling = board._spawn_dumpling(3, Vector2(cx - 100.0, line + 60.0 + 34.0))
+	mid.set_simulation_frozen(true)
+	mid.has_landed = true
+	_c("tepe çizginin 60 px altında: 0.5", absf(board.near_line_target() - 0.5) < 0.01)
+	var fast: Dumpling = board._spawn_dumpling(2, Vector2(cx, line - 10.0 + 27.0))
+	fast.has_landed = true
+	fast.linear_velocity = Vector2(0.0, 400.0)
+	_c("hızla geçen (inmiş ama hızlı) parça sayılmaz — yanlış alarm yok", absf(board.near_line_target() - 0.5) < 0.01)
+	fast.linear_velocity = Vector2.ZERO
+	_c("aynı parça yavaşken çizgide: 1", board.near_line_target() == 1.0)
+	fast.has_landed = false
+	_c("inmemiş parça sayılmaz", absf(board.near_line_target() - 0.5) < 0.01)
+	fast.has_landed = true
+	fast.is_merging = true
+	_c("merge'deki parça sayılmaz", absf(board.near_line_target() - 0.5) < 0.01)
+	fast.is_merging = false
+	board._near_line = 0.0
+	board._tick_near_line(0.1)
+	_c("yumuşatma: tek karede sıçramaz (%.2f)" % board.near_line_level(), board.near_line_level() > 0.0
+		and board.near_line_level() <= board.NEAR_LINE_RISE * 0.1 + 0.001)
+	board.set_menu_paused(true)
+	var held: float = board.near_line_level()
+	board._tick_near_line(0.5)
+	_c("duraklatmada rampa donar", board.near_line_level() == held)
+	board.set_menu_paused(false)
+	board._overflow_elapsed = 0.0
+	board._finish(false)
+	board._tick_near_line(5.0)
+	_c("round bitince rampa söner", board.near_line_level() == 0.0)
 	board.queue_free()
 	await get_tree().process_frame

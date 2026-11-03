@@ -123,6 +123,25 @@ const DANGER_LINE_COLOR: Color = Color(1.0, 0.72, 0.82, 0.55)
 ## (yani asset'in kendi kırmızısına) dönüyor.
 const DANGER_STRIPE_IDLE_TINT: Color = Color(0.74, 0.68, 0.80)
 
+## --- Çizgiye yaklaşma uyarısı (quality/feel 2026-11-03, owner isteği) — YALNIZ SUNUM, SESSİZ ---
+##
+## Yerleşmiş yığının tepesi taşma çizgisinin NEAR_LINE_DEPTH altına girince şerit sakin hâlden (IDLE) ılık bir
+## pembeye ve NEAR_STRIPE_ALPHA'ya doğru yavaşça ısınır, çizgiye yaklaştıkça hafifçe "nefes alır". Gerçek tehlike
+## (taşma sayacı işliyor) eskisi gibi: tam opak kırmızı nabız + rim glow + tık sesi — bu rampa o hâle dokunmaz.
+## Yanlış alarm olmasın diye YALNIZ inmiş (`has_landed`), merge'de olmayan ve yavaş (hız < DANGER_MAX_FALL_SPEED)
+## parçalar sayılır; hedef değer yumuşatılır (yükselirken NEAR_LINE_RISE, inerken NEAR_LINE_FALL / sn) — sekip
+## geçen bir parça şeridi bir anlık bile yakmaz. 120 px = devam kurtarma derinliği (REVIVE_RESCUE_DEPTH).
+const NEAR_LINE_DEPTH: float = 120.0
+const NEAR_LINE_RISE: float = 1.6
+const NEAR_LINE_FALL: float = 1.2
+const NEAR_STRIPE_ALPHA: float = 0.50
+const NEAR_STRIPE_BREATH: float = 0.10
+const NEAR_STRIPE_BREATH_HZ: float = 0.8
+const NEAR_STRIPE_TINT: Color = Color(1.0, 0.76, 0.84)
+const NEAR_LINE_COLOR: Color = Color(1.0, 0.66, 0.78, 0.85)
+## Yığın taraması her karede değil bu aralıkla (rampa zaten yavaş; ~60 parçalık tarama karede bir gereksiz).
+const NEAR_LINE_SAMPLE: float = 0.1
+
 ## --- Nişan kılavuzu (quality/feel 2026-11-03, owner isteği) — YALNIZ SUNUM ---
 ##
 ## Parmak board'da basılıyken (nişan / sürükleme) tutulan parçanın altından düşeceği yere (yığının yüzeyi ya da
@@ -310,6 +329,11 @@ var _danger_pulse: float = 0.0
 ## Tehlike nabzinin fazi ve aciliyeti (0..1, tasma sayaci / grace) — sunum.
 var _danger_phase: float = 0.0
 var _danger_urgency: float = 0.0
+## Çizgiye yaklaşma rampası (0..1, yumuşatılmış) ve nefes fazı — yalnız çizim.
+var _near_line: float = 0.0
+var _near_phase: float = 0.0
+var _near_target: float = 0.0
+var _near_sample_left: float = 0.0
 ## Nişan kılavuzu: nişan alan parmağın indeksi (-1 = parmak yok) ve görünürlük (0..1, yumuşak).
 var _aim_touch: int = -1
 var _aim_guide_alpha: float = 0.0
@@ -1089,16 +1113,22 @@ func _draw_overflow_stripe() -> void:
 	var tex_size: Vector2 = DANGER_STRIPE_TEXTURE.get_size()
 	var width: float = level.container_width
 	var height: float = width * (tex_size.y / tex_size.x) * DANGER_STRIPE_HEIGHT_SCALE
-	var alpha: float = lerpf(DANGER_STRIPE_ALPHA_IDLE, DANGER_STRIPE_ALPHA_MAX,
-		_danger_pulse)
-	var tint: Color = DANGER_STRIPE_IDLE_TINT.lerp(Color.WHITE, _danger_pulse)
+	# Sakin taban: çizgiye yaklaşma rampası (quality/feel) açıkken ılık pembe + nefes. Gerçek tehlikede (sayaç
+	# işliyor / kayıp vuruşu) taban eskisi gibi IDLE — tehlike hâli birebir aynı kalır.
+	var near: float = 0.0 if _danger_pulse > 0.0 or _overflow_elapsed > 0.0 else _near_line
+	var breath: float = 0.5 + 0.5 * sin(_near_phase)
+	var base_alpha: float = lerpf(DANGER_STRIPE_ALPHA_IDLE, NEAR_STRIPE_ALPHA, near) \
+		+ NEAR_STRIPE_BREATH * near * breath
+	var base_tint: Color = DANGER_STRIPE_IDLE_TINT.lerp(NEAR_STRIPE_TINT, near)
+	var alpha: float = lerpf(base_alpha, DANGER_STRIPE_ALPHA_MAX, _danger_pulse)
+	var tint: Color = base_tint.lerp(Color.WHITE, _danger_pulse)
 	# Şerit çizginin ÜSTÜNE ortalanıyor: fail çizgisi şeridin ortasından
 	# geçsin, oyuncu bandın neresinin ölümcül olduğunu görsün.
 	draw_texture_rect(DANGER_STRIPE_TEXTURE,
 		Rect2(_left_x(), overflow_line_y() - height * 0.5, width, height),
 		false, Color(tint.r, tint.g, tint.b, alpha))
-	# Eşiğin kendisi: ince açık hat (tehlikede beyaza gider).
-	var line: Color = DANGER_LINE_COLOR.lerp(Color(1, 1, 1, 0.95), _danger_pulse)
+	# Eşiğin kendisi: ince açık hat (yaklaşınca ılık pembe, tehlikede beyaza gider).
+	var line: Color = DANGER_LINE_COLOR.lerp(NEAR_LINE_COLOR, near).lerp(Color(1, 1, 1, 0.95), _danger_pulse)
 	draw_rect(Rect2(_left_x(), overflow_line_y() - 1.0, width, 2.0), line)
 
 
@@ -2461,7 +2491,53 @@ func _process(delta: float) -> void:
 		_danger_phase = 0.0
 		queue_redraw()
 
+	_tick_near_line(delta)
 	_tick_aim_guide(delta)
+
+
+## Çizgiye yaklaşma rampası: yerleşmiş yığının tepesinden hedef (0..1), yumuşak yaklaşma. Duraklatılmışken (mola /
+## pencere) değer donar; round bitince söner.
+func _tick_near_line(delta: float) -> void:
+	if _is_paused():
+		return
+	_near_sample_left -= delta
+	if _is_finished:
+		_near_target = 0.0
+	elif _near_sample_left <= 0.0:
+		_near_sample_left = NEAR_LINE_SAMPLE
+		_near_target = near_line_target()
+	var target: float = _near_target
+	if _near_line != target:
+		var rate: float = NEAR_LINE_RISE if target > _near_line else NEAR_LINE_FALL
+		_near_line = move_toward(_near_line, target, rate * delta)
+		queue_redraw()
+	if _near_line > 0.0:
+		_near_phase = fmod(_near_phase + delta * TAU * NEAR_STRIPE_BREATH_HZ, TAU)
+		queue_redraw()
+
+
+## Rampanın HAM hedefi (0..1): yalnız inmiş, merge'de olmayan, yavaş parçalar; yığın tepesi çizginin
+## NEAR_LINE_DEPTH altında 0, çizgide (ya da üstünde) 1. Ayırma yok (indeksli döngü).
+func near_line_target() -> float:
+	var floor_of_ramp: float = overflow_line_y() + NEAR_LINE_DEPTH
+	var top: float = floor_of_ramp
+	var limit: float = DANGER_MAX_FALL_SPEED * DANGER_MAX_FALL_SPEED
+	for i in _dumpling_layer.get_child_count():
+		var d := _dumpling_layer.get_child(i) as Dumpling
+		if d == null or not d.has_landed or d.is_merging:
+			continue
+		var piece_top: float = d.position.y - TierConfig.radius(d.tier)
+		# Rampanın altındaki ya da şimdiki tepeden aşağıdaki parça sonucu değiştirmez (hız okunmaz).
+		if piece_top >= top or d.is_queued_for_deletion():
+			continue
+		if d.linear_velocity.length_squared() >= limit:
+			continue
+		top = piece_top
+	return clampf((floor_of_ramp - top) / NEAR_LINE_DEPTH, 0.0, 1.0)
+
+
+func near_line_level() -> float:
+	return _near_line
 
 
 ## Nişan kılavuzu yalnız gerçekten nişan alınırken: parmak basılı, bırakılabilir bir parça var (önizleme
