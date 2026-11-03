@@ -371,6 +371,15 @@ func _test_revive_back_and_decline() -> void:
 	var dough_before: int = SaveManager.dough()
 	_main.set_rewarded_provider(null)
 	board._trigger_overflow_fail()
+	# quality/feel kayıp vuruşu: pencere AYNI karede mantıken açık (karartma dokunuşu tutar), kart LOSS_BEAT sonra.
+	_c("kayıp vuruşu: teklif aynı karede açık, kart henüz gizli, karartma dokunuşu tutar", offer.visible
+		and offer.is_intro_pending() and offer.dim().mouse_filter == Control.MOUSE_FILTER_STOP
+		and offer.dim().modulate.a == 0.0)
+	offer.decline_button().pressed.emit()
+	_c("vuruş sırasında BİTİR basışı eylemsiz (kart görünmüyor) — round bitmedi", _finished_count == 0
+		and board.is_fail_pending() and offer.visible)
+	await get_tree().create_timer(board.LOSS_BEAT + 0.1).timeout
+	_c("vuruş bitti: kart göründü (normal açılış)", not offer.is_intro_pending() and offer.frame().is_visible_in_tree())
 	await _settle(4)
 	_c("gerçek taşma: teklif açık (2/2), sonuç kapalı", offer.visible and offer.remaining_text() == "2 / 2"
 		and not _main._result.visible)

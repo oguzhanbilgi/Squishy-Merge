@@ -1988,7 +1988,10 @@ func _on_revive_offered(remaining: int) -> void:
 	if _round_kind == RoundKind.DAILY_CHALLENGE:
 		_board.decline_revive()
 		return
-	_revive.show_offer(remaining, _board.max_revives(), _revive_provider_ready(), _provider_note())
+	# Kayıp vuruşu (quality/feel): pencere ŞİMDİ açılır (karartma dokunuşu tutar, mola / geri / HUD aynen kapalı,
+	# board fail-pending) ama kartını board'un kalan vuruşu kadar geç gösterir — oyuncu önce taşan parçayı görür.
+	_revive.show_offer(remaining, _board.max_revives(), _revive_provider_ready(), _provider_note(),
+		_board.loss_beat_left())
 	_ensure_rewarded()
 
 

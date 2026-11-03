@@ -163,6 +163,11 @@ func play_lock_on() -> void:
 	_visual.play_lock_on()
 
 
+## Kayıp vuruşu (quality/feel): taşmaya sebep olan parça kırmızıya nabız atar. Yalnız sunum.
+func set_alert(alert: bool) -> void:
+	_visual.set_alert(alert)
+
+
 func _on_body_entered(body: Node) -> void:
 	has_landed = true
 	_try_impact_squash()

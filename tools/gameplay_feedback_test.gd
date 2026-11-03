@@ -56,6 +56,7 @@ func _ready() -> void:
 	await _test_upgrade_t8_parity()
 	await _test_upgrade_objective()
 	await _test_win_anchor()
+	await _test_loss_beat()
 	await _test_cleanup()
 
 	await _teardown()
@@ -604,7 +605,81 @@ func _test_win_anchor() -> void:
 		is_equal_approx(_board._pile_top_y(), (_board.overflow_line_y() + _board.FLOOR_Y) * 0.5))
 
 
-# --- 7) Temizlik -----------------------------------------------------------------------
+# --- 6b) Kayıp vuruşu (quality/feel 2026-11-03) ----------------------------------------------------------
+
+## Çizgiyi `over` px aşan, inmiş parça (taşmanın sebebi).
+func _landed(tier: int, x: float, top: float) -> Dumpling:
+	var d: Dumpling = _spawn(tier, Vector2(x, top + TierConfig.radius(tier)))
+	d.has_landed = true
+	return d
+
+
+func _all_frozen() -> bool:
+	for d in _pieces():
+		if not d.is_simulation_frozen():
+			return false
+	return true
+
+
+func _any_frozen() -> bool:
+	for d in _pieces():
+		if d.is_simulation_frozen():
+			return true
+	return false
+
+
+func _test_loss_beat() -> void:
+	_section("Kayıp vuruşu: yalnız sunum — sinyal / sayaç / sonuç aynı karede, vurgu, donuk board")
+	await _make_board(10)
+	var line: float = _board.overflow_line_y()
+	var cx: float = _board._center_x()
+	var offender: Dumpling = _landed(4, cx - 80.0, line - 12.0)
+	var safe: Dumpling = _landed(5, cx + 80.0, _board.FLOOR_Y - 104.0)
+	var offers: Array[int] = []
+	_board.revive_offered.connect(func(rem: int) -> void: offers.append(rem))
+	_board._trigger_overflow_fail()
+	_check("devam yolu: teklif AYNI karede (sinyal gecikmez), fail-pending, round bitmedi",
+		offers.size() == 1 and offers[0] == 2 and _board.is_fail_pending() and _finished.is_empty())
+	_check_eq("devam yolu: vuruş süresi", _board.loss_beat_left(), _board.LOSS_BEAT)
+	_check("vurgu yalnız çizgiyi aşan inmiş parçada", _board.loss_offenders().size() == 1 and _board.loss_offenders()[0] == offender
+		and offender._visual.is_alert() and not safe._visual.is_alert())
+	_check("board donuk (fail-pending dondurması aynen)", _all_frozen())
+	var haptics_at_fail: int = _haptics.size()
+	await _wait(_board.LOSS_BEAT + 0.15)
+	_check("vuruş bitti: teklif hâlâ açık, vurgu teklif boyunca sürer, board donuk", _board.loss_beat_left() == 0.0
+		and _board.is_fail_pending() and offender._visual.is_alert() and _all_frozen() and _finished.is_empty())
+	_check("vuruş ek titreşim / ek teklif üretmedi", _haptics.size() == haptics_at_fail and offers.size() == 1)
+	_check("devam verildi", _board.grant_revive())
+	_check("devam: vurgu listesi boş, kalan parça vurgusuz", _board.loss_offenders().is_empty()
+		and not safe._visual.is_alert())
+
+	# Kesin kayıp (haklar bitti): bitiş aynı karede; board vuruş boyunca donuk görünür, sonra `_finish` sözleşmesine döner.
+	await _make_board(10)
+	_board._revives_used = _board.max_revives()
+	offender = _landed(4, cx - 80.0, line - 12.0)
+	safe = _landed(5, cx + 80.0, _board.FLOOR_Y - 104.0)
+	var score0: int = GameState.score
+	_board._trigger_overflow_fail()
+	_check("kesin kayıp: round_finished(false) AYNI karede tam bir kez, teklif yok",
+		_finished.size() == 1 and not _finished[0] and _board.is_finished() and not _board.is_fail_pending())
+	_check("kesin kayıp vuruşu: board donuk, taşan parça vurgulu",
+		_all_frozen() and _board.loss_beat_left() == _board.LOSS_BEAT and offender._visual.is_alert())
+	await _wait(0.12)
+	_check("kesin kayıp vuruşu: şerit kırmızı yanıp sönüyor", _board._danger_pulse > 0.0)
+	await _wait(_board.LOSS_BEAT)
+	_check("vuruş sonu: board çözük (bitmiş board sözleşmesi), vurgu kapalı", not _any_frozen()
+		and not offender._visual.is_alert() and _board.loss_offenders().is_empty())
+	_check("vuruş sonucu / skoru / bitiş sayısını değiştirmedi", _finished.size() == 1 and not _finished[0] and GameState.score == score0)
+
+	# Bitir (devam reddedildi): vuruş teklif açılmadan oynandı — ret anında vurgu kapanır, board eskisi gibi çözülür.
+	await _make_board(10)
+	offender = _landed(4, cx - 80.0, line - 12.0)
+	_board._trigger_overflow_fail()
+	await _wait(_board.LOSS_BEAT + 0.1)
+	_board.decline_revive()
+	_check("Bitir: tek kayıp, board çözük (eski sözleşme), vurgu kapalı", _finished.size() == 1 and not _finished[0]
+		and not _any_frozen() and not offender._visual.is_alert() and _board.loss_beat_left() == 0.0)
+
 
 func _test_cleanup() -> void:
 	_section("Temizlik: T8 merge + Büyütücü + sarsıntı sonrası geçici düğüm yok")

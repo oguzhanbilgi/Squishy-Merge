@@ -204,6 +204,36 @@ func set_targetable(targetable: bool) -> void:
 		1.0 / TARGET_PULSE_SPEED).set_trans(Tween.TRANS_SINE)
 
 
+## --- Kayıp vuruşu vurgusu (quality/feel 2026-11-03) — yalnız sunum ---
+## Taşmaya sebep olan parça sprite'ı kırmızımsı tonla nabız atar (gövde kendi rengini korur, sadece ısınır).
+const ALERT_TINT: Color = Color(1.0, 0.52, 0.58)
+const ALERT_PULSE_TIME: float = 0.16
+
+var _alert: bool = false
+var _alert_tween: Tween
+
+
+func set_alert(alert: bool) -> void:
+	if _alert == alert:
+		return
+	_alert = alert
+	if _alert_tween != null and _alert_tween.is_valid():
+		_alert_tween.kill()
+	if _sprite == null:
+		return
+	if not alert:
+		_sprite.modulate = Color.WHITE
+		return
+	# Hedefleme nabzı (set_targetable) donmuş / bitmiş board'da açık olamaz; ikisi aynı anda çalışmaz.
+	_alert_tween = create_tween().set_loops().bind_node(_sprite)
+	_alert_tween.tween_property(_sprite, "modulate", ALERT_TINT, ALERT_PULSE_TIME).set_trans(Tween.TRANS_SINE)
+	_alert_tween.tween_property(_sprite, "modulate", Color.WHITE, ALERT_PULSE_TIME).set_trans(Tween.TRANS_SINE)
+
+
+func is_alert() -> bool:
+	return _alert
+
+
 ## Sprite'in bagimsiz bir kopyasi, dunya donusumuyle (M8.5-11 merge pull).
 ## Materyal de kopyalaniyor (TASK/044'ten beri hep null — kanonik gorunum).
 func make_ghost() -> Sprite2D:

@@ -475,6 +475,10 @@ func _gameplay_modals() -> void:
 	await _wait(0.35)
 	await _back()
 	_c("GERİ devam teklifinde yok sayılır (karar bekler)", _main._revive.visible and _board.is_fail_pending())
+	# quality/feel kayıp vuruşu: kart taşmadan LOSS_BEAT sonra görünür (öncesindeki dokunuş eylemsiz) — parmak bekler.
+	while _main._revive.is_intro_pending():
+		await _frames(1)
+	await _wait(0.25)
 	await _finger_tap(_center(_main._revive.continue_button()))
 	_c("DEVAM ET → devam verildi, board çözüldü", not _main._revive.visible and not _board.is_fail_pending()
 		and provider.requests == 1)

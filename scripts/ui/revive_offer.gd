@@ -80,6 +80,8 @@ var _provider_ready: bool = false
 var _provider_note: String = ""
 var _request_pending: bool = false
 var _message: String = ""
+## Gösterim sırası: gecikmeli açılış yalnız kendi gösterimi hâlâ açıkken kartı açar.
+var _intro_seq: int = 0
 
 @onready var _dim: ColorRect = $Center/Dim
 @onready var _anchor: CenterContainer = $Center/Anchor
@@ -202,8 +204,14 @@ func _ensure_hearts(count: int) -> void:
 ## ve sebebi yazılı (`provider_note`, boşsa "henüz bağlı değil"); teklif yine
 ## açık, BİTİR erişilir. Sağlayıcı hazır olunca Main `refresh_provider` ile
 ## butonu açar (M8.9-01: reklam pencere açıkken yüklenebilir).
+##
+## `intro_delay` (quality/feel — kayıp vuruşu, Main board'un `loss_beat_left()`'ini verir): pencere ŞİMDİ mantıken
+## açıktır (`visible`, durum, CTA hâli, karartmanın dokunuş tutması — board / HUD'a hiçbir dokunuş sızmaz) ama
+## karartma şeffaf ve kart GİZLİ kalır; süre dolunca normal açılış animasyonu. Kart gizliyken CTA'lar eylem
+## üretmez (GestureGuard: görünür değil) — kayıp anındaki telaşlı dokunuş reklam isteği / Bitir olmaz. Pencere bu
+## arada kapanırsa (devam / bitiş / board değişimi) gecikmeli açılış hiçbir şey yapmaz.
 func show_offer(remaining: int, max_revives: int, provider_ready: bool,
-		provider_note: String = "") -> void:
+		provider_note: String = "", intro_delay: float = 0.0) -> void:
 	_remaining_count = maxi(0, remaining)
 	_max_revives = maxi(0, max_revives)
 	_provider_ready = provider_ready
@@ -213,6 +221,20 @@ func show_offer(remaining: int, max_revives: int, provider_ready: bool,
 	_ensure_hearts(_max_revives)
 	_refresh()
 	visible = true
+	_intro_seq += 1
+	if intro_delay > 0.0:
+		_frame.visible = false
+		_dim.modulate.a = 0.0
+		get_tree().create_timer(intro_delay).timeout.connect(_present.bind(_intro_seq))
+		return
+	_present(_intro_seq)
+
+
+## Kart görünür olur ve açılış animasyonu oynar (gecikmeli açılışta yalnız aynı gösterim hâlâ açıksa).
+func _present(seq: int) -> void:
+	if seq != _intro_seq or not visible:
+		return
+	_frame.visible = true
 	UiKit.modal_relayout(_frame)
 	UiMotion.modal_open(_frame, _dim)
 	# Kalan kalpler kısa bir nabız: "hâlâ hakkın var" (kullanılmış olan durur).
@@ -221,8 +243,15 @@ func show_offer(remaining: int, max_revives: int, provider_ready: bool,
 			UiMotion.pop(_hearts[i], HEART_POP)
 
 
+## Kart henüz gösterilmedi mi (kayıp vuruşu sürüyor).
+func is_intro_pending() -> bool:
+	return visible and not _frame.visible
+
+
 func hide_offer() -> void:
 	visible = false
+	_intro_seq += 1
+	_frame.visible = true
 	_request_pending = false
 	_message = ""
 

@@ -422,6 +422,12 @@ func _overflow() -> void:
 	await _until_finished(900)
 	_c("meydan okuma taşması: KESİN kayıp, sebep OVERFLOW, round_finished bir kez",
 		_same(_finished_events, [false]) and _board.fail_reason() == DailyChallenge.FailReason.OVERFLOW)
+	# quality/feel: kayıp vuruşu aynı taşma yolunda (yalnız sunum) — kesinleşmeden sonra kısa süre donuk + vurgulu.
+	var frozen: int = 0
+	for piece in _pieces():
+		frozen += 1 if piece.is_simulation_frozen() else 0
+	_c("  … kayıp vuruşu: taşan parça(lar) vurgulu, board donuk görünür (%d/%d), vuruş sürüyor" % [frozen, _pieces().size()],
+		not _board.loss_offenders().is_empty() and _board.loss_beat_left() > 0.0 and frozen == _pieces().size())
 	_c("  … devam teklifi / fail-pending / refill YOK, grant_revive reddedilir", _revive_offers == 0
 		and not _board.is_fail_pending() and _refill_offers == 0 and not _board.grant_revive()
 		and _board.revives_used() == 0)

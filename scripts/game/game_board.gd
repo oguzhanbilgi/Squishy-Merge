@@ -157,6 +157,17 @@ const AIM_GUIDE_FADE: float = 9.0
 ## İniş taramasının kaba elemesi: en büyük tier'ın yarıçapı (TierConfig T8 = 100).
 const GUIDE_MAX_RADIUS: float = 100.0
 
+## --- Kayıp vuruşu (quality/feel 2026-11-03, owner isteği) — YALNIZ SUNUM ---
+##
+## Taşma kesinleşince (devam teklifi ya da kesin kayıp) board LOSS_BEAT boyunca donmuş görünür, taşmaya sebep olan
+## parçalar kırmızı nabızla halkalanır, şerit kırmızı yanıp söner, kısa kamera darbesi. Round sonucu, sinyaller,
+## sayaçlar ve kayıt AYNEN ve AYNI karede: `revive_offered` / `round_finished` gecikmez. Devam penceresi kartını
+## bu süre kadar geç gösterir (Main → ReviveOffer `intro_delay`; karartma dokunuşu hemen tutar), kesin kayıpta
+## sonuç zaten RESULT_DELAY (0.8 s) sonra açılır. Taşmayı tetikleyenin üst kenarı çizginin bu kadar altına kadar.
+const LOSS_BEAT: float = 0.5
+const LOSS_OFFENDER_SLACK: float = 8.0
+const LOSS_RING_COLOR: Color = Color(1.0, 0.28, 0.40)
+
 ## --- Güçler (GAME_DESIGN.md §10) ---
 ##
 ## Sarsıntı impulse'u. Değerler gerçek Godot koşularıyla kalibre edildi
@@ -337,6 +348,13 @@ var _near_sample_left: float = 0.0
 ## Nişan kılavuzu: nişan alan parmağın indeksi (-1 = parmak yok) ve görünürlük (0..1, yumuşak).
 var _aim_touch: int = -1
 var _aim_guide_alpha: float = 0.0
+## Kayıp vuruşu: kalan süre, nabız fazı, vurgulanan parçalar ve kesin kayıpta vuruş sonunda çözülme.
+var _loss_beat: float = 0.0
+var _loss_phase: float = 0.0
+## Untyped: elemanlar vuruş sırasında serbest bırakılabilir (kurtarma temizliği) — tipli döngü değişkenine
+## serbest bırakılmış örnek atanamaz; her erişim `is_instance_valid` ile.
+var _loss_offenders: Array = []
+var _loss_unfreeze: bool = false
 ## --- Tutorial durumu (M8.10) — normal oyunda hepsi kapalı/boş ---
 ## Tutorial açıklama adımlarının dondurması. Fail/refill/menü ile AYNI
 ## makineyi kullanır ama AYRI bayrak: hiçbiri diğerinin durumunu bozmaz
@@ -974,6 +992,7 @@ func _draw() -> void:
 	_draw_aim_guide()
 	_draw_walls()
 	_draw_contact_shadows()
+	_draw_loss_offenders()
 	_draw_danger()
 
 
@@ -1168,6 +1187,24 @@ func guide_landing_y(x: float, r: float) -> float:
 			continue
 		best = minf(best, at.y - sqrt(reach * reach - dx * dx))
 	return maxf(best, drop_line_y())
+
+
+## Kayıp vuruşu: taşmaya sebep olan parçaların çevresinde kırmızı nabızlı halka (parçanın arkasında, dış kontur
+## gibi okunur). Vuruş ve devam teklifi boyunca.
+func _draw_loss_offenders() -> void:
+	if _loss_offenders.is_empty() or (_loss_beat <= 0.0 and not _is_fail_pending):
+		return
+	var beat: float = 0.5 + 0.5 * sin(_loss_phase * TAU * 3.0)
+	for node: Variant in _loss_offenders:
+		if not is_instance_valid(node):
+			continue
+		var d := node as Dumpling
+		if d == null or d.is_queued_for_deletion():
+			continue
+		var r: float = TierConfig.radius(d.tier)
+		var at: Vector2 = d.global_position
+		draw_circle(at, r + 10.0 + 4.0 * beat, Color(LOSS_RING_COLOR, 0.16 + 0.14 * beat))
+		draw_arc(at, r + 6.0, 0.0, TAU, 48, Color(LOSS_RING_COLOR, 0.70 + 0.30 * beat), 5.0, true)
 
 
 ## Taşma tehlikesindeyken kap kenarında kırmızı titreşen highlight
@@ -2485,6 +2522,12 @@ func _process(delta: float) -> void:
 		_danger_pulse = 0.5 + 0.5 * sin(_danger_phase)
 		_danger_urgency = urgency
 		queue_redraw()
+	elif _loss_beat > 0.0:
+		# Kesin kayıp vuruşu (round bitti, sayaç durdu): şerit kısa ve hızlı kırmızı yanıp söner.
+		_danger_phase += delta * TAU * 4.0
+		_danger_pulse = 0.5 + 0.5 * sin(_danger_phase)
+		_danger_urgency = 1.0
+		queue_redraw()
 	elif _danger_pulse != 0.0:
 		_danger_pulse = 0.0
 		_danger_urgency = 0.0
@@ -2493,6 +2536,7 @@ func _process(delta: float) -> void:
 
 	_tick_near_line(delta)
 	_tick_aim_guide(delta)
+	_tick_loss_beat(delta)
 
 
 ## Çizgiye yaklaşma rampası: yerleşmiş yığının tepesinden hedef (0..1), yumuşak yaklaşma. Duraklatılmışken (mola /
@@ -2760,8 +2804,80 @@ func _trigger_overflow_fail() -> void:
 		# Haklar bitti: normal final loss yolu, mevcut davranışın aynısı. TASK/047 meydan okumada
 		# devam hiç yok (hak 0): taşma doğrudan kesin kayıp, teklif / ödüllü istek açılmaz.
 		_finish(false)
+		# Kayıp vuruşu (yalnız sunum): bitiş AYNI karede kesinleşti (round_finished yayıldı); board vuruş boyunca
+		# donmuş görünür, sonra `_finish`'in bıraktığı gibi çözülür (sonuç RESULT_DELAY sonra).
+		_start_loss_beat(true)
 		return
+	# Vuruş teklif yayılmadan ÖNCE kurulur: Main pencere kartını kalan vuruş kadar geç gösterir.
+	_start_loss_beat(false)
 	_enter_fail_pending()
+
+
+## Kayıp vuruşu başlar (YALNIZ SUNUM — sayaç / hak / sinyal / kayıt değişmez). Taşmaya sebep olan parçalar
+## (inmiş, merge'de değil, üst kenarı çizginin LOSS_OFFENDER_SLACK altına kadar) kırmızı nabızla vurgulanır, kısa
+## kamera darbesi. `finished`: kesin kayıp — board vuruş boyunca dondurulur ve sonunda çözülür (`_finish` bitmiş
+## board'u çözük bırakır; vuruş bu sözleşmeyi LOSS_BEAT sonra geri verir).
+func _start_loss_beat(finished: bool) -> void:
+	_end_loss_beat()
+	_loss_beat = LOSS_BEAT
+	_loss_phase = 0.0
+	var line: float = overflow_line_y() + LOSS_OFFENDER_SLACK
+	for i in _dumpling_layer.get_child_count():
+		var d := _dumpling_layer.get_child(i) as Dumpling
+		if d == null or not d.has_landed or d.is_merging or d.is_queued_for_deletion():
+			continue
+		if d.global_position.y - TierConfig.radius(d.tier) > line:
+			continue
+		_loss_offenders.append(d)
+		d.set_alert(true)
+	_shake_strength = maxf(_shake_strength, 6.0)
+	if finished:
+		_set_board_frozen(true)
+		_loss_unfreeze = true
+	queue_redraw()
+
+
+## Vuruşun kalan süresi (sn); Main devam penceresi kartını bu kadar geç gösterir. Vuruş yoksa 0.
+func loss_beat_left() -> float:
+	return _loss_beat
+
+
+## Vurgulanan parçalar (testler / araçlar; salt okunur kopya, yalnız canlılar).
+func loss_offenders() -> Array:
+	var out: Array = []
+	for node: Variant in _loss_offenders:
+		if is_instance_valid(node) and not (node as Node).is_queued_for_deletion():
+			out.append(node)
+	return out
+
+
+func _tick_loss_beat(delta: float) -> void:
+	if _loss_beat <= 0.0:
+		if _is_fail_pending and not _loss_offenders.is_empty():
+			# Devam teklifi açıkken vurgulu parçalar karartmanın altında nabız atmaya devam eder.
+			_loss_phase += delta
+		return
+	_loss_phase += delta
+	_loss_beat = maxf(0.0, _loss_beat - delta)
+	queue_redraw()
+	if _loss_beat > 0.0:
+		return
+	if _loss_unfreeze:
+		# Kesin kayıp: vuruş bitti — board `_finish`'in bıraktığı hâle (çözük) döner, vurgu söner.
+		_loss_unfreeze = false
+		if _is_finished:
+			_set_board_frozen(false)
+		_end_loss_beat()
+
+
+## Vurgu kapanır (devam verildi / round bitti / yeni vuruş). Sayaçlara dokunmaz.
+func _end_loss_beat() -> void:
+	for node: Variant in _loss_offenders:
+		if is_instance_valid(node):
+			(node as Dumpling).set_alert(false)
+	_loss_offenders.clear()
+	_loss_beat = 0.0
+	queue_redraw()
 
 
 ## Board'u tamamen durdurup teklifi yayar. Bu noktadan sonra board'un state'i
@@ -2798,6 +2914,7 @@ func grant_revive() -> bool:
 
 	_revives_used += 1
 	_is_fail_pending = false
+	_end_loss_beat()
 
 	var rescued: int = _rescue_overflow_dumplings()
 	_set_board_frozen(false)
@@ -2894,6 +3011,8 @@ func _finish(won: bool) -> void:
 	_is_menu_paused = false
 	_is_tutorial_paused = false
 	_set_board_frozen(false)
+	# Önceki kayıp vuruşunun (devam teklifi → Bitir / teklif açıkken kazanma) vurgusu kapanır.
+	_end_loss_beat()
 	_preview.visible = false
 	# Round bitti: hiçbir güç silahlanamaz, silahlı olan iptal olur.
 	_powerups.set_round_active(false)
