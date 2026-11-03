@@ -1223,6 +1223,10 @@ func _to_map() -> void:
 		_main._show_tab(1)
 		await _settle(2)
 	await _wait_settled()
+	# 30 level / 3 sayfa (2026-10-28): fikstür (highest 11) haritayı 11–20 sayfasında açar; level 3 ve Sonsuz
+	# madalyonu 1–10 sayfasında.
+	_main._screens[1].show_page(0)
+	await _wait_settled()
 
 
 ## GERÇEK HUD geri dokunuşu → mola (board donar); pencere açılış hareketi oturur.
