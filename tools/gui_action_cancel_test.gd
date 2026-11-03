@@ -1413,6 +1413,7 @@ func _ownership_sweep() -> void:
 		"refill KAPAT": refill.get("_close"),
 		"devam DEVAM ET": _main._revive.continue_button(), "devam vazgeç": _main._revive.decline_button(),
 		"sonuç birincil": _main._result.primary_button(), "sonuç ikincil": _main._result.secondary_button(),
+		"sonuç ↻ (owner 2026-11-03)": _main._result.replay_button(),
 		"tutorial ATLA": _main._tutorial_overlay.skip_button(), "tutorial CTA": _main._tutorial_overlay.cta_button(),
 		"tutorial alt CTA": _main._tutorial_overlay.cta_alt_button()}
 	var index: int = 0

@@ -269,6 +269,7 @@ func _ready() -> void:
 	_result = ROUND_RESULT_SCENE.instantiate()
 	_result.retry_pressed.connect(_on_retry_pressed)
 	_result.exit_pressed.connect(_on_exit_pressed)
+	_result.next_pressed.connect(_on_next_pressed)
 	_result.double_requested.connect(_on_result_double_requested)
 	add_child(_result)
 
@@ -2366,7 +2367,7 @@ func _present_result(seq: int, generation: int, won: bool, score: int, stars: in
 	_result_seq += 1
 	_set_ad_surface(MonetizationManager.Surface.RESULT)
 	_result.show_result(_current_level, won, score, stars, rewards, new_record,
-		newly_unlocked, reached_tier, progress)
+		newly_unlocked, reached_tier, progress, _result_next_level(won))
 	# Owner kararı 2026-10-28: kazanılan sabit level → "x2 +N" (yalnız reklam hazırken görünür; hazırlık değişince
 	# `_on_rewarded_availability_changed` tazeler). Tutorial'dan doğan round reklamsız (onboarding → sağlayıcı hazır değil).
 	_clear_result_double()
@@ -2488,6 +2489,62 @@ func _on_exit_pressed() -> void:
 	_maybe_request_notification_permission()
 	if not permission_due:
 		_maybe_request_review()
+
+
+## --- SONRAKİ BÖLÜM (owner kararı 2026-11-03 — GAME_DESIGN §5.1) ---
+#
+# Kazanılan SABİT level'ın sonucunda büyük birincil "▶ SONRAKİ BÖLÜM [N+1]" — N+1 doğrudan başlar, HARİTA ikincil.
+# Sonuç ekranı açıldığında round'un her şeyi ZATEN yazıldı (yıldız / level kilidi / XP / sandık / görev — tek yazma,
+# `_on_round_finished`) ve round bitişi molası (geçiş reklamı) sonuçtan ÖNCE geçti: SONRAKİ BÖLÜM ikisine de dokunmaz,
+# TEKRAR OYNA'nın yolunu (`_start_level`) kullanır. Haritanın kilit açma animasyonu kaybolmaz: Harita kendi "son görülen"
+# açık level'ını tutar ve bir sonraki ziyarette en yeni açılışı oynatır (LevelSelect.refresh — gizliyken tüketmez).
+# Bildirim izni ve değerlendirme istemi kabuk anında kalır (bir sonraki sonuç → HARİTA); spam yok.
+# Gösterilmez: son level (30 — sonrası yok), sonsuz, meydan okuma (kendi sonuç kipi), kayıp.
+
+## Bu sonuçta SONRAKİ BÖLÜM sunulacak level numarası (0 = yok).
+func _result_next_level(won: bool) -> int:
+	if not won or _round_kind != RoundKind.NORMAL or _current_level == null or _current_level.is_endless:
+		return 0
+	var next: LevelData = _next_level_after(_current_level)
+	if next == null or next.level_number > SaveManager.highest_level_unlocked():
+		return 0
+	return next.level_number
+
+
+func _next_level_after(level: LevelData) -> LevelData:
+	if level == null or level.is_endless:
+		return null
+	for candidate: LevelData in LevelLibrary.load_levels():
+		if candidate.level_number == level.level_number + 1:
+			return candidate
+	return null
+
+
+func _on_next_pressed() -> void:
+	if _round_kind == RoundKind.DAILY_CHALLENGE or not _result.visible:
+		return
+	var number: int = _result_next_level(true)
+	if number <= 0:
+		_on_exit_pressed()
+		return
+	# TASK/043: zorunlu nötr yaş sorusu (ve ardından gelen rıza formu) yalnız güvenli kabukta — round'un üstünde ASLA.
+	# Henüz sorulmadıysa (yalnız onboarding sonrası ilk kabuk; tutorial'dan doğan Level 1'in sonucu) SONRAKİ BÖLÜM
+	# HARİTA ile aynı yoldan gider: yaş ekranı → harita (N+1 odakta, kilit açma yeniden oynar). Tek seferlik.
+	if _age_question_due():
+		_on_exit_pressed()
+		return
+	_start_level(_next_level_after(_current_level))
+
+
+## Yaş sorusu bir sonraki güvenli kabukta açılacak mı (`_maybe_request_age`'in kabuk dışı koşulları; açmaz).
+func _age_question_due() -> bool:
+	if _ads == null or not _booted:
+		return false
+	if _age_band != AgeGate.Band.UNKNOWN and _age_band != AgeGate.Band.UNDER_13:
+		return false
+	if not SaveManager.onboarding_completed():
+		return false
+	return AgeGate.clock_plausible(AgeGate.today())
 
 
 ## §5.4.2: bildirim izni (Android 13+) tek sefer — ilk kazanılan level'dan sonra sonuç kapanıp kabuğa dönülünce. Oyun,

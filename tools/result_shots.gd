@@ -26,6 +26,7 @@ const SHOT_SIZE := Vector2i(720, 1280)
 const LEVEL_04: String = "res://resources/levels/level_04.tres"
 const LEVEL_08: String = "res://resources/levels/level_08.tres"
 const LEVEL_10: String = "res://resources/levels/level_10.tres"
+const LEVEL_30: String = "res://resources/levels/level_30.tres"
 const ENDLESS: String = "res://resources/levels/endless.tres"
 ## Birleşmeyen yığınlar (komşu tier'lar farklı): board kendi kendine merge
 ## yapıp skoru/hedefi değiştirmesin.
@@ -295,8 +296,13 @@ func _open(level_path: String, won: bool, score: int, rewards: Array[ChestReward
 	# Dar kapta (L8/L10) tehlike yığını yerleşirken taşma teklifi açılmış
 	# olabilir; gerçek akışta Main round bitince teklifi kapatır — aynısı.
 	_main._revive.hide_offer()
+	# Owner 2026-11-03: Main kazanılan sabit level'da (sonraki level varsa) SONRAKİ BÖLÜM verir — harness kayda yazmadığı
+	# için Main'in kararını aynı kuralla taklit eder (kazanmadan sonra N+1 her zaman açıktır).
+	var next_level: int = 0
+	if won and not level.is_endless and level.level_number < LevelLibrary.load_levels().size():
+		next_level = level.level_number + 1
 	_main._result.show_result(level, won, score, level.stars_earned(won, score), rewards,
-		new_record, newly_unlocked, reached_tier)
+		new_record, newly_unlocked, reached_tier, {}, next_level)
 	if wait < 0.0:
 		wait = REVEAL_BASE + REVEAL_PER_CARD * float(rewards.size()) + 0.5
 	await _settle(wait)
@@ -414,7 +420,8 @@ func _group_states() -> void:
 		# Harita bu round'un açtığı düğümü okusun (bellekte; dosya yazılmaz).
 		SaveManager.data["highest_level_unlocked"] = 5
 		SaveManager.data["level_stars"] = {"1": 2, "2": 3, "3": 3, "4": 3}
-		var map_button: Button = _main._result.primary_button()
+		# Owner 2026-11-03: kazanmada HARİTA ikincil (kahraman SONRAKİ BÖLÜM).
+		var map_button: Button = _main._result.secondary_button()
 		var pos2: Vector2 = map_button.get_global_rect().get_center()
 		_pointer(pos2, true)
 		await get_tree().process_frame
@@ -425,6 +432,31 @@ func _group_states() -> void:
 		await _capture("21_map_released_unlock_animation")
 		await _settle(1.2)
 		await _capture("21_map_released_settled")
+		_apply_showcase()
+		await _leave_board()
+	# 26 owner 2026-11-03: son level (30) — sonraki level yok: eski düzen (HARİTA kahraman + TEKRAR OYNA).
+	if _wants("26"):
+		SaveManager.data["highest_level_unlocked"] = 30
+		await _open(LEVEL_30, true, 9100, [_dough(SkinData.Rarity.RARE)], false, PILE_MEDIUM, false, 0)
+		await _capture("26_win_last_level_30")
+		await _leave_board()
+		_apply_showcase()
+	# 27 owner 2026-11-03: SONRAKİ BÖLÜM'e basış → Level 5 doğrudan başlar; Harita'ya sonra dönülünce kilit açma.
+	if _wants("27"):
+		await _open(LEVEL_04, true, s3, [_dough(SkinData.Rarity.RARE)], false, PILE_MEDIUM, true, 6)
+		SaveManager.data["highest_level_unlocked"] = 5
+		var next_button: Button = _main._result.primary_button()
+		var pos3: Vector2 = next_button.get_global_rect().get_center()
+		_pointer(pos3, true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await _capture("27_next_pressed_down")
+		_pointer(pos3, false)
+		await _settle(0.8)
+		await _capture("27_next_released_level5_started")
+		_main.abandon_run()
+		await _settle(0.75)
+		await _capture("27_map_later_unlock_animation")
 		_apply_showcase()
 		await _leave_board()
 	_apply_showcase()

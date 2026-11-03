@@ -351,7 +351,7 @@ func _normal_use() -> void:
 	await _finish_now(board)
 	await _after(_last_timer)
 	await _wait_settled()
-	await _finger_tap(_center(_main._result.primary_button()))
+	await _finger_tap(_center(_main._result.exit_button()))
 	await _settle(3)
 	_c("C7 kurulum: kazanma sonucu → gerçek dokunuşla Harita (board yok, round kesin kaldı)", _main._board == null
 		and _main._active_tab == 1 and bool(_main.get("_round_finalized")))
@@ -505,7 +505,7 @@ func _menu_pause() -> void:
 		and not board._is_paused() and _frozen(board) == 0)
 	await _after(timer)
 	await _wait_settled()
-	await _finger_tap(_center(_main._result.secondary_button()))
+	await _finger_tap(_center(_main._result.retry_button()))
 	await _settle(3)
 	var next: Node2D = _main._board
 	_track(next)
@@ -567,7 +567,7 @@ func _challenge() -> void:
 		await _back()
 		_c("  … G1: sonuçta Android geri yok sayıldı, Ayarlar açılmadı", _result_alone() and _count("settings:on") == 1)
 		await _wait_settled()
-		await _finger_tap(_center(_main._result.primary_button()))
+		await _finger_tap(_center(_main._result.exit_button()))
 		await _settle(3)
 		_c("  … G1: sonuç düğmesi gerçek dokunuşu aldı → Ana Sayfa, Ayarlar kapalı", _actions["result_exit"] == 1
 			and _main._board == null and _main._active_tab == 0 and not _main._settings.visible)
@@ -709,7 +709,7 @@ func _replay() -> void:
 	var ok: bool = await _finish_with_settings(board, "gear")
 	await _after(_last_timer)
 	await _wait_settled()
-	await _finger_tap(_center(_main._result.secondary_button()))
+	await _finger_tap(_center(_main._result.retry_button()))
 	await _settle(3)
 	var next: Node2D = _main._board
 	_track(next)
@@ -721,7 +721,7 @@ func _replay() -> void:
 	ok = await _finish_with_settings(next, "gear")
 	await _after(_last_timer)
 	await _wait_settled()
-	await _finger_tap(_center(_main._result.primary_button()))
+	await _finger_tap(_center(_main._result.exit_button()))
 	await _settle(6)
 	_c("I2: ikinci round da Ayarlar açıkken bitti → sonuçtan çıkış (gerçek dokunuş) → Harita, Ayarlar kapalı",
 		ok and _actions["result_exit"] == 1 and _main._board == null and _main._active_tab == 1
@@ -842,7 +842,7 @@ func _held_variant(control: String, unhandled: bool, with_ads: bool) -> void:
 ## çevirdiği görünüm `open_panel`'de kayıttan yeniden kuruldu (tercih yazılmadığı için kayıt hâlâ AÇIK).
 func _reopen_matches_save(tag: String) -> void:
 	await _wait_settled()
-	await _finger_tap(_center(_main._result.primary_button()))
+	await _finger_tap(_center(_main._result.exit_button()))
 	await _settle(3)
 	_main._on_profile_requested()
 	await _wait_settled()

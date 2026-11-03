@@ -409,7 +409,8 @@ ikinci +15 YOK, ikinci pencere YOK.
   olayları welcome→…→goal, eski kart adımları yok), board'un gerçek tehlike sinyali (düşen parça sayılmaz, çizgide
   oturan parça tam bir kez), bağlamsal ipuçları (kurulum ATLA / tamamlama ile, DANGER → sonraki round POWERS, round
   başına bir, girdi / board serbest, dokunuş ve süre kapatır, mola açıkken yok + hakkı yanmaz, güce basan oyuncu,
-  onboarded oyuncuda yok, board giderken kapanır); oturma niteliği + üretim izolasyonu,
+  onboarded oyuncuda yok, board giderken kapanır), tutorial round'u kazancında SONRAKİ BÖLÜM + bekleyen yaş
+  sorusu → HARİTA yolu; oturma niteliği + üretim izolasyonu,
   rehberli merge kimliği, ilk gün disk alanları, yeni kayıt açılışı, WELCOME girdi kapısı,
   FIRST_DROP clamp'i ve tek geçerli bırakma, MATCH_DROP hizalaması,
   GERÇEK merge şartı (T2 + skor + sayaç + tutorial T2'si board'da kalıyor),

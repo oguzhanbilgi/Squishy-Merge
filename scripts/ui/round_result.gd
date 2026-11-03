@@ -17,8 +17,10 @@ extends CanvasLayer
 ##            üç yıldız (tek tek pop + pırıltı), yeni kilit rozeti ("LEVEL 5
 ##            AÇILDI" / "SONSUZ MOD AÇILDI" — yalnız BU round açtıysa),
 ##            ödül kartları, altlıkta SKOR / HEDEF / HAMUR çipleri,
-##            HARİTA kahraman CTA (kanonik rota: Harita, sıradaki düğüm
-##            orada açılış animasyonuyla) + TEKRAR OYNA ikincil.
+##            owner 2026-11-03: sonraki level varken "▶ SONRAKİ BÖLÜM [N+1]"
+##            kahraman CTA (N+1 doğrudan başlar) + HARİTA ikincil + küçük ↻
+##            (TEKRAR OYNA); son level'da (30) eski düzen: HARİTA kahraman
+##            (sıradaki düğüm orada açılış animasyonuyla) + TEKRAR OYNA.
 ##   FAIL     tepelik yok, lavanta kurdele "OLMADI" (cezalandırmaz), üç
 ##            yumuşak lavanta yıldız (sahte kazanım yok), teşvik satırı
 ##            ("Hedefe çok yaklaştın!" — ulaşılan tier'a göre), teselli /
@@ -54,6 +56,9 @@ extends CanvasLayer
 
 signal retry_pressed
 signal exit_pressed
+## Owner kararı 2026-11-03 (GAME_DESIGN §5.1): kazanılan sabit level'da büyük "▶ SONRAKİ BÖLÜM [N+1]" — Main N+1'i
+## doğrudan başlatır. Yalnız Main bir sonraki level verdiyse (`show_result(..., next_level)`) görünür.
+signal next_pressed
 ## Owner kararı 2026-10-28 (GAME_DESIGN §5.1): kazanılan sabit level'da "▶ x2 +N" — oyuncunun açık seçimi; ekran Hamur
 ## VERMEZ, yalnız talep yayar (Main → ödüllü reklam → YALNIZ "ödül kazanıldı" → `show_double_granted`).
 signal double_requested
@@ -110,6 +115,12 @@ const ENCOURAGE_SCORE: String = "RES_SCORE_SHORT"
 const ENCOURAGE_DEFAULT: String = "RES_NEXT_TIME"
 const PRIMARY_WIN: String = "NAV_MAP"
 const SECONDARY_WIN: String = "RES_PLAY_AGAIN"
+## Owner 2026-11-03: kazanmada sonraki level varken kahraman "▶ SONRAKİ BÖLÜM" + numara rozeti; HARİTA ikincil, TEKRAR
+## OYNA yalnız ikon (↻) — text-light (ikon + kelime + sayı). Sonraki level yoksa (30) eski düzen: HARİTA + TEKRAR OYNA.
+const PRIMARY_NEXT: String = "RES_NEXT_LEVEL"
+const NEXT_BADGE_SIZE: float = 44.0
+const NEXT_BADGE_FONT: int = 24
+const REPLAY_ICON: int = 30
 const PRIMARY_FAIL: String = "RES_TRY_AGAIN"
 const SECONDARY_FAIL: String = "NAV_MAP"
 const PRIMARY_ENDLESS: String = "RES_PLAY_AGAIN"
@@ -164,6 +175,14 @@ var _record_chip: PanelContainer
 var _dough_chip: PanelContainer
 var _primary: Button
 var _secondary: Button
+## Owner 2026-11-03: SONRAKİ BÖLÜM kipinde HARİTA'nın yanında küçük ↻ (TEKRAR OYNA); başka kipte gizli.
+var _secondary_row: HBoxContainer
+var _replay: Button
+## Kahraman CTA'nın sağındaki "N+1" rozeti (yalnız SONRAKİ BÖLÜM kipinde).
+var _next_badge: PanelContainer
+var _next_badge_label: Label
+## Bu sonuçta sunulan sonraki level (0 = yok).
+var _next_level: int = 0
 var _double_host: CenterContainer
 var _double: Button
 var _double_amount: int = 0
@@ -344,10 +363,51 @@ func _build_footer() -> void:
 	_primary.name = "Primary"
 	GestureGuard.on_pressed(_primary, _on_primary_pressed)
 	footer.add_child(_primary)
+	_build_next_badge()
+	# İkincil satır: tek başına ikincil buton tam genişlik (eski düzen); SONRAKİ BÖLÜM kipinde yanında küçük ↻.
+	_secondary_row = HBoxContainer.new()
+	_secondary_row.name = "SecondaryRow"
+	_secondary_row.add_theme_constant_override("separation", UiTokens.SPACE_SM)
+	_secondary_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_child(_secondary_row)
 	_secondary = UiKit.button(Localization.t(SECONDARY_WIN), &"ButtonSecondary", "refresh")
 	_secondary.name = "Secondary"
+	_secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GestureGuard.on_pressed(_secondary, _on_secondary_pressed)
-	footer.add_child(_secondary)
+	_secondary_row.add_child(_secondary)
+	_replay = UiKit.button("", &"ButtonSecondary", "refresh")
+	_replay.name = "Replay"
+	_replay.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Yazısız küçük düğmede `expand_icon` ikonu içerik payına sıkıştırıp küçültüyordu: ikon doğal boyunda, 30 px tavan.
+	_replay.expand_icon = false
+	_replay.add_theme_constant_override("icon_max_width", REPLAY_ICON)
+	_replay.visible = false
+	GestureGuard.on_pressed(_replay, _on_replay_pressed)
+	_secondary_row.add_child(_replay)
+	# Satırda görünen buton yoksa (meydan okuma başarısı) satır da gizli — altlıkta boş aralık kalmasın.
+	for row_button: Button in [_secondary, _replay]:
+		row_button.visibility_changed.connect(func() -> void:
+			_secondary_row.visible = _secondary.visible or _replay.visible)
+	# En az kare: genişlik tabanı ikincil butonun yüksekliği (tema payları + ikon onu biraz aşabilir).
+	_secondary.resized.connect(func() -> void:
+		_replay.custom_minimum_size = Vector2(_secondary.size.y, 0.0))
+
+
+## Kahraman CTA'nın sağındaki sonraki level numarası: krem yuvarlak plaka + Baloo rakam (CTA metniyle aynı satır).
+func _build_next_badge() -> void:
+	var row: HBoxContainer = (_primary.get_meta(&"title_label") as Label).get_parent().get_parent()
+	_next_badge = PanelContainer.new()
+	_next_badge.name = "NextBadge"
+	_next_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_next_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_next_badge.custom_minimum_size = Vector2(NEXT_BADGE_SIZE, NEXT_BADGE_SIZE)
+	_next_badge.add_theme_stylebox_override("panel", UiKit.style("badge_round", UiTokens.CREAM, Vector4(10, 0, 10, 2)))
+	_next_badge_label = UiKit.label("", &"LabelStat", HORIZONTAL_ALIGNMENT_CENTER)
+	_next_badge_label.add_theme_font_size_override("font_size", NEXT_BADGE_FONT)
+	_next_badge_label.add_theme_color_override("font_color", UiTokens.CYAN_DEEP)
+	_next_badge.add_child(_next_badge_label)
+	_next_badge.visible = false
+	row.add_child(_next_badge)
 
 
 ## Özet çipi: bir ton geri krem plaka + ince lavanta kontur; içinde küçük
@@ -422,9 +482,12 @@ func hide_result() -> void:
 ## yazımdan önce-sonra karşılaştırır). `reached_tier`: round'da ulaşılan en
 ## yüksek tier (kayıp notu). İkisi de isteğe bağlı — eski çağıranlar
 ## (testler, araçlar) altı parametreyle çalışmaya devam eder.
+## `next_level` (owner 2026-11-03): > 0 ise kazanma sonucunda kahraman "▶ SONRAKİ BÖLÜM [next_level]" (Main karar
+## verir: kazanılan sabit level + açık bir sonraki level; sonsuz / meydan okuma / son level'da 0).
 func show_result(level: LevelData, won: bool, score: int, stars: int,
 		rewards: Array[ChestReward], new_record: bool,
-		newly_unlocked: bool = false, reached_tier: int = 0, progress: Dictionary = {}) -> void:
+		newly_unlocked: bool = false, reached_tier: int = 0, progress: Dictionary = {},
+		next_level: int = 0) -> void:
 	_sequence_id += 1
 	var sequence: int = _sequence_id
 	_stop_ambient()
@@ -433,6 +496,7 @@ func show_result(level: LevelData, won: bool, score: int, stars: int,
 	_level = level
 	_rewards = rewards.duplicate()
 	_progress = progress.duplicate(true)
+	_next_level = maxi(next_level, 0) if won and not level.is_endless else 0
 	_configure(level, won, score, stars, rewards, new_record, newly_unlocked, reached_tier)
 	_build_cards(rewards)
 	_progress_strip.present(_progress)
@@ -463,6 +527,7 @@ func show_challenge_result(outcome: Dictionary) -> void:
 	_reset_double()
 	_level = null
 	_progress = {}
+	_next_level = 0
 	_configure_challenge(outcome)
 	_progress_strip.present({})
 	visible = true
@@ -659,10 +724,14 @@ func _configure(level: LevelData, won: bool, score: int, stars: int,
 	_balance_shown = maxi(0, SaveManager.dough() - pending)
 	_set_chip(_dough_chip, GameplayHud._thousands(_balance_shown))
 
-	# Eylemler: kazanmada Harita kahraman (kanonik rota), kayıpta tekrar dene.
+	# Eylemler: kazanmada sonraki level varsa SONRAKİ BÖLÜM kahraman + HARİTA + ↻ (owner 2026-11-03); son level'da
+	# Harita kahraman + TEKRAR OYNA (eski düzen); kayıpta tekrar dene.
 	match _mode:
 		Mode.WIN:
-			_set_button_texts(PRIMARY_WIN, "map", SECONDARY_WIN, "refresh")
+			if _next_level > 0:
+				_set_button_texts(PRIMARY_NEXT, "play", PRIMARY_WIN, "map")
+			else:
+				_set_button_texts(PRIMARY_WIN, "map", SECONDARY_WIN, "refresh")
 		Mode.FAIL:
 			_set_button_texts(PRIMARY_FAIL, "refresh", SECONDARY_FAIL, "map")
 		_:
@@ -716,6 +785,11 @@ func _set_button_texts(primary: String, primary_icon: String,
 			(child as TextureRect).texture = UiKit.icon_texture(primary_icon)
 	_secondary.text = Localization.t(secondary)
 	_secondary.icon = UiKit.icon_texture(secondary_icon)
+	# SONRAKİ BÖLÜM kipi: CTA'da numara rozeti + HARİTA'nın yanında ↻ (her yapılandırmada yeniden karar).
+	var next_mode: bool = _next_ready()
+	_next_badge.visible = next_mode
+	_next_badge_label.text = str(_next_level) if next_mode else ""
+	_replay.visible = next_mode
 
 
 static func _tint_ribbon(ribbon: PanelContainer, tint: Color) -> void:
@@ -911,7 +985,9 @@ func _stop_ambient() -> void:
 func _on_primary_pressed() -> void:
 	if not visible:
 		return
-	if _primary_exits():
+	if _next_ready():
+		next_pressed.emit()
+	elif _primary_exits():
 		exit_pressed.emit()
 	else:
 		retry_pressed.emit()
@@ -923,10 +999,25 @@ func _on_secondary_pressed() -> void:
 	# TASK/047: meydan okuma başarısında ikincil buton yok (tekrar oynanmaz).
 	if _mode == Mode.CHALLENGE_WIN:
 		return
-	if _primary_exits():
+	# Owner 2026-11-03: SONRAKİ BÖLÜM kipinde ikincil HARİTA (çıkış); tekrar ↻'da.
+	if _next_ready():
+		exit_pressed.emit()
+	elif _primary_exits():
 		retry_pressed.emit()
 	else:
 		exit_pressed.emit()
+
+
+## ↻ (yalnız SONRAKİ BÖLÜM kipinde görünür): TEKRAR OYNA.
+func _on_replay_pressed() -> void:
+	if not visible or not _replay.visible:
+		return
+	retry_pressed.emit()
+
+
+## Kazanılan sabit level'ın sonucunda sonraki level sunuluyor mu.
+func _next_ready() -> bool:
+	return _mode == Mode.WIN and _next_level > 0
 
 
 func _on_double_pressed() -> void:
@@ -1060,9 +1151,49 @@ func secondary_text() -> String:
 	return _secondary.text
 
 
-## Görünür eylemin anlamı: "retry" / "exit".
+## Görünür eylemin anlamı: "next" / "retry" / "exit".
 func primary_action() -> String:
+	if _next_ready():
+		return "next"
 	return "exit" if _primary_exits() else "retry"
+
+
+## İkincil butonun anlamı: "exit" / "retry" ("" = gizli / eylemsiz).
+func secondary_action() -> String:
+	if not _secondary.visible or _mode == Mode.CHALLENGE_WIN:
+		return ""
+	if _next_ready():
+		return "exit"
+	return "retry" if _primary_exits() else "exit"
+
+
+## Owner 2026-11-03: sunulan sonraki level (0 = SONRAKİ BÖLÜM yok).
+func next_level() -> int:
+	return _next_level if _next_ready() else 0
+
+
+func replay_button() -> Button:
+	return _replay
+
+
+## Testler: görünür "çıkış" (HARİTA / ANA SAYFA) ve "tekrar" (TEKRAR OYNA / ↻ / TEKRAR DENE) düğmeleri — düzene göre
+## kahraman, ikincil ya da ↻ (owner 2026-11-03 SONRAKİ BÖLÜM düzeni dahil); yoksa null.
+func exit_button() -> Button:
+	if primary_action() == "exit":
+		return _primary
+	return _secondary if secondary_action() == "exit" else null
+
+
+func retry_button() -> Button:
+	if _next_ready():
+		return _replay
+	if primary_action() == "retry":
+		return _primary
+	return _secondary if secondary_action() == "retry" else null
+
+
+func next_badge_text() -> String:
+	return _next_badge_label.text if _next_badge.visible else ""
 
 
 ## TASK/047 meydan okuma okuyucuları (görünmeyen parça boş metin).

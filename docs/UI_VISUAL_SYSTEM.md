@@ -1270,13 +1270,17 @@ kısa ekranda tepelik üst kenara / çentiğe yaslanmaz.
 | başlık | gövde İÇİNDE altın `header_ribbon` "LEVEL 4 TAMAM!" (beyaz Baloo 34 + 6 px `GOLD_DEEP` kontur) | üst kenardan taşan `LAVENDER_DEEP` kurdele "OLMADI" | "YENİ REKOR!" (altın, gövde içi) / "TUR BİTTİ" (lavanta, kenar) |
 | hero | [yeni kilit rozeti] + `ResultStarStrip` | `ResultStarStrip` (0★) + teşvik satırı | SKOR kahraman çipi (Nunito 44) |
 | footer çipleri | SKOR · HEDEF (+skor satırı) · HAMUR | aynı | REKOR · HAMUR |
-| kahraman CTA (`ButtonCTA`) | **HARİTA** (`map`) → `exit_pressed` | **TEKRAR DENE** (`refresh`) → `retry_pressed` | **TEKRAR OYNA** → `retry_pressed` |
-| ikincil (`ButtonSecondary`) | TEKRAR OYNA → `retry_pressed` | HARİTA → `exit_pressed` | HARİTA → `exit_pressed` |
+| kahraman CTA (`ButtonCTA`) | **▶ SONRAKİ BÖLÜM** + krem numara rozeti (`play`) → `next_pressed` *(owner 2026-11-03; son level 30'da eski: **HARİTA** → `exit_pressed`)* | **TEKRAR DENE** (`refresh`) → `retry_pressed` | **TEKRAR OYNA** → `retry_pressed` |
+| ikincil (`ButtonSecondary`) | HARİTA → `exit_pressed` + yanında küçük **↻** (yalnız ikon) → `retry_pressed` *(30'da: TEKRAR OYNA → `retry_pressed`)* | HARİTA → `exit_pressed` | HARİTA → `exit_pressed` |
 
-Rota kanonik ve DEĞİŞMEDİ: `exit_pressed` → `Main._on_exit_pressed` (board
-silinir, Harita; yeni açılan düğüm oradaki açılış animasyonuyla),
-`retry_pressed` → `_start_level(_current_level)`. "Sonraki level" rotası icat
-edilmedi. Kilit rozeti: `EquippedBadge` nane "LEVEL N AÇILDI" (`unlock`
+Rotalar: `exit_pressed` → `Main._on_exit_pressed` (board silinir, Harita; yeni açılan düğüm oradaki açılış
+animasyonuyla), `retry_pressed` → `_start_level(_current_level)`, **`next_pressed` → `Main._on_next_pressed`
+(owner 2026-11-03): N+1 doğrudan `_start_level`** — ilerleme / ödül round bitişinde zaten yazıldı, geçiş reklamı
+molası sonuçtan önce geçti; haritanın kilit açma animasyonu bir sonraki Harita ziyaretinde en yeni açılışla oynar
+(gizli harita tazelemesi tüketmez). SONRAKİ BÖLÜM'ü yalnız Main verir (`show_result(..., next_level)`): kazanılan
+sabit level + açık N+1; sonsuz / meydan okuma / kayıp / son level'da yok. Yaş sorusu (TASK/043) henüz sorulmadıysa
+(onboarding sonrası ilk kabuk) SONRAKİ BÖLÜM HARİTA yolundan gider (yaş ekranı + rıza round'un üstüne gelmez).
+Kilit rozeti: `EquippedBadge` nane "LEVEL N AÇILDI" (`unlock`
 picto) / L10'da altın `Badge` "SONSUZ MOD AÇILDI" (`trophy`) — yalnız Main'in
 yazımdan önce-sonra karşılaştırdığı `newly_unlocked` true iken (tekrar
 oynanan level'da yok). Teşvik: ulaşılan tier = hedef−1 → "Hedefe çok

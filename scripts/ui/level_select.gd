@@ -595,9 +595,13 @@ func refresh() -> void:
 
 	var highest: int = SaveManager.highest_level_unlocked()
 	var newly_unlocked: int = -1
-	if _last_unlocked > 0 and highest > _last_unlocked:
+	# Owner 2026-11-03 (sonuç ekranı SONRAKİ BÖLÜM): oyuncu haritayı görmeden birkaç level ilerleyebilir. Kilit açma
+	# yalnız GÖRÜNEN haritada tüketilir — gizliyken gelen bir tazeleme (ör. öne dönüşte Hamur tazelemesi) "son görülen"i
+	# ilerletmez ve sesli animasyonu oyunun arkasında oynatmaz; bir sonraki ziyarette en yeni açılış oynar.
+	if visible and _last_unlocked > 0 and highest > _last_unlocked:
 		newly_unlocked = highest
-	_last_unlocked = highest
+	if visible or _last_unlocked < 0:
+		_last_unlocked = highest
 	# Girişte / yeni açılışta (ve ilk tazelemede) sıradaki level'ın sayfası; sayfa okuyla gezinirken sayfa korunur.
 	if _page < 0 or _entry_pending or newly_unlocked > 0:
 		_page = _home_page(highest)

@@ -373,6 +373,14 @@ yer.
 2. 1-3 yıldız, TEK TEK gecikmeli reveal (her biri ~400ms arayla, "pat" sesiyle)
 3. Sandık açılış animasyonu (aşağıya bakın)
 4. Başarısız olunsa bile küçük bir teselli ödülü + hemen "tekrar dene" butonu
+4a. **SONRAKİ BÖLÜM (owner kararı 2026-11-03):** kazanılan SABİT level'ın sonucunda büyük birincil
+   "▶ SONRAKİ BÖLÜM [N+1]" butonu Level N+1'i doğrudan başlatır; HARİTA ikincil, tekrar oyna yanında küçük ↻.
+   Yıldız / level kilidi / XP / sandık / görev sonuç açılmadan önce tek yazmada kaydedilmiştir ve round bitişi
+   molası (geçiş reklamı) sonuçtan önce geçer — buton yalnız rotadır. Haritanın kilit açma animasyonu oyuncu
+   haritaya bir sonraki girişinde (en yeni açılışla) oynar. Bildirim izni (§5.4.2) ve değerlendirme istemi (§5.4.3)
+   "sonuç → kabuk" anına bağlı kalır: bir sonraki HARİTA dönüşünde sorulur. **Yok:** son level (30), sonsuz,
+   meydan okuma, kayıp (kayıp ekranı değişmedi). Yaş sorusu (TASK/043) henüz sorulmadıysa — yalnız onboarding
+   sonrası ilk kabuk — SONRAKİ BÖLÜM o seferlik HARİTA yolundan gider (yaş ekranı ve rıza formu round'un üstüne gelmez).
 5. **"▶ x2 +N" (owner kararı 2026-10-28):** kazanılan SABİT level'ın sonucunda, round'un sandıklarından gelen Hamur
    (N > 0; parça ödülü sayılmaz) oyuncunun açık seçimiyle bir ödüllü reklamla **bir kez daha** verilir — sonuç başına 1,
    ödül butonda izlemeden önce yazılı, yalnız reklam HAZIRKEN görünür, yalnız SDK "ödül kazanıldı" verir. Sonsuz / kayıp

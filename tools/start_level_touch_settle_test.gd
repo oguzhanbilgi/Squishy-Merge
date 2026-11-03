@@ -432,7 +432,7 @@ func _e_result_retry() -> void:
 		var board: Node2D = await _new_round(3)
 		var before_finish: Dictionary = _progress_state()
 		var shown: bool = await _finish_to_result(board, won)
-		var button: Button = _main._result.secondary_button() if won else _main._result.primary_button()
+		var button: Button = _main._result.retry_button()  # owner 2026-11-03: kazanmada ↻ (SONRAKİ BÖLÜM düzeni)
 		var bytes: PackedByteArray = _bytes()
 		var state: Dictionary = _progress_state()
 		SaveFile.fault = SaveFile.Fault.TEMP_OPEN
@@ -714,7 +714,7 @@ func _k_finish_result() -> void:
 		and _actions["resume"] == 0 and _actions["restart"] == 0 and _actions["exit"] == 0)
 	_c("  … sonuç gösterimi yatışma KURMADI (pencere sonu değişmedi)", _main._touch_settle_until == until0)
 	await _wait(0.1)
-	await _tap(_center(_main._result.primary_button()))
+	await _tap(_center(_main._result.exit_button()))
 	await _settle(2)
 	_c("K sonuç açıldıktan ~100 ms sonra GERÇEK HARİTA dokunuşu çalıştı (sonuç çıkışı 1) → Harita, board yok",
 		_actions["result_exit"] == 1 and _main._board == null and _main._active_tab == 1 and _main._screens[1].visible)

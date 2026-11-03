@@ -252,7 +252,7 @@ func _pause_path(opener: String) -> void:
 		str(_main.is_pause_open()), str(_actions)])
 	_c("sonuçta Android geri: sonuç ekranının kuralı (yok sayılır) — mola açılmadı, board aynı, sonuç açık",
 		_main._result.visible and not _main.is_pause_open() and _owns(board_id, gen) and _no_actions())
-	await _finger_tap(_center(_main._result.primary_button()))
+	await _finger_tap(_center(_main._result.exit_button()))
 	await _settle(2)
 	print("    sonucun HARİTA noktasına gerçek dokunuş sonrası: eylemler=%s, board=%s, sekme=%d" % [str(_actions),
 		"YOK" if _main._board == null else "VAR", _main._active_tab])
@@ -307,7 +307,7 @@ func _pause_interstitial() -> void:
 		and _rounds() == rounds)
 	await _back()
 	_c("sonuçta Android geri yok sayılır, mola açılmaz", _main._result.visible and not _main.is_pause_open())
-	await _finger_tap(_center(_main._result.secondary_button()))
+	await _finger_tap(_center(_main._result.retry_button()))
 	await _settle(3)
 	_c("sonucun TEKRAR düğmesine gerçek dokunuş SONUCA gitti → yeni round (nesil + 1), mola eylemi 0",
 		_actions["result_retry"] == 1 and _actions_in(_actions, ["resume", "restart", "exit"]) == 0
@@ -451,7 +451,7 @@ func _input_ownership() -> void:
 	await _back()
 	_c("iki Android geri: ikisi de sonuç ekranının kuralıyla yok sayıldı (mola açılmadı / kapanmadı, sonuç açık)",
 		_main._result.visible and not _main.is_pause_open() and _no_actions())
-	await _finger_tap(_center(_main._result.secondary_button()))
+	await _finger_tap(_center(_main._result.retry_button()))
 	await _settle(3)
 	var next: Node2D = _main._board
 	_track(next)
@@ -744,7 +744,7 @@ func _refill() -> void:
 	await _back()
 	_c("  … sonuçta Android geri yok sayılır; refill / mola açılmaz", _main._result.visible and not _main._refill.visible
 		and not _main.is_pause_open() and _actions["refill_closed"] == 0)
-	await _finger_tap(_center(_main._result.primary_button()))
+	await _finger_tap(_center(_main._result.exit_button()))
 	await _settle(2)
 	_c("  … sonucun HARİTA düğmesine gerçek dokunuş SONUCA gitti (refill eylemi 0) → Harita", _actions["result_exit"] == 1
 		and _actions_in(_actions, ["refill_ad", "refill_dough", "refill_closed"]) == 0 and _main._active_tab == 1
@@ -932,7 +932,7 @@ func _cancel_touch() -> void:
 	_c("mola bitişte kapandı; gecikmede bitmiş board'a dokunuş bırakış ÜRETMEZ", ok and not _af("pause")
 		and _drops == drops)
 	await _after(timer)
-	await _finger_tap(_center(_main._result.secondary_button()))
+	await _finger_tap(_center(_main._result.retry_button()))
 	await _settle(3)
 	var next: Node2D = _main._board
 	_track(next)

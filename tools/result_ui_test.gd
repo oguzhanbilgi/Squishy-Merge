@@ -134,6 +134,7 @@ func _ready() -> void:
 	await _test_missions()
 	await _test_navigation()
 	await _test_level10_endless()
+	await _test_next_level()
 	await _test_revive_order()
 	await _test_result_double()
 	await _test_responsive()
@@ -764,7 +765,8 @@ func _test_level10_endless() -> void:
 	await _open(LEVEL_10, true, 5210, [_dough(SkinData.Rarity.RARE)], false, true, 8, true)
 	_c("L10 kazanma başlığı 'BÖLÜM 10 TAMAM!'", result.title_text() == "BÖLÜM 10 TAMAM!")
 	_c("L10 yeni kilit → 'SONSUZ MOD AÇILDI' (Level 11 yok)", result.unlock_text() == "SONSUZ MOD AÇILDI")
-	_c("L10 kahraman HARİTA (sonraki level rotası icat edilmedi)", result.primary_text() == "HARİTA")
+	_c("L10 (sonraki level verilmeden açılan sonuç) kahraman HARİTA — SONRAKİ BÖLÜM yalnız Main verirse",
+		result.primary_text() == "HARİTA" and result.next_level() == 0 and not result.replay_button().visible)
 	_c("L10 3 yıldız (tamamlamak her zaman 3★)", result.star_strip().earned() == 3)
 	_c("L10 hedef çipi 'Dumpling Kralı' + '+5 000 skor'", result.target_text() == TierConfig.tier_name(8)
 		and result.target_extra_text() == "+5 000 skor")
@@ -799,6 +801,112 @@ func _test_level10_endless() -> void:
 
 
 # --- Devam / sonuç sırası -----------------------------------------------------------------
+
+# --- SONRAKİ BÖLÜM (owner kararı 2026-11-03) ---------------------------------------------------
+
+func _test_next_level() -> void:
+	print("-- SONRAKİ BÖLÜM (owner 2026-11-03)")
+	var result: CanvasLayer = _main._result
+	var map: CanvasLayer = _main._screens[1]
+	_apply_showcase()
+	_pin_missions()
+	SaveManager.save_game()
+	# Harita en son highest = 4 iken görüldü (bellek içi "son görülen" = 4).
+	_main._show_tab(1)
+	await _settle(4)
+	_main._show_tab(0)
+	await _settle(2)
+	_c("(hazırlık) haritanın son gördüğü açık level 4", map._last_unlocked == 4)
+	var dough_before: int = SaveManager.dough()
+	var board: Node2D = await _win_real(LEVEL_04, 1230)
+	_c("gerçek kazanma: sonuç açıldı", result.visible)
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.SAVE_PATH))
+	var disk_ok: bool = disk is Dictionary and int((disk as Dictionary).get("highest_level_unlocked", 0)) == 5 \
+		and int(((disk as Dictionary).get("level_stars", {}) as Dictionary).get("4", 0)) >= 1
+	_c("yıldız + level 5 kilidi sonuç açılmadan DİSKTE (L4 ≥ 1★, highest 5)", disk_ok)
+	_c("ödüller zaten verildi ve DİSKTE (sandık kartı var, Hamur kayıtla aynı) — buton yalnız rota",
+		result.cards().size() >= 1 and SaveManager.dough() >= dough_before and disk is Dictionary
+		and int((disk as Dictionary).get("dough", -1)) == SaveManager.dough())
+	_c("kahraman = '▶ SONRAKİ BÖLÜM' + rozet '5' (Main verdi)", result.primary_action() == "next"
+		and result.primary_text() == "SONRAKİ BÖLÜM" and result.next_badge_text() == "5" and result.next_level() == 5)
+	_c("kahraman ButtonCTA, ikincil HARİTA (çıkış) + yanında ↻", result.primary_button().theme_type_variation == &"ButtonCTA"
+		and result.secondary_text() == "HARİTA" and result.secondary_action() == "exit" and result.replay_button().visible)
+	var replay: Rect2 = result.replay_button().get_global_rect()
+	var secondary: Rect2 = result.secondary_button().get_global_rect()
+	_c("↻ kompakt (genişlik ≤ 1,8 × yükseklik, HARİTA'dan dar), HARİTA ile aynı satırda, örtüşmüyor",
+		replay.size.x <= replay.size.y * 1.8 and replay.size.x < secondary.size.x * 0.5
+		and absf(replay.position.y - secondary.position.y) <= 1.0 and not replay.intersects(secondary))
+	_c("rozet kahraman CTA'nın içinde, satır CTA'ya sığıyor", _next_fits(result))
+	await _wait_reveal(result)
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH)
+	await _tap(result.primary_button())
+	_c("SONRAKİ BÖLÜM: sonuç kapandı, Level 5 board'u, kabuk gizli", not result.visible and _main._board != null
+		and _main._board != board and _main._current_level.level_number == 5 and not map.visible
+		and not _main._screens[0].visible)
+	_c("SONRAKİ BÖLÜM kayda YAZMADI (ilerleme round bitişinde tek yazmada)",
+		FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes)
+	_c("yaş ekranı / günlük pencere açılmadı (reklam yöneticisi yok)", not _main.age_panel().visible
+		and not _main._daily_rewards.visible)
+	# Gizli harita tazelemesi (öne dönüş vb.) kilit açmayı tüketmez.
+	map.refresh()
+	await get_tree().process_frame
+	_c("gizli harita tazelemesi kilit açmayı TÜKETMEDİ ve oynatmadı", not map._unlock_playing and map._last_unlocked == 4)
+	_main.abandon_run()
+	await _settle(2)
+	_c("Harita'ya sonraki dönüşte Level 5 kilit açma animasyonu oynar (odak 5)", map.visible and map._unlock_playing
+		and map.focus_node() == map.nodes()[4])
+	await get_tree().create_timer(1.0).timeout
+	_main._show_tab(0)
+	await _settle(2)
+
+	# ↻ ve HARİTA (SONRAKİ BÖLÜM düzeninde).
+	await _open_next(LEVEL_04, 5)
+	var old_board: Node2D = _main._board
+	await _tap(result.replay_button())
+	_c("↻: aynı level yeniden başladı", not result.visible and _main._board != null and _main._board != old_board
+		and _main._current_level.level_number == 4)
+	await _leave()
+	await _open_next(LEVEL_04, 5)
+	await _tap(result.secondary_button())
+	_c("ikincil HARİTA: harita, board yok", not result.visible and _main._board == null and _main._active_tab == 1)
+	_main._show_tab(0)
+	await _settle(2)
+
+	# Ne zaman YOK: son level, sonsuz, kayıp, meydan okuma.
+	SaveManager.data["highest_level_unlocked"] = 30
+	await _win_real("res://resources/levels/level_30.tres", 9000)
+	_c("Level 30 (son level): SONRAKİ BÖLÜM yok — HARİTA kahraman + TEKRAR OYNA, ↻ / rozet yok", result.visible
+		and result.next_level() == 0 and result.primary_action() == "exit" and result.primary_text() == "HARİTA"
+		and result.secondary_text() == "TEKRAR OYNA" and not result.replay_button().visible
+		and result.next_badge_text() == "")
+	await _leave()
+	_main._start_level(load(ENDLESS))
+	await _settle(2)
+	_c("sonsuz round: Main sonraki level vermez", _main._result_next_level(true) == 0)
+	_main._current_level = load(LEVEL_04)
+	_c("kayıp: Main sonraki level vermez; kazanma: 5", _main._result_next_level(false) == 0
+		and _main._result_next_level(true) == 5)
+	_main._round_kind = _main.RoundKind.DAILY_CHALLENGE
+	_c("meydan okuma round'u: Main sonraki level vermez", _main._result_next_level(true) == 0)
+	_main._round_kind = _main.RoundKind.NORMAL
+	await _leave()
+	await _open_next(LEVEL_04, 5)
+	await _open(LEVEL_04, false, 640, [_consolation()], false, false, 5, false)
+	_c("aynı sonuç kayıpla yeniden açılınca SONRAKİ BÖLÜM düzeni temizlenir", result.primary_action() == "retry"
+		and not result.replay_button().visible and result.next_badge_text() == "" and result.secondary_text() == "HARİTA")
+	await _leave()
+
+	# Yedi dilde sığma (720 tuval): ikon + yazı + rozet tek satır, CTA'nın içinde.
+	for lang: String in ["en", "tr", "es", "de", "fr", "it", "id"]:
+		Localization.apply(lang, false)
+		await _open_next(LEVEL_04, 30)
+		_c("%s: '%s' + rozet '30' kahraman CTA'ya sığıyor" % [lang, result.primary_text()], _next_fits(result)
+			and result.primary_text() == Localization.t("RES_NEXT_LEVEL") and result.next_badge_text() == "30")
+		await _leave()
+	Localization.apply("tr", false)
+	_apply_showcase()
+	SaveManager.save_game()
+
 
 func _test_revive_order() -> void:
 	print("-- devam teklifi / sonuç sırası")
@@ -1048,6 +1156,54 @@ func _open(level_path: String, won: bool, score: int, rewards: Array[ChestReward
 	await _settle(4)
 	if wait_reveal:
 		await _wait_reveal(_main._result)
+
+
+## `_open` + Main'in vereceği sonraki level (owner 2026-11-03 SONRAKİ BÖLÜM sunumu).
+func _open_next(level_path: String, next_level: int) -> void:
+	_main._start_level(load(level_path))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_main._board.round_finished.disconnect(_main._on_round_finished)
+	GameState.reset_run()
+	GameState.add_score(1230)
+	var level: LevelData = _main._current_level
+	_main._board._finish(true)
+	_main._revive.hide_offer()
+	var rewards: Array[ChestReward] = [_dough(SkinData.Rarity.RARE)]
+	_main._result.show_result(level, true, 1230, level.stars_earned(true, 1230), rewards,
+		false, true, 6, {}, next_level)
+	await _settle(4)
+
+
+## Gerçek kazanma yolu (Main `_on_round_finished` → RESULT_DELAY → `_present_result`): sonuç açılana dek bekler.
+func _win_real(level_path: String, score: int) -> Node2D:
+	_main._start_level(load(level_path))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var board: Node2D = _main._board
+	GameState.reset_run()
+	GameState.add_score(score)
+	board._finish(true)
+	var waited: int = 0
+	while not _main._result.visible and waited < 300:
+		await get_tree().process_frame
+		waited += 1
+	await _settle(4)
+	return board
+
+
+## SONRAKİ BÖLÜM satırı (ikon + yazı + rozet) kahraman CTA'ya sığıyor ve rozet CTA'nın içinde mi.
+func _next_fits(result: CanvasLayer) -> bool:
+	var primary: Button = result.primary_button()
+	var title: Label = primary.get_meta(&"title_label")
+	var row: Control = title.get_parent().get_parent()
+	var badge: Control = result._next_badge
+	var font: Font = title.get_theme_font("font")
+	var text_w: float = font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+		title.get_theme_font_size("font_size")).x
+	return badge.visible and row.get_combined_minimum_size().x <= primary.size.x - 16.0 \
+		and text_w <= title.size.x + 0.5 \
+		and primary.get_global_rect().encloses(badge.get_global_rect())
 
 
 func _wait_reveal(result: CanvasLayer) -> void:

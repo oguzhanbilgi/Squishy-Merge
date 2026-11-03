@@ -66,6 +66,7 @@ func _ready() -> void:
 	await _test_monetization_defer()
 	await _test_danger_signal()
 	await _test_contextual_hints()
+	await _test_next_after_tutorial()
 
 	TutorialEvents.unsubscribe(_on_event)
 	await _teardown_main()
@@ -1045,3 +1046,32 @@ func _test_contextual_hints() -> void:
 	await get_tree().process_frame
 	_c("round terk edilince ipucu kapandı", not hints.is_showing() and not hover.is_open())
 
+
+# --- 14. Tutorial'dan doğan Level 1 kazancı + SONRAKİ BÖLÜM (owner 2026-11-03) -----------------------------------------
+#
+# Zorunlu nötr yaş sorusu (TASK/043) ve ardından gelen rıza formu yalnız güvenli kabukta açılır, round'un üstünde ASLA.
+# Onboarding sonrası ilk sonuçta yaş henüz sorulmadıysa SONRAKİ BÖLÜM HARİTA yolundan gider (tek seferlik).
+
+func _test_next_after_tutorial() -> void:
+	print("\n-- tutorial round'u kazancı + SONRAKİ BÖLÜM (yaş sorusu bekliyor) --")
+	await _boot_fresh(true)
+	_tutorial().skip()
+	await get_tree().process_frame
+	GameState.add_score(300)
+	_board()._finish(true)
+	var waited: int = 0
+	while not _main._result.visible and waited < 300:
+		await get_tree().process_frame
+		waited += 1
+	_c("tutorial'dan doğan Level 1 kazanıldı: sonuçta SONRAKİ BÖLÜM 2", _main._result.visible
+		and _main._result.next_level() == 2 and _main._result.primary_action() == "next")
+	_c("yıldız + Level 2 kilidi diskte", int(_disk().get("highest_level_unlocked", 0)) == 2)
+	_c("reklam yöneticisi var, yaş bandı bilinmiyor → yaş sorusu bekliyor", _main._ads != null and _main._age_question_due())
+	_main._on_next_pressed()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_c("SONRAKİ BÖLÜM yaş sorusu beklerken HARİTA yolundan: yaş ekranı + Harita, round yok (rıza formu round'un "
+		+ "üstüne gelmez)", _main.age_panel().visible and _main._active_tab == 1 and _main._board == null
+		and not _main._result.visible)
+	_c("monetizasyon ertelemesi kabukta bitti, rıza yaş çözülmeden BAŞLAMADI", not _main._monetization_deferred
+		and not _main._ads.consent_started())
