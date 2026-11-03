@@ -205,6 +205,7 @@ func _ready() -> void:
 	# quality/feel (owner 2026-11-03): oyun hissi kontrolleri.
 	await _feel_aim_guide()
 	await _feel_near_line()
+	await _feel_endless_best()
 
 	print("-- mola / çıkış akışı (Main)")
 	# M8.10: bu harness KABUGU olcuyor — onboarding tamamlanmis olmali,
@@ -455,3 +456,62 @@ func _feel_near_line() -> void:
 	_c("round bitince rampa söner", board.near_line_level() == 0.0)
 	board.queue_free()
 	await get_tree().process_frame
+
+
+func _sparkles(hud: GameplayHud) -> int:
+	var n: int = 0
+	for child in hud.get_children():
+		if child is CPUParticles2D and not child.is_queued_for_deletion():
+			n += 1
+	return n
+
+
+func _feel_endless_best() -> void:
+	print("-- sonsuz mod rekor kartı (quality/feel)")
+	var haptic_ms: Array[int] = []
+	Haptics.set_sink(func(ms: int, _amp: float) -> void: haptic_ms.append(ms), true)
+	Haptics.reset_counters()
+	SaveManager.data["endless_high_score"] = 0
+	var board: Node2D = await _make_board("res://resources/levels/endless.tres")
+	var hud: GameplayHud = board.get_node("HUD")
+	_c("ilk tur (rekor yok): başlık REKOR, 'Rekor bekliyor', çubuk boş, yüzde '–' (eski 'REKOR 0' + dolu çubuk yok)",
+		hud.goal_caption.text == "REKOR" and hud.goal_label.text == Localization.t("GAME_RECORD_NONE")
+		and hud.goal_bar.value == 0.0 and hud.goal_percent.text == "–")
+	GameState.add_score(350)
+	_c("ilk turda skor 350: çubuk hâlâ boş, YENİ REKOR anı YOK", hud.goal_bar.value == 0.0
+		and not board.new_best_shown() and not hud.is_new_best() and _sparkles(hud) == 0)
+	_c("sonsuz: hedef çerçevesi / yıldızı hiçbir hücrede yok", not range(TierConfig.MAX_TIER).any(
+		func(i: int) -> bool: return hud.strip.goal_frame(i).visible or hud.strip.goal_star(i).visible))
+	board.queue_free()
+	await get_tree().process_frame
+
+	SaveManager.data["endless_high_score"] = 1000
+	board = await _make_board("res://resources/levels/endless.tres")
+	hud = board.get_node("HUD")
+	Haptics.reset_counters()
+	haptic_ms.clear()
+	_c("rekor 1 000: 'REKOR' + '1 000', %0", hud.goal_caption.text == "REKOR" and hud.goal_label.text == "1 000"
+		and hud.goal_percent.text == "0%" and board.endless_record() == 1000)
+	GameState.add_score(900)
+	_c("900 / 1 000: çubuk 0.9, kutlama yok", absf(hud.goal_bar.value - 0.9) < 0.001 and hud.goal_percent.text == "90%"
+		and not board.new_best_shown())
+	GameState.add_score(100)
+	_c("rekora EŞİT (1 000): henüz yeni rekor değil", not board.new_best_shown() and not hud.is_new_best())
+	GameState.add_score(50)
+	_c("rekor GEÇİLDİ: başlık YENİ REKOR!, ad canlı skor, taç, altın dolu çubuk", board.new_best_shown() and hud.is_new_best()
+		and hud.goal_caption.text == Localization.t("GAME_NEW_BEST") and hud.goal_label.text == "1 050"
+		and hud.percent_crown().visible and not hud.goal_percent.visible and hud.goal_bar.value == 1.0)
+	_c("tek parıltı + tek HAFİF titreşim", _sparkles(hud) == 1 and haptic_ms.size() == 1
+		and haptic_ms[0] == Haptics.DURATION_MS[Haptics.Strength.LIGHT])
+	GameState.add_score(200)
+	_c("sonraki skor: ad canlı (1 250), ikinci kutlama YOK", hud.goal_label.text == "1 250" and _sparkles(hud) == 1
+		and haptic_ms.size() == 1)
+	Localization.apply("en")
+	_c("dil değişimi (oyun içi Ayarlar) kartı korur (NEW BEST! / 1 250)", hud.goal_caption.text == "NEW BEST!"
+		and hud.goal_label.text == "1 250" and hud.is_new_best())
+	Localization.apply("tr")
+	_c("kayda yazılmadı (rekor yine round sonunda Main'de)", SaveManager.endless_high_score() == 1000)
+	board.queue_free()
+	await get_tree().process_frame
+	Haptics.set_sink(Callable(), false)
+	Haptics.reset_counters()

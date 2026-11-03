@@ -84,6 +84,11 @@ var _shown_level: LevelData = null
 var _shown_record: int = 0
 var _challenge_mode: bool = false
 var _next_caption: Label
+## Sonsuz mod rekor kartı (quality/feel 2026-11-03): bu round'da rekor geçildi mi + son skor (canlı yeni rekor) +
+## yüzde pilinin yerini alan taç.
+var _new_best: bool = false
+var _endless_score: int = 0
+var _percent_crown: TextureRect
 
 
 func _ready() -> void:
@@ -307,7 +312,7 @@ func _build_row2() -> void:
 	column.add_child(caption_row)
 	goal_caption = UiKit.hud_caption(Localization.t("GAME_GOAL"))
 	goal_caption.theme_type_variation = &"LabelHudCaptionDark"
-	goal_caption.add_theme_color_override("font_color", UiTokens.LAVENDER_DEEP.darkened(0.15))
+	goal_caption.add_theme_color_override("font_color", _goal_caption_color())
 	goal_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	goal_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption_row.add_child(goal_caption)
@@ -349,6 +354,11 @@ func _build_row2() -> void:
 	bar_row.add_child(percent_pill)
 	goal_percent = UiKit.label("0%", &"LabelBadgeOnDark", HORIZONTAL_ALIGNMENT_CENTER)
 	percent_pill.add_child(goal_percent)
+	# Sonsuz modda rekor geçilince yüzdenin yerine altın taç (metin yok, ikon).
+	_percent_crown = UiKit.art(CROWN_ART, 22)
+	_percent_crown.name = "NewBestCrown"
+	_percent_crown.visible = false
+	percent_pill.add_child(_percent_crown)
 	UiKit.hud_gloss(goal_bar, 9.0, 0.32, 6.0, _deco_front)
 
 
@@ -501,14 +511,14 @@ func set_level(level: LevelData, record: int = 0) -> void:
 		level_label.text = Localization.t("GAME_ENDLESS")
 		level_label.add_theme_font_size_override("font_size", 15)
 		goal_portrait.visible = false
-		goal_caption.text = Localization.t("GAME_RECORD")
-		set_goal_name(_thousands(record))
+		_apply_endless_card()
 		goal_extra.text = ""
 		strip.set_target(0)
 	else:
 		level_label.text = str(level.level_number)
 		level_label.add_theme_font_size_override("font_size", 24)
 		goal_caption.text = Localization.t("GAME_GOAL")
+		goal_caption.add_theme_color_override("font_color", _goal_caption_color())
 		goal_portrait.visible = true
 		goal_art.texture = DUMPLING_VISUAL.TEXTURES[clampi(level.target_tier, 1, TierConfig.MAX_TIER) - 1]
 		set_goal_name(TierConfig.tier_name(level.target_tier))
@@ -556,6 +566,102 @@ func _notification(what: int) -> void:
 func set_goal_progress(ratio: float) -> void:
 	goal_bar.value = clampf(ratio, 0.0, 1.0)
 	goal_percent.text = "%d%%" % int(round(goal_bar.value * 100.0))
+
+
+# --- Sonsuz mod rekor kartı (quality/feel 2026-11-03, owner isteği) ------------------------------
+#
+# Üç hâl, metin hafif: (1) rekor yok (ilk tur) — "rekor bekliyor", boş çubuk, yüzde yerine "–" (eskiden "REKOR 0" +
+# ilk merge'de dolu çubuk); (2) rekor var — "REKOR 1 500", çubuk skorun rekora oranı; (3) round'da rekor geçildi —
+# başlık "YENİ REKOR!" (pembe), ad satırı canlı skor (yeni rekor), altın dolu çubuk, yüzde yerine taç. (3)'e geçiş
+# round başına bir kez (`celebrate_new_best`): kart + rozet pop, altın parıltı. Kayıt / skor mantığı yok.
+
+const NEW_BEST_CAPTION_COLOR: Color = UiTokens.PINK_DEEP
+const RECORD_NONE: String = "GAME_RECORD_NONE"
+const NEW_BEST: String = "GAME_NEW_BEST"
+const NO_PERCENT: String = "–"
+const SPARKLE_ART: Texture2D = preload("res://assets/visual/fx/fx_sparkle.png")
+const FX_LIGHT: CanvasItemMaterial = preload("res://assets/visual/fx/fx_light_additive.tres")
+
+
+## Hedef kartı başlığının olağan rengi (kurulumdaki ile aynı).
+static func _goal_caption_color() -> Color:
+	return UiTokens.LAVENDER_DEEP.darkened(0.15)
+
+
+func _apply_endless_card() -> void:
+	if _new_best:
+		goal_caption.text = Localization.t(NEW_BEST)
+		goal_caption.add_theme_color_override("font_color", NEW_BEST_CAPTION_COLOR)
+		set_goal_name(_thousands(_endless_score))
+		return
+	goal_caption.text = Localization.t("GAME_RECORD")
+	goal_caption.add_theme_color_override("font_color", _goal_caption_color())
+	set_goal_name(_thousands(_shown_record) if _shown_record > 0 else Localization.t(RECORD_NONE))
+
+
+## Board her skor değişiminde çağırır (yalnız sonsuz mod).
+func set_endless_progress(score: int, record: int) -> void:
+	_endless_score = score
+	if _new_best:
+		goal_bar.value = 1.0
+		set_goal_name(_thousands(score))
+		return
+	if record <= 0:
+		goal_bar.value = 0.0
+		goal_percent.text = NO_PERCENT
+		return
+	set_goal_progress(float(score) / float(record))
+
+
+## Skor kayıtlı rekoru ilk kez geçti (board round başına bir kez çağırır).
+func celebrate_new_best() -> void:
+	if _new_best:
+		return
+	_new_best = true
+	_apply_endless_card()
+	goal_bar.value = 1.0
+	goal_bar.add_theme_stylebox_override("fill", goal_bar.get_theme_stylebox("fill", &"ProgressBarGold"))
+	goal_percent.visible = false
+	_percent_crown.visible = true
+	UiMotion.pop(goal_plate, 1.10)
+	UiMotion.pop(level_badge, 1.30)
+	UiMotion.pop(_percent_crown, 1.45)
+	_burst_new_best(goal_plate.get_global_rect())
+
+
+func is_new_best() -> bool:
+	return _new_best
+
+
+func percent_crown() -> TextureRect:
+	return _percent_crown
+
+
+## Tek atışlık altın parıltı kartın üst kenarından yukarı (HUD katmanında, ~0.8 s, 22 parçacık, kendini siler).
+func _burst_new_best(card: Rect2) -> void:
+	var fx := CPUParticles2D.new()
+	fx.name = "NewBestSparkle"
+	fx.texture = SPARKLE_ART
+	fx.material = FX_LIGHT
+	fx.position = Vector2(card.get_center().x, card.position.y + card.size.y * 0.25)
+	fx.emitting = false
+	fx.one_shot = true
+	fx.explosiveness = 0.9
+	fx.lifetime = 0.8
+	fx.amount = 22
+	fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	fx.emission_rect_extents = Vector2(card.size.x * 0.44, card.size.y * 0.18)
+	fx.direction = Vector2.UP
+	fx.spread = 70.0
+	fx.gravity = Vector2(0.0, 320.0)
+	fx.initial_velocity_min = 140.0
+	fx.initial_velocity_max = 300.0
+	fx.scale_amount_min = 0.16
+	fx.scale_amount_max = 0.36
+	fx.color = Color(1.0, 0.90, 0.55, 0.95)
+	add_child(fx)
+	fx.emitting = true
+	get_tree().create_timer(fx.lifetime + 0.3).timeout.connect(fx.queue_free)
 
 
 func set_reached_tier(tier: int) -> void:

@@ -355,6 +355,10 @@ var _loss_phase: float = 0.0
 ## serbest bırakılmış örnek atanamaz; her erişim `is_instance_valid` ile.
 var _loss_offenders: Array = []
 var _loss_unfreeze: bool = false
+## Sonsuz mod: round başındaki kayıtlı rekor (kayıt round sonunda yazılır, round boyunca sabit) ve bu round'un
+## "YENİ REKOR" anı gösterildi mi (round başına bir kez; ilk rekorsuz turda hiç).
+var _endless_record: int = 0
+var _new_best_shown: bool = false
 ## --- Tutorial durumu (M8.10) — normal oyunda hepsi kapalı/boş ---
 ## Tutorial açıklama adımlarının dondurması. Fail/refill/menü ile AYNI
 ## makineyi kullanır ama AYRI bayrak: hiçbiri diğerinin durumunu bozmaz
@@ -473,7 +477,8 @@ func _ready() -> void:
 	_pending_tier = _next_drop_tier()
 	_next_tier = _next_drop_tier()
 	_refresh_preview()
-	_hud.set_level(level, SaveManager.endless_high_score())
+	_endless_record = SaveManager.endless_high_score() if level.is_endless else 0
+	_hud.set_level(level, _endless_record)
 	_prev_score = GameState.score
 	_on_score_changed(GameState.score)
 	_update_goal_progress()
@@ -572,8 +577,10 @@ func set_menu_paused(paused: bool) -> void:
 ## varsa ikisinin ortalaması. Sonsuz modda skorun rekora oranı.
 func _update_goal_progress() -> void:
 	if level.is_endless:
-		var record: int = maxi(1, SaveManager.endless_high_score())
-		_hud.set_goal_progress(float(GameState.score) / float(record))
+		# Rekor yoksa (ilk tur) çubuk boş + "rekor bekliyor" — eskiden "REKOR 0" + dolu çubuktu (max(1, 0)).
+		_hud.set_endless_progress(GameState.score, _endless_record)
+		if not _new_best_shown and _endless_record > 0 and GameState.score > _endless_record:
+			_celebrate_new_best()
 		return
 	var tier_span: float = maxf(1.0, float(level.target_tier - 1))
 	var ratio: float = clampf(float(_max_tier_reached - 1) / tier_span, 0.0, 1.0)
@@ -581,6 +588,23 @@ func _update_goal_progress() -> void:
 		var score_ratio: float = clampf(float(GameState.score) / float(level.target_score), 0.0, 1.0)
 		ratio = (ratio + score_ratio) * 0.5
 	_hud.set_goal_progress(ratio)
+
+
+## Sonsuz mod: skor kayıtlı rekoru İLK kez geçti (round başına bir kez). Yalnız sunum: HUD rozeti / parıltı, küçük
+## ödül sesi, hafif titreşim. Rekor kaydı round sonunda Main'de, eskisi gibi (`record_endless_score`).
+func _celebrate_new_best() -> void:
+	_new_best_shown = true
+	_hud.celebrate_new_best()
+	AudioManager.play(&"level_unlock")
+	Haptics.light()
+
+
+func new_best_shown() -> bool:
+	return _new_best_shown
+
+
+func endless_record() -> int:
+	return _endless_record
 
 
 func _note_tier(tier: int) -> void:

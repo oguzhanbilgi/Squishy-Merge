@@ -117,6 +117,23 @@ func _run_language(lang: String) -> void:
 	_main.open_pause_menu()
 	await _wait_settled()
 	await _measure(lang, "Mola", _main._pause, _main._pause.frame())
+	_main.resume_game()
+	# quality/feel (2026-11-03): sonsuz HUD'un iki yeni hâli — rekorsuz ilk tur ("rekor bekliyor") ve YENİ REKOR.
+	SaveManager.data["endless_high_score"] = 0
+	_main._start_level(load("res://resources/levels/endless.tres"))
+	await _frames(4)
+	await _wait(0.5)
+	_c("%s: sonsuz ilk tur 'rekor bekliyor' görünür" % lang,
+		_main._board._hud.goal_label.text == Localization.t("GAME_RECORD_NONE"))
+	await _measure(lang, "Sonsuz HUD (rekor yok)", _main._board._hud, null)
+	SaveManager.data["endless_high_score"] = 1000
+	_main._start_level(load("res://resources/levels/endless.tres"))
+	await _frames(4)
+	GameState.add_score(1234)
+	await _wait(0.9)
+	_c("%s: sonsuz YENİ REKOR hâli görünür" % lang, _main._board._hud.is_new_best()
+		and _main._board._hud.goal_caption.text == Localization.t("GAME_NEW_BEST"))
+	await _measure(lang, "Sonsuz HUD (yeni rekor)", _main._board._hud, null)
 	_main.queue_free()
 	_main = null
 	await _frames(4)
