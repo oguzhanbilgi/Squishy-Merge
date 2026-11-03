@@ -123,6 +123,21 @@ const DANGER_LINE_COLOR: Color = Color(1.0, 0.72, 0.82, 0.55)
 ## (yani asset'in kendi kırmızısına) dönüyor.
 const DANGER_STRIPE_IDLE_TINT: Color = Color(0.74, 0.68, 0.80)
 
+## --- Nişan kılavuzu (quality/feel 2026-11-03, owner isteği) — YALNIZ SUNUM ---
+##
+## Parmak board'da basılıyken (nişan / sürükleme) tutulan parçanın altından düşeceği yere (yığının yüzeyi ya da
+## taban) inen soluk, kesik bir çizgi + küçük iniş noktası. Tutorial'ın SNAP kılavuzunun (cyan kesik çizgi) dili,
+## ondan belirgin soluk ve nabızsız. Bırakma, nişan ve fizik AYNEN; kılavuz yalnız çizim. Gizli: parmak kalkınca,
+## güç hedeflemede, duraklatmada (mola / ayarlar / refill / devam / tutorial), bırakma beklemesinde, round bitince
+## ve tutorial yardımı açıkken (tutorial kendi kılavuzunu çizer).
+const AIM_GUIDE_COLOR: Color = Color(0.74, 0.94, 1.0, 0.30)
+const AIM_GUIDE_WIDTH: float = 3.0
+const AIM_GUIDE_DASH: float = 12.0
+## Kılavuzun belirme / sönme hızı (1/sn): ~0.1 s.
+const AIM_GUIDE_FADE: float = 9.0
+## İniş taramasının kaba elemesi: en büyük tier'ın yarıçapı (TierConfig T8 = 100).
+const GUIDE_MAX_RADIUS: float = 100.0
+
 ## --- Güçler (GAME_DESIGN.md §10) ---
 ##
 ## Sarsıntı impulse'u. Değerler gerçek Godot koşularıyla kalibre edildi
@@ -295,6 +310,9 @@ var _danger_pulse: float = 0.0
 ## Tehlike nabzinin fazi ve aciliyeti (0..1, tasma sayaci / grace) — sunum.
 var _danger_phase: float = 0.0
 var _danger_urgency: float = 0.0
+## Nişan kılavuzu: nişan alan parmağın indeksi (-1 = parmak yok) ve görünürlük (0..1, yumuşak).
+var _aim_touch: int = -1
+var _aim_guide_alpha: float = 0.0
 ## --- Tutorial durumu (M8.10) — normal oyunda hepsi kapalı/boş ---
 ## Tutorial açıklama adımlarının dondurması. Fail/refill/menü ile AYNI
 ## makineyi kullanır ama AYRI bayrak: hiçbiri diğerinin durumunu bozmaz
@@ -929,6 +947,7 @@ func _draw() -> void:
 	_draw_shell_shadow()
 	_draw_container_well()
 	_draw_overflow_stripe()
+	_draw_aim_guide()
 	_draw_walls()
 	_draw_contact_shadows()
 	_draw_danger()
@@ -1083,6 +1102,44 @@ func _draw_overflow_stripe() -> void:
 	draw_rect(Rect2(_left_x(), overflow_line_y() - 1.0, width, 2.0), line)
 
 
+## Nişan kılavuzu (quality/feel): tutulan parçanın altından iniş noktasına soluk kesik çizgi + küçük nokta.
+## Parçaların ARKASINDA çizilir (DumplingLayer / Preview board'un çocukları). Ayırma yok: tek döngü, değer tipleri.
+func _draw_aim_guide() -> void:
+	if _aim_guide_alpha <= 0.0:
+		return
+	var r: float = TierConfig.radius(_pending_tier)
+	var x: float = _aim_x
+	var top: float = drop_line_y() + r + 8.0
+	var bottom: float = guide_landing_y(x, r) + r
+	if bottom - top < AIM_GUIDE_DASH:
+		return
+	var col := Color(AIM_GUIDE_COLOR, AIM_GUIDE_COLOR.a * _aim_guide_alpha)
+	draw_dashed_line(Vector2(x, top), Vector2(x, bottom - 4.0), col, AIM_GUIDE_WIDTH, AIM_GUIDE_DASH)
+	# İniş noktası: küçük yumuşak nokta (yığın yüzeyi / taban).
+	draw_circle(Vector2(x, bottom), 4.5, Color(AIM_GUIDE_COLOR, minf(1.0, AIM_GUIDE_COLOR.a * 1.8) * _aim_guide_alpha))
+
+
+## Tutulan parçanın (yarıçap `r`) `x`'ten düz düşüşte İLK değeceği merkez y'si: inmiş parçalar arasında daire
+## süpürmesi, yoksa taban. Hâlâ düşen parçalar sayılmaz (kılavuz yığın yüzeyini gösterir, titremez). Saf okuma.
+func guide_landing_y(x: float, r: float) -> float:
+	var best: float = FLOOR_Y - r
+	# Kaba eleme: en büyük parçanın yarıçapı kadar yatay uzaktaki parça hiç değemez (yarıçap okunmaz).
+	var far: float = r + GUIDE_MAX_RADIUS
+	for i in _dumpling_layer.get_child_count():
+		var d := _dumpling_layer.get_child(i) as Dumpling
+		if d == null or not d.has_landed:
+			continue
+		var at: Vector2 = d.position
+		var dx: float = absf(at.x - x)
+		if dx >= far or d.is_queued_for_deletion():
+			continue
+		var reach: float = r + TierConfig.radius(d.tier)
+		if dx >= reach:
+			continue
+		best = minf(best, at.y - sqrt(reach * reach - dx * dx))
+	return maxf(best, drop_line_y())
+
+
 ## Taşma tehlikesindeyken kap kenarında kırmızı titreşen highlight
 ## (GAME_DESIGN.md §6). Sesi zaten M6'da eklenmişti, görseli M8'e kalmıştı.
 ## Şeridin kendi parlaması _draw_overflow_stripe'ta; burada duvarlar.
@@ -1151,6 +1208,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	# TASK/051: sahiplik her kapıdan ÖNCE kaydedilir — bu board'da başlamış dizi (duraklatma / tutorial
 	# kilidi sürerken basılmış olsa da) eskisi gibi tamamlanır, kapıda biten dizi de kaydı kapatır.
 	var owned: bool = _note_owned_touch(event)
+	# Nişan kılavuzu: nişan alan parmağın bırakışı (iptal dahil) her kapıdan ÖNCE kılavuzu kapatır.
+	var lifted := event as InputEventScreenTouch
+	if lifted != null and not lifted.pressed and lifted.index == _aim_touch:
+		_aim_touch = -1
 	# Tüketilmiş dizinin olayı hiçbir duruma düşmez — duraklatılmışken gelen
 	# bırakış da diziyi kapatır.
 	if _consume_targeting_touch(event):
@@ -1180,6 +1241,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# hareketi dokunuşu devralınca) bırakma DEĞİLDİR — dizi parça düşürmeden biter. Nişan
 	# parmağın son konumunda kalır; durum tutulmaz, sonraki bağımsız dokunuş hemen normal.
 	if touch.pressed:
+		_aim_touch = touch.index
 		_set_aim(screen_to_world(touch.position).x)
 	elif not touch.canceled:
 		_drop()
@@ -2399,6 +2461,27 @@ func _process(delta: float) -> void:
 		_danger_phase = 0.0
 		queue_redraw()
 
+	_tick_aim_guide(delta)
+
+
+## Nişan kılavuzu yalnız gerçekten nişan alınırken: parmak basılı, bırakılabilir bir parça var (önizleme
+## görünür), güç hedeflemesi / duraklatma / bırakma beklemesi / tutorial yardımı yok.
+func aim_guide_wanted() -> bool:
+	return _aim_touch >= 0 and _powerups != null and not _is_finished and not _is_paused() \
+		and not _tutorial_input_locked and _tutorial_assist == TutorialAssist.NONE \
+		and _drop_cooldown <= 0.0 and _preview.visible and not _powerups.is_armed()
+
+
+func aim_guide_alpha() -> float:
+	return _aim_guide_alpha
+
+
+func _tick_aim_guide(delta: float) -> void:
+	var target: float = 1.0 if aim_guide_wanted() else 0.0
+	if _aim_guide_alpha != target:
+		_aim_guide_alpha = move_toward(_aim_guide_alpha, target, AIM_GUIDE_FADE * delta)
+		queue_redraw()
+
 
 func _physics_process(delta: float) -> void:
 	# Devam teklifi açıkken oyun ZAMANI durur: drop cooldown, combo penceresi
@@ -2712,6 +2795,10 @@ func _rescue_overflow_dumplings() -> int:
 
 ## Tüm canlı gövdeleri simülasyondan çıkarır/geri alır.
 func _set_board_frozen(frozen: bool) -> void:
+	if frozen:
+		# Bir pencere / dondurma araya girdi: nişan alan parmağın bırakışı o pencereye gidebilir (board'a hiç
+		# ulaşmaz) — kılavuz parmaksız asılı kalmasın. Yeni bir basış onu yeniden açar.
+		_aim_touch = -1
 	for node in _dumpling_layer.get_children():
 		var dumpling := node as Dumpling
 		if dumpling != null and is_instance_valid(dumpling) \

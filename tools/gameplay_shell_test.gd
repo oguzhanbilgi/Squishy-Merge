@@ -202,6 +202,9 @@ func _ready() -> void:
 	endless.queue_free()
 	await get_tree().process_frame
 
+	# quality/feel (owner 2026-11-03): oyun hissi kontrolleri.
+	await _feel_aim_guide()
+
 	print("-- mola / çıkış akışı (Main)")
 	# M8.10: bu harness KABUGU olcuyor — onboarding tamamlanmis olmali,
 	# yoksa Main dogrudan ilk acilis tutorial'ina girer. Kayit dosyasini
@@ -344,3 +347,65 @@ func _check_composition(board: Node2D, hud: GameplayHud, view: Vector2, banner: 
 	_c("%s: banner seam'e kontrol/board girmiyor" % tag, not seam_hit)
 	var region: Rect2 = board.layout()["board"]
 	_c("%s: board bölgesi kullanışlı (>= 700 px)" % tag, region.size.y >= 700.0)
+
+
+# --- quality/feel (owner 2026-11-03) ---------------------------------------------------------------------------
+
+## Board'a doğrudan parmak olayı (headless: pencere ölçeği yok — dünya → board ekranı).
+func _board_touch(board: Node2D, world_x: float, pressed: bool, canceled: bool = false) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.position = board.world_to_screen(Vector2(world_x, board.drop_line_y() + 200.0))
+	t.pressed = pressed
+	t.canceled = canceled
+	board._unhandled_input(t)
+
+
+func _feel_aim_guide() -> void:
+	print("-- nişan kılavuzu (quality/feel)")
+	SaveManager.data["powerups"] = {"bomb": 2, "upgrade": 0, "shake": 1, "clear_small": 3}
+	var board: Node2D = await _make_board("res://resources/levels/level_04.tres")
+	var x: float = board._center_x() + 60.0
+	_c("parmak yokken kılavuz yok", not board.aim_guide_wanted() and board.aim_guide_alpha() == 0.0)
+	_board_touch(board, x, true)
+	await get_tree().create_timer(0.3).timeout
+	_c("parmak basılı (nişan): kılavuz görünür, nişan x'inde", board.aim_guide_wanted()
+		and board.aim_guide_alpha() > 0.99 and absf(board._aim_x - x) < 1.0)
+	var r: float = TierConfig.radius(board._pending_tier)
+	_c("boş kap: iniş tabanda", is_equal_approx(board.guide_landing_y(x, r), board.FLOOR_Y - r))
+	_c("iniş taramasının kaba elemesi en büyük tier yarıçapı", board.GUIDE_MAX_RADIUS == TierConfig.radius(TierConfig.MAX_TIER))
+	var under: Dumpling = board._spawn_dumpling(4, Vector2(x, board.FLOOR_Y - 42.0))
+	under.set_simulation_frozen(true)
+	under.has_landed = true
+	var expect: float = under.global_position.y - (r + TierConfig.radius(4))
+	_c("inmiş parçanın üstü: iniş = ilk temas (daire süpürmesi)", absf(board.guide_landing_y(x, r) - expect) < 0.5)
+	_c("yandaki parça (temas yok) inişi değiştirmez",
+		is_equal_approx(board.guide_landing_y(x + r + TierConfig.radius(4) + 4.0, r), board.FLOOR_Y - r))
+	var falling: Dumpling = board._spawn_dumpling(2, Vector2(x, board.overflow_line_y()))
+	falling.set_simulation_frozen(true)
+	_c("düşen (inmemiş) parça sayılmaz — kılavuz yığın yüzeyini gösterir", absf(board.guide_landing_y(x, r) - expect) < 0.5)
+	falling.queue_free()
+	board._powerups.request(PowerUp.Type.BOMB)
+	_c("güç hedeflemesinde kılavuz gizli", board._powerups.is_armed() and not board.aim_guide_wanted())
+	board._powerups.cancel()
+	_c("hedefleme iptal, parmak hâlâ basılı: kılavuz geri", board.aim_guide_wanted())
+	board.set_menu_paused(true)
+	_c("duraklatma: kılavuz gizli, nişan parmağı unutuldu (bırakışı pencereye gidebilir)",
+		not board.aim_guide_wanted() and board._aim_touch == -1)
+	board.set_menu_paused(false)
+	_c("duraklatmadan dönüş: yeni basış olmadan kılavuz yok", not board.aim_guide_wanted())
+	_board_touch(board, x, true)
+	_c("yeni basış: kılavuz", board.aim_guide_wanted())
+	var before: int = board.live_dumplings().size()
+	_board_touch(board, x, false)
+	_c("bırakış: parça düştü (oyun aynı), kılavuz kapandı", board.live_dumplings().size() == before + 1
+		and not board.aim_guide_wanted() and board._aim_touch == -1)
+	_board_touch(board, x, true)
+	_c("bırakma beklemesinde basış: kılavuz yok", board._drop_cooldown > 0.0 and not board.aim_guide_wanted())
+	await get_tree().create_timer(board.DROP_COOLDOWN + 0.1).timeout
+	_c("bekleme bitti, parmak basılı: kılavuz", board.aim_guide_wanted())
+	_board_touch(board, x, false, true)
+	_c("iptal edilen bırakış (ACTION_CANCEL): parça düşmez, kılavuz kapanır",
+		board.live_dumplings().size() == before + 1 and not board.aim_guide_wanted())
+	board.queue_free()
+	await get_tree().process_frame
