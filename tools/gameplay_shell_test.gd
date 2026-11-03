@@ -202,10 +202,11 @@ func _ready() -> void:
 	endless.queue_free()
 	await get_tree().process_frame
 
-	# quality/feel (owner 2026-11-03): oyun hissi kontrolleri.
+	# quality/feel (owner 2026-11-03): nişan kılavuzu, çizgiye yaklaşma rampası, sonsuz YENİ REKOR, hedef hücresi.
 	await _feel_aim_guide()
 	await _feel_near_line()
 	await _feel_endless_best()
+	await _feel_goal_strip()
 
 	print("-- mola / çıkış akışı (Main)")
 	# M8.10: bu harness KABUGU olcuyor — onboarding tamamlanmis olmali,
@@ -515,3 +516,36 @@ func _feel_endless_best() -> void:
 	await get_tree().process_frame
 	Haptics.set_sink(Callable(), false)
 	Haptics.reset_counters()
+
+
+func _feel_goal_strip() -> void:
+	print("-- evrim şeridi hedef hücresi (quality/feel)")
+	var board: Node2D = await _make_board("res://resources/levels/level_04.tres")
+	var strip: EvolutionStrip = board.get_node("HUD").strip
+	await get_tree().process_frame
+	var only_goal: bool = true
+	for i in TierConfig.MAX_TIER:
+		var want: bool = i == 5
+		only_goal = only_goal and strip.goal_frame(i).visible == want and strip.goal_glow(i).visible == want \
+			and strip.goal_star(i).visible == want
+	_c("hedef T6: altın çerçeve + hale + yıldız yalnız T6 hücresinde", only_goal)
+	_c("ulaşılmamış hedef: sanat tam opak, boş yıldız, periyodik zıplama", strip._arts[5].self_modulate.a == 1.0
+		and strip.goal_star(5).texture == strip.STAR_EMPTY and strip.goal_hopping() and not strip.goal_reached())
+	_c("hedef dışı ulaşılmamış tier soluk kalır", strip._arts[6].self_modulate.a < 1.0)
+	var strip_rect: Rect2 = strip.get_global_rect().grow(2.0)
+	_c("hedef çerçevesi şeridin içinde", strip_rect.encloses(strip.goal_frame(5).get_global_rect()))
+	board.set_menu_paused(true)
+	await get_tree().process_frame
+	_c("duraklatmada (pencere / mola) zıplama durur, sanat dinlenmede — dinlenmede tween yok", not strip.goal_hopping()
+		and strip.motion_paused() and absf(strip._arts[5].offset_top - strip._art_rest[5]) < 0.01)
+	board.set_menu_paused(false)
+	await get_tree().process_frame
+	_c("oyun sürünce zıplama geri gelir", strip.goal_hopping() and not strip.motion_paused())
+	strip.set_reached(6)
+	await get_tree().process_frame
+	_c("hedefe ulaşıldı: dolu yıldız, zıplama durdu, çerçeve kalır", strip.goal_reached()
+		and strip.goal_star(5).texture == strip.STAR_FILLED and not strip.goal_hopping() and strip.goal_frame(5).visible)
+	_c("zıplama durunca sanat dinlenme yerinde", absf(strip._arts[5].offset_top - strip._art_rest[5]) < 0.01)
+	_c("şeritte hâlâ metin yok", strip.find_children("*", "Label", true, false).is_empty())
+	board.queue_free()
+	await get_tree().process_frame

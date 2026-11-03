@@ -2561,6 +2561,8 @@ func _process(delta: float) -> void:
 	_tick_near_line(delta)
 	_tick_aim_guide(delta)
 	_tick_loss_beat(delta)
+	# Evrim şeridinin hedef zıplaması yalnız oyun akarken (pencere / mola / bitiş: hareketsiz, dinlenmede tween yok).
+	_hud.strip.set_motion_paused(_is_finished or _is_paused())
 
 
 ## Çizgiye yaklaşma rampası: yerleşmiş yığının tepesinden hedef (0..1), yumuşak yaklaşma. Duraklatılmışken (mola /
