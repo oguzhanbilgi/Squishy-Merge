@@ -1548,6 +1548,13 @@ politikası güncellemesi OWNER işi (docs/DATA_SAFETY_INVENTORY.md §3a).
 
 ## 7. UI / HUD
 
+> **Kalite sprinti (owner 2026-11-03 / 04; kural / ekonomi değişikliği YOK):** nişan çizgisi (yalnız nişan alırken; kesikli,
+> düşeceği yere kadar), sessiz çizgi-yaklaşma uyarısı (oturmuş yığın çizgiye 120 px kala şerit ısınır), kaybetme anı (taşmada
+> 0,5 sn: board donuk, taşan parçalar kırmızı, sonra devam penceresi), sonsuz YENİ REKOR anı + "henüz rekor yok" durumu, alt
+> şeritte hedef hücresi (altın çerçeve + yıldız), combo rozeti tepe ölçeği 1,55×. **Sonsuz rekoru** artık yalnız round sonunda
+> değil terk / yeniden başlat / arka planda da kayda iner (XP ve sayaçlar yine round sonunda). Android çizimi 60 FPS ile
+> sınırlı (fizik 60 adım/sn).
+
 > **Güncel gezinme (TASK/044):** Ana Sayfa hub'ı (M8.6) — OYNA / Harita /
 > Mağaza / Koleksiyon / Günlük / Bonus sandık aynen; üst-sol **profil avatarı**
 > (vitrinin ilk parçası, boşsa kanonik Squishy) → **Profil** (§5.8). Ana
