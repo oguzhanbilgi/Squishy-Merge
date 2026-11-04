@@ -148,6 +148,7 @@ var _age_panel: CanvasLayer
 ## Yaş ekranı haritanın ilk kilit açma anını örttü: panel kapanınca `LevelSelect.replay_unlock`.
 var _replay_unlock_after_age: bool = false
 const UNLOCK_THEN_PROMPT_SEC: float = 1.0
+const ANDROID_MAX_FPS: int = 60
 ## Bu round'un sonsuz rekoru round bitmeden kayda indi (bkz. `_keep_endless_record`): sonuç yine "yeni rekor" der.
 var _endless_record_kept: bool = false
 var _reminder: DailyReminder
@@ -243,6 +244,10 @@ const TAB_SURFACES: Array[int] = [MonetizationManager.Surface.HOME, Monetization
 
 
 func _ready() -> void:
+	# A36 (2026-11-04): 120 Hz ekranda oyun sürekli ~119 FPS çiziyordu; fizik saniyede 60 adım, dumpling hareketine katkısı
+	# yok, yalnız pil / ısı. Testler ve masaüstü etkilenmez.
+	if OS.has_feature("android"):
+		Engine.max_fps = ANDROID_MAX_FPS
 	# Android geri tusu: motor varsayilani (quit_on_go_back) GO_BACK bildirimini
 	# gonderdikten sonra uygulamayi KAPATIR — mola/sekme mantigi calissa bile.
 	# Cihaz kapisinda (A36, HUD v5) yakalandi: mola acikken geri = uygulama
