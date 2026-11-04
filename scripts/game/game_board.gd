@@ -2160,7 +2160,8 @@ func _register_combo() -> void:
 	AudioManager.play_combo(_combo_count)
 	_set_combo_text("x%d" % _combo_count)
 	# Zincir uzadıkça yazı büyüsün (GAME_DESIGN.md §6).
-	var peak: float = minf(1.3 + 0.12 * float(_combo_count), 2.2)
+	# A36 (2026-11-04): tepe 2.2 kabın üçte birini kaplayıp düşen parçayı örtüyordu; büyüme korunur, tavan alçaldı.
+	var peak: float = minf(1.15 + 0.06 * float(_combo_count), 1.55)
 	var tween := create_tween()
 	tween.tween_property(_combo_label, "scale", Vector2(peak, peak), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_combo_label, "scale", Vector2.ONE, 0.15)

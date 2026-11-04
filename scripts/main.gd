@@ -147,6 +147,9 @@ var _age_panel: CanvasLayer
 ## Günlük ödül hatırlatıcısı (owner 2026-10-28, GAME_DESIGN §5.4.2): yerel bildirim; masaüstünde no-op.
 ## Yaş ekranı haritanın ilk kilit açma anını örttü: panel kapanınca `LevelSelect.replay_unlock`.
 var _replay_unlock_after_age: bool = false
+const UNLOCK_THEN_PROMPT_SEC: float = 1.0
+## Bu round'un sonsuz rekoru round bitmeden kayda indi (bkz. `_keep_endless_record`): sonuç yine "yeni rekor" der.
+var _endless_record_kept: bool = false
 var _reminder: DailyReminder
 var _review_prompt: ReviewPrompt
 ## Analitik (owner 2026-10-28, GAME_DESIGN §5.12): 13+ bant + UMP izniyle; masaüstünde no-op.
@@ -611,6 +614,7 @@ func _on_age_resolved(band: int, transition: String) -> void:
 		_age_panel.show_done(change == MonetizationManager.AgeBandChange.NEXT_LAUNCH)
 		return
 	_age_panel.close_panel()
+	_replay_map_unlock_after_age()
 	# İlk çözüm, kabukta: rıza + reklam şimdi başlayabilir; günlük pencere bugün
 	# gösterilmediyse şimdi (ilk gün kuralı Onboarding'de, değişmedi).
 	_maybe_auto_open_daily_rewards()
@@ -619,6 +623,12 @@ func _on_age_resolved(band: int, transition: String) -> void:
 ## Yeniden giriş penceresi kapandı (vazgeç / tamam): Ayarlar açık kalır.
 func _on_age_panel_closed() -> void:
 	_refresh_age_settings_row()
+	_replay_map_unlock_after_age()
+
+
+## Yaş ekranı haritanın kilit açma anını örttüyse panel kapanınca bir kez oynar. A36 (2026-11-04): zorunlu ilk yaş
+## cevabı `closed` yaymaz (yalnız `resolved`), ikisi de buraya gelir.
+func _replay_map_unlock_after_age() -> void:
 	if _replay_unlock_after_age:
 		_replay_unlock_after_age = false
 		if _active_tab == 1 and _screens[1].visible:
@@ -881,6 +891,7 @@ func _on_pause_restart() -> void:
 	# TASK/048: bu round'un geçiş reklamı açılırken / açıkken round değişmez — reklam bitince baştan.
 	if _defer_round_change(_on_pause_restart):
 		return
+	_keep_endless_record()
 	# TASK/047: meydan okuma kendi başlatma yolundan (o anki günün meydan okuması, baştan).
 	if _round_kind == RoundKind.DAILY_CHALLENGE:
 		_retry_daily_challenge()
@@ -889,12 +900,24 @@ func _on_pause_restart() -> void:
 		_start_level(_current_level)
 
 
+## Sonsuz modda ekranda "YENİ REKOR" görülen skor round bitmeden de kaybolmaz: terk / yeniden başlat / arka plan
+## (uygulama arka planda öldürülebilir). A36 (2026-11-04): 12.900'lük rekor süreç ölünce 300'e dönüyordu. Yalnız
+## rekoru yazar; XP, merge, görev sayaçları eskisi gibi round sonunda (terk edilen round sayılmaz).
+func _keep_endless_record() -> void:
+	if _round_finalized or _board == null or not is_instance_valid(_board) or _current_level == null \
+			or not _current_level.is_endless or _round_kind != RoundKind.NORMAL:
+		return
+	if SaveManager.record_endless_score(GameState.score):
+		_endless_record_kept = true
+
+
 ## Round'u terk et: board silinir, harita sekmesine dönülür.
 func abandon_run() -> void:
 	_pause.close_menu()
 	# TASK/048: bu round'un geçiş reklamı açılırken / açıkken round terk edilmez — reklam bitince.
 	if _defer_round_change(abandon_run):
 		return
+	_keep_endless_record()
 	# TASK/047: meydan okumadan çıkış Ana Sayfa'ya (giriş yeri); terk edilen deneme yazmaz.
 	if _round_kind == RoundKind.DAILY_CHALLENGE:
 		_leave_daily_challenge()
@@ -942,6 +965,7 @@ func _notification(what: int) -> void:
 		# §5.4.2: arka plana giderken hatırlatıcı son duruma göre kurulur (sandık az önce alınmış olabilir).
 		if _reminder != null:
 			_reminder.refresh()
+		_keep_endless_record()
 		return
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
 		return
@@ -1695,6 +1719,7 @@ func _refresh_shell_dough() -> void:
 ## `tutorial_queue`: yalnız ilk açılış tutorial'ı doldurur (T1, T1). Normal
 ## akışta boş — DropBag birebir eskisi gibi çalışır.
 func _start_level(level: LevelData, tutorial_queue: Array[int] = []) -> void:
+	_endless_record_kept = false
 	_begin_round(level, RoundKind.NORMAL)
 	if _analytics != null:
 		_analytics.level_start(level)
@@ -2255,7 +2280,7 @@ func _on_round_finished(won: bool) -> void:
 	# aşağıdaki round kaydı hepsini XP ile TEK yazmada diske indirir; arada bir çökme
 	# yıldızı kaydedip XP'yi kaybettiremez (yıldız farkı kalıcı en iyiye göre ölçülür).
 	if _current_level.is_endless:
-		new_record = SaveManager.record_endless_score(score, false)
+		new_record = SaveManager.record_endless_score(score, false) or _endless_record_kept
 	elif won:
 		SaveManager.complete_level(_current_level.level_number, false)
 		SaveManager.record_stars(_current_level.level_number, stars, false)
@@ -2488,6 +2513,10 @@ func _on_exit_pressed() -> void:
 	_clear_board()
 	# Oyundan çıkınca haritaya dönülür — oynanan yerin yanına.
 	_show_tab(1)
+	# A36 (2026-11-04): sistem izin penceresi kilit açma anının üstüne açılıyordu — bu an bitince sorulur (kapılar
+	# aşağıda yeniden denetlenir: bu arada round / pencere açıldıysa sorulmaz, sonraki çıkışta).
+	if _screens[1].is_unlock_playing():
+		await get_tree().create_timer(UNLOCK_THEN_PROMPT_SEC).timeout
 	var permission_due: bool = _reminder != null and DailyReminder.permission_due()
 	_maybe_request_notification_permission()
 	if not permission_due:

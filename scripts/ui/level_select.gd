@@ -649,6 +649,10 @@ func refresh() -> void:
 		_play_unlock(newly_unlocked)
 
 
+func is_unlock_playing() -> bool:
+	return _unlock_playing
+
+
 ## Kilit açma, zorunlu yaş ekranının (TASK/043) ARKASINDA oynadıysa Main panel kapanınca bir kez yeniden oynatır
 ## (ilk galibiyetten sonra haritaya ilk dönüşte oyuncu bu anı hiç görmüyordu). Yeni bir tazeleme sıfırlar.
 func replay_unlock() -> void:

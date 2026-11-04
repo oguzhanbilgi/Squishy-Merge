@@ -37,7 +37,7 @@ const TEXTS: Dictionary = {DANGER: "TUT_DANGER", POWERS: "TUT_POWERS_TITLE"}
 ## Görünme süresi (sn); dokunuş daha önce kapatır.
 const SHOW_SEC: float = 3.2
 ## İlk bu kadar süre dokunuşla kapanmaz: ipucunu doğuran anın süren parmağı onu hemen silmesin.
-const TOUCH_GRACE_SEC: float = 0.6
+const TOUCH_GRACE_SEC: float = 1.5
 
 ## Testler zamanlayıcıyı hızlandırır (1.0 = gerçek süre).
 static var time_scale: float = 1.0
