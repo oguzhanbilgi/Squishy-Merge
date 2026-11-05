@@ -73,9 +73,8 @@ static func _static_init() -> void:
 # --- Yükleme ---------------------------------------------------------------------------------
 
 ## `res://localization/` altındaki her `.translation`'ı TranslationServer'a ekler (bir kez). Dönüş: kayıtlı dosya
-## sayısı. Dışa aktarılmış pakette de çalışır (içe aktarma çıktıları pakette gerçek dosyadır). `locale` verilirse yalnız
-## o dil + yedek dil (`en`): soğuk açılış A36'da 7 dilin tamamı için ~200 ms harcıyordu; diğer diller seçilince yüklenir.
-static func ensure_loaded(locale: String = "") -> int:
+## sayısı. Dışa aktarılmış pakette de çalışır (içe aktarma çıktıları pakette gerçek dosyadır).
+static func ensure_loaded() -> int:
 	var dir: DirAccess = DirAccess.open(DIR)
 	if dir == null:
 		push_warning("Localization: %s açılamadı" % DIR)
@@ -85,9 +84,6 @@ static func ensure_loaded(locale: String = "") -> int:
 	for file: String in files:
 		var name: String = file.trim_suffix(".remap")
 		if not name.ends_with(".translation"):
-			continue
-		if not locale.is_empty() and not name.ends_with(".%s.translation" % locale) \
-				and not name.ends_with(".%s.translation" % DEFAULT_LOCALE):
 			continue
 		var path: String = DIR + name
 		if _loaded_paths.has(path):
@@ -142,8 +138,8 @@ static func is_turkish() -> bool:
 ## Dili KAYDETMEDEN uygular (açılış, testler). `notify`: bağlı metinleri yenile + `locale_changed` yay (dil
 ## değiştiyse). Dönüş: uygulanan dil.
 static func apply(code: Variant, notify: bool = true) -> String:
+	ensure_loaded()
 	var locale: String = normalize(code)
-	ensure_loaded(locale)
 	var changed: bool = locale != _current
 	_current = locale
 	if TranslationServer.get_locale() != locale:
