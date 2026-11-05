@@ -13,10 +13,14 @@ extends Node2D
 
 const HOME_SCENE: PackedScene = preload("res://scenes/ui/home_screen.tscn")
 const LEVEL_SELECT_SCENE: PackedScene = preload("res://scenes/ui/level_select.tscn")
-const COLLECTION_SCENE: PackedScene = preload("res://scenes/ui/collection_screen.tscn")
 const SHOP_SCENE: PackedScene = preload("res://scenes/ui/shop_screen.tscn")
-const PROFILE_SCENE: PackedScene = preload("res://scenes/ui/profile_screen.tscn")
-const GAME_BOARD_SCENE: PackedScene = preload("res://scenes/game/game_board.tscn")
+## Soğuk açılış (A36 ölçümü 2026-11-05): açılışta yüklenmez. Koleksiyon + Profil ilk açılışlarında, tahta sahnesi ilk turda
+## yüklenir; Mağaza faturalamaya bağlı olduğu için açılışta kalır.
+const COLLECTION_SCENE_PATH: String = "res://scenes/ui/collection_screen.tscn"
+const PROFILE_SCENE_PATH: String = "res://scenes/ui/profile_screen.tscn"
+const GAME_BOARD_SCENE_PATH: String = "res://scenes/game/game_board.tscn"
+const COLLECTION_TAB: int = 2
+const PROFILE_TAB: int = 4
 const ROUND_RESULT_SCENE: PackedScene = preload("res://scenes/ui/round_result.tscn")
 const DAILY_REWARDS_SCENE: PackedScene = preload("res://scenes/ui/daily_rewards_popup.tscn")
 const REVIVE_OFFER_SCENE: PackedScene = preload("res://scenes/ui/revive_offer.tscn")
@@ -230,6 +234,11 @@ var _current_level: LevelData
 ## Ekran indeksi -> ekran: 0 Ana Sayfa, 1 Harita, 2 Koleksiyon, 3 Mağaza,
 ## 4 Profil (TASK/044).
 var _screens: Array[CanvasLayer] = []
+## Koleksiyon + Profil ilk açılışlarına ertelenir (dışa aktarılmış oyun). Masaüstü testleri ekranları doğrudan okuduğu için
+## orada kapalı; ertelenen yolu ayrı bir test açar. Ertelenen sekmenin yerinde betiksiz boş bir CanvasLayer durur.
+static var defer_hub_screens: bool = OS.has_feature("template")
+## Albüm henüz kurulmamışken kazanılan parça: albüm kurulunca öne alınır (kurulu albümde `_on_skin_granted` aynısını yapar).
+var _granted_before_album: StringName = &""
 var _active_tab: int = 0
 ## Küresel gezinme kabuğu (TASK/057). Testler `global_nav()` ile okur.
 var _nav: GlobalNav
@@ -309,12 +318,7 @@ func _ready() -> void:
 	select.shop_requested.connect(_on_shop_requested)
 	# TASK/059: Harita'nın MEYDAN portalı → mevcut MEYDAN OKUMA penceresi (Ana Sayfa'nın MEYDAN karosuyla aynı yol).
 	select.challenge_requested.connect(open_daily_challenge)
-	var album: CanvasLayer = COLLECTION_SCENE.instantiate()
-	# Koleksiyon (M8.6-06): kendi ust satiri — Hamur "+" ve kilitli skin'in MAGAZAYA GIT'i -> Magaza.
-	album.shop_requested.connect(_on_shop_requested)
-	album.shop_skin_requested.connect(_on_shop_skin_requested)
-	# Parça detayı açıldı (TASK/044): çift dokunuşun ikincisi karartmaya düşüp kapatmasın.
-	album.detail_opened.connect(settle_touch_input)
+	var album: CanvasLayer = CanvasLayer.new() if defer_hub_screens else _make_collection_screen()
 	var shop: CanvasLayer = SHOP_SCENE.instantiate()
 	# Magaza (M8.6-05): kendi ust satiri (yalniz bakiye).
 	# Magaza GUNLUK ODULLER karti (M8.9-02): ayni pencere, gun boyu acilabilir.
@@ -322,17 +326,12 @@ func _ready() -> void:
 	# TASK/062 Phase 1A: satın alma onayının açılış / kapanışında aynı 300 ms parmak yatışması (Profil / GÖREVLER deseni):
 	# hızlı çift dokunuşun ikincisi yeni açılan onayın SATIN AL'ına ya da kapanan pencerenin altındaki karta düşmez.
 	shop.overlay_changed.connect(settle_touch_input)
-	var profile: CanvasLayer = PROFILE_SCENE.instantiate()
-	# Profil (TASK/044): dişli çark -> Ayarlar (tek panel), vitrin yuvası / KOLEKSİYONA GİT -> Koleksiyon (dolu
-	# yuva: o parçanın detayı).
-	profile.settings_requested.connect(open_settings)
-	profile.collection_requested.connect(_on_collection_requested)
-	profile.collectible_requested.connect(_on_collectible_requested)
-	# TASK/045: başarımlar / unvan penceresi açılış-kapanışında aynı parmak yatışması.
-	profile.overlay_toggled.connect(settle_touch_input)
+	var profile: CanvasLayer = CanvasLayer.new() if defer_hub_screens else _make_profile_screen()
 	_screens = [home, select, album, shop, profile]
 	for screen in _screens:
 		add_child(screen)
+	if defer_hub_screens:
+		SaveManager.skin_granted.connect(_on_skin_granted_before_album)
 	_build_global_nav()
 	# IAP dalgası 4: hak değişimi (satın alma / geri yükleme / iade) → reklam yöneticisi + Ana Sayfa teklif yuvası.
 	SaveManager.iap_entitlements_changed.connect(_on_iap_entitlements_changed)
@@ -705,6 +704,70 @@ func age_panel() -> CanvasLayer:
 	return _age_panel
 
 
+## Koleksiyon ekranı + Main bağlantıları (açılışta ya da ilk açılışında).
+func _make_collection_screen() -> CanvasLayer:
+	var album: CanvasLayer = (load(COLLECTION_SCENE_PATH) as PackedScene).instantiate()
+	# Koleksiyon (M8.6-06): kendi ust satiri — Hamur "+" ve kilitli skin'in MAGAZAYA GIT'i -> Magaza.
+	album.shop_requested.connect(_on_shop_requested)
+	album.shop_skin_requested.connect(_on_shop_skin_requested)
+	# Parça detayı açıldı (TASK/044): çift dokunuşun ikincisi karartmaya düşüp kapatmasın.
+	album.detail_opened.connect(settle_touch_input)
+	return album
+
+
+## Profil ekranı + Main bağlantıları (açılışta ya da ilk açılışında).
+func _make_profile_screen() -> CanvasLayer:
+	var profile: CanvasLayer = (load(PROFILE_SCENE_PATH) as PackedScene).instantiate()
+	# Profil (TASK/044): dişli çark -> Ayarlar (tek panel), vitrin yuvası / KOLEKSİYONA GİT -> Koleksiyon (dolu
+	# yuva: o parçanın detayı).
+	profile.settings_requested.connect(open_settings)
+	profile.collection_requested.connect(_on_collection_requested)
+	profile.collectible_requested.connect(_on_collectible_requested)
+	# TASK/045: başarımlar / unvan penceresi açılış-kapanışında aynı parmak yatışması.
+	profile.overlay_toggled.connect(settle_touch_input)
+	return profile
+
+
+## Ertelenen sekme henüz kurulmadı mı (yerinde betiksiz boş katman).
+func _tab_pending(tab: int) -> bool:
+	return (tab == COLLECTION_TAB or tab == PROFILE_TAB) and tab < _screens.size() and _screens[tab].get_script() == null
+
+
+## Ertelenen sekmeyi kurar ve boş katmanın yerine AYNI sıraya koyar (açılışta kurulmuş gibi: nav bağlantısı, kabuk payı).
+func _ensure_tab(tab: int) -> void:
+	if not _tab_pending(tab):
+		return
+	var stub: CanvasLayer = _screens[tab]
+	var screen: CanvasLayer = _make_collection_screen() if tab == COLLECTION_TAB else _make_profile_screen()
+	add_child(screen)
+	move_child(screen, stub.get_index())
+	screen.visible = false
+	_screens[tab] = screen
+	remove_child(stub)
+	stub.queue_free()
+	_wire_screen_to_nav(screen)
+	screen.set_nav_inset(_nav.reserve())
+	if tab == COLLECTION_TAB:
+		SaveManager.skin_granted.disconnect(_on_skin_granted_before_album)
+		if _granted_before_album != &"":
+			screen.note_skin_granted(_granted_before_album)
+			_granted_before_album = &""
+
+
+func _on_skin_granted_before_album(skin_id: StringName) -> void:
+	_granted_before_album = skin_id
+
+
+## Profil'in kendi penceresi açık mı (ertelenen ekran kurulmadıysa açık olamaz).
+func _profile_overlay_open() -> bool:
+	return _screens.size() > PROFILE_TAB and not _tab_pending(PROFILE_TAB) and _screens[PROFILE_TAB].has_open_overlay()
+
+
+## Koleksiyon'un parça detayı açık mı (ertelenen ekran kurulmadıysa açık olamaz).
+func _collection_detail_open() -> bool:
+	return _screens.size() > COLLECTION_TAB and not _tab_pending(COLLECTION_TAB) and _screens[COLLECTION_TAB].is_detail_open()
+
+
 # --- Ekranlar ---
 
 ## Tek bir ekran görünür kalır. Her geçişte refresh() çağrılıyor: Hamur ve
@@ -715,6 +778,7 @@ func age_panel() -> CanvasLayer:
 func _show_tab(tab: int, auto_daily: bool = true) -> void:
 	if tab < 0 or tab >= _screens.size():
 		return
+	_ensure_tab(tab)
 	var changed: bool = tab != _active_tab or not _screens[tab].visible
 	# TASK/046: GÖREVLER penceresi Ana Sayfa'nındır — başka ekrana geçişte sessizce kapanır.
 	if tab != 0 and _missions != null and _missions.visible:
@@ -1077,11 +1141,15 @@ func _build_global_nav() -> void:
 	# kalınca motor bağlantıyı koparır (autoload'da bayat lambda kalmaz).
 	SaveManager.showcase_changed.connect(_on_showcase_changed_for_nav)
 	for screen in _screens:
-		screen.visibility_changed.connect(_sync_nav)
-		if screen.has_signal(&"overlay_changed"):
-			screen.connect(&"overlay_changed", _sync_nav)
+		_wire_screen_to_nav(screen)
 	_apply_nav_insets()
 	_nav.visible = false
+
+
+func _wire_screen_to_nav(screen: CanvasLayer) -> void:
+	screen.visibility_changed.connect(_sync_nav)
+	if screen.has_signal(&"overlay_changed"):
+		screen.connect(&"overlay_changed", _sync_nav)
 
 
 func _on_showcase_changed_for_nav(_ids: Array) -> void:
@@ -1288,7 +1356,7 @@ func _maybe_offer_remove_ads() -> bool:
 			_challenge_sheet, _age_panel]:
 		if layer != null and layer.visible:
 			return false
-	if (_screens.size() > 4 and _screens[4].has_open_overlay()) or (_screens.size() > 2 and _screens[2].is_detail_open()):
+	if _profile_overlay_open() or _collection_detail_open():
 		return false
 	if _screens.size() > 3 and _screens[3].store() != null and _screens[3].store().is_dialog_open():
 		return false
@@ -1562,11 +1630,11 @@ func _maybe_auto_open_daily_rewards() -> void:
 	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible):
 		return
 	# TASK/045: Profil'in Başarımlar / Unvanlar penceresi de bir pencere.
-	if _screens.size() > 4 and _screens[4].has_open_overlay():
+	if _profile_overlay_open():
 		return
 	# TASK/045.1: Koleksiyon'un parça detayı da (TASK/044 artığı). Pencere "due" kalır —
 	# bugün görüldü işaretlenmez; bir sonraki güvenli fırsatta açılır.
-	if _screens.size() > 2 and _screens[2].is_detail_open():
+	if _collection_detail_open():
 		return
 	if _ads != null and _ads.fullscreen_ad_active():
 		return
@@ -1771,7 +1839,7 @@ func _begin_round(level: LevelData, kind: RoundKind) -> void:
 	_clear_refill_request()
 
 	_set_ad_surface(MonetizationManager.Surface.GAMEPLAY)
-	_board = GAME_BOARD_SCENE.instantiate()
+	_board = (load(GAME_BOARD_SCENE_PATH) as PackedScene).instantiate()
 	_board.setup(level)
 	_board.revive_offered.connect(_on_revive_offered)
 	_board.power_refill_offered.connect(_on_power_refill_offered)

@@ -931,6 +931,11 @@ func _celebrate() -> void:
 			star.visible = false)
 
 
+## Albüm kurulmadan kazanılan parça (Main'in ertelenen sekmesi): sinyal gelmiş gibi işlenir.
+func note_skin_granted(skin_id: StringName) -> void:
+	_on_skin_granted(skin_id)
+
+
 func _on_skin_granted(skin_id: StringName) -> void:
 	if not visible:
 		# Sekme açılınca refresh() geliyor (main.gd); o anda albümde öne alınır.
