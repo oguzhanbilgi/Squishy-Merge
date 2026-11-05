@@ -1,3 +1,3 @@
 # RC1 evidence the factory reuses (rc.sh tests only what changed after this commit).
-rev=40923b2
-summary=full 70-suite desktop gate at 2a6691c (68 clean + 2 explained timing flakes, 8890 checks) + localization_test 158/158 at 40923b2 (the only later change) + release gate CODE 0 / CONFIG 0 / OWNER 10 at 40923b2 (2026-10-21)
+rev=5f28831
+summary=vc7 candidate gate at 5f28831 (51 focused suites clean, 6649 checks, release gate CODE 0 / CONFIG 0 / OWNER 0), on the RC1 70-suite evidence at 40923b2
