@@ -62,6 +62,8 @@ signal next_pressed
 ## Owner kararı 2026-10-28 (GAME_DESIGN §5.1): kazanılan sabit level'da "▶ x2 +N" — oyuncunun açık seçimi; ekran Hamur
 ## VERMEZ, yalnız talep yayar (Main → ödüllü reklam → YALNIZ "ödül kazanıldı" → `show_double_granted`).
 signal double_requested
+## Günlük meydan okuma: PAYLAŞ (Main kartı çizer, yerel menüyü açar).
+signal challenge_share_requested(outcome: Dictionary)
 
 ## CHALLENGE_WIN / CHALLENGE_FAIL (TASK/047): günlük meydan okuma sonucu — `show_challenge_result`;
 ## ödül kartı / yıldız / XP şeridi yok, kendi kilitli kopyası (UI_VISUAL_SYSTEM §26).
@@ -185,6 +187,8 @@ var _next_badge_label: Label
 var _next_level: int = 0
 var _double_host: CenterContainer
 var _double: Button
+var _share_host: CenterContainer
+var _share: Button
 var _double_amount: int = 0
 var _double_claimed: bool = false
 var _double_pending: bool = false
@@ -355,6 +359,16 @@ func _build_footer() -> void:
 	_double.custom_minimum_size = Vector2(DOUBLE_MIN_WIDTH, 0)
 	GestureGuard.on_pressed(_double, _on_double_pressed)
 	_double_host.add_child(_double)
+	_share_host = CenterContainer.new()
+	_share_host.name = "ShareHost"
+	_share_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_share_host.visible = false
+	footer.add_child(_share_host)
+	_share = UiKit.button("", &"ButtonPrimary", "share")
+	_share.name = "Share"
+	_share.custom_minimum_size = Vector2(DOUBLE_MIN_WIDTH, 0)
+	GestureGuard.on_pressed(_share, _on_share_pressed)
+	_share_host.add_child(_share)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, UiTokens.SPACE_XS)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -583,7 +597,8 @@ func _configure_challenge(outcome: Dictionary) -> void:
 	_challenge_footer.text = Localization.t(CHALLENGE_DAY_CHANGED if day_changed else CHALLENGE_TOMORROW) if won else ""
 
 	# Altlık çipleri: HAMLE her zaman; başarıda HAMUR (ödül sayarak varır), kayıpta HEDEF.
-	_score_chip.visible = false
+	_score_chip.visible = true
+	_set_chip(_score_chip, GameplayHud._thousands(int(outcome.get("score", 0))))
 	_record_chip.visible = false
 	_target_chip.visible = not won and target > 0
 	if target > 0:
@@ -602,7 +617,14 @@ func _configure_challenge(outcome: Dictionary) -> void:
 		_set_button_texts(CHALLENGE_NEW if day_changed else CHALLENGE_RETRY, "play" if day_changed else "refresh",
 			CHALLENGE_HOME, "home")
 		_secondary.visible = true
+	_share_host.visible = DailyShareService.available() and DailyShare.can_share(outcome)
+	_share.text = Localization.t(DailyShare.BUTTON)
 	_reveal_done = false
+
+
+func _on_share_pressed() -> void:
+	if not _challenge.is_empty():
+		challenge_share_requested.emit(_challenge.duplicate())
 
 
 ## Gövde satırı: ödülde Hamur ikonu + altın büyük metin (sığar, sarılmaz); kopyada ikon yok,
@@ -631,6 +653,7 @@ func _reset_challenge_parts() -> void:
 	_challenge = {}
 	_challenge_body_row.visible = false
 	_challenge_footer.visible = false
+	_share_host.visible = false
 	_moves_chip.visible = false
 	_dough_chip.visible = true
 	_secondary.visible = true

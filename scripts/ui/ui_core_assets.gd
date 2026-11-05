@@ -101,4 +101,5 @@ const ICONS: Dictionary = {
 	"calendar": "icons/calendar.png",
 	"confirm": "icons/confirm.png",
 	"bell": "icons/bell.png",
+	"share": "icons/share.png",
 }

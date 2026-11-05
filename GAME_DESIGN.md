@@ -1346,8 +1346,16 @@ yapılmadı.**
 
 İsteğe bağlı (opt-in) günlük mod; oyuncuya adı **MEYDAN OKUMA** (başka ad owner onayı ister). Günde
 bir meydan okuma: **yapılandırılmış hedef tier'ı, sınırlı sayıda GERÇEK bırakışla oluştur.** Süre
-YOK. Yerel / çevrimdışı — backend, skor tablosu, hesap, bildirim, dünya sıralaması, "herkes aynı
-meydan okumada" iddiası YOK.
+YOK. Yerel / çevrimdışı — backend, skor tablosu, hesap, bildirim, dünya sıralaması YOK.
+~~"herkes aynı meydan okumada" iddiası YOK~~ → **owner kararı 2026-11-05:** aynı takvim gününde herkese aynı preset ve
+aynı parça dizisi denebilir ("aynı parçalar"); fizik cihaz ve denemeye göre değiştiği için aynı sonuç vaat edilmez.
+
+**Paylaşım (owner kararı 2026-11-05, MVP):** sonuç ekranında (başarı ve kayıp, skor > 0, yalnız Android) PAYLAŞ → ekran
+dışında çizilen 1080×1350 kart (`ShareCard`: logo, başlık, tarih, durum, skor, hamle, hedef, davet) + metin + mağaza
+bağlantısı, Android'in yerel paylaşım menüsüyle (`AndroidShare`; yeni SDK yok, motorun AndroidRuntime'ı ve FileProvider'ı).
+Kişisel bilgi taşımaz. Kayda, Hamur'a, görevlere dokunmaz; `user://share/daily_card.png` tek dosyadır, üstüne yazılır.
+Sonuç ekranında SKOR çipi de görünür (kartla aynı sayı); round skoru yine hiçbir yere kaydedilmez. V1'de sonuç ekranı
+kapanınca paylaşım da kapanır (en iyi sonuç saklanmaz).
 
 **Haftalık preset tablosu (KİLİTLİ — prosedürel üretilmez, otomatik ayarlanmaz; oynanabilir
 yükseklik her gün 400):**

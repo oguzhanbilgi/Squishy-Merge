@@ -172,3 +172,7 @@ CHAL_START,START,BAŞLA,EMPEZAR,START,JOUER,INIZIA,MULAI
 CHAL_DONE,COMPLETED,TAMAMLANDI,COMPLETADO,GESCHAFFT,RÉUSSI,COMPLETATA,SELESAI
 CHAL_TOMORROW,Resets tomorrow,Yarın yenilenir,Nuevo mañana,Neu ab morgen,Nouveau demain,Si rinnova domani,Reset besok
 BADGE_NEW,NEW,YENİ,NUEVO,NEU,NOUVEAU,NUOVO,BARU
+SHARE_BUTTON,SHARE,PAYLAŞ,COMPARTIR,TEILEN,PARTAGER,CONDIVIDI,BAGIKAN
+SHARE_CHOOSER,Share your result,Sonucunu paylaş,Comparte tu resultado,Ergebnis teilen,Partage ton résultat,Condividi il risultato,Bagikan hasilmu
+SHARE_INVITE,Same pieces for everyone today. Can you beat me?,Bugün herkese aynı parçalar geldi. Beni geçebilir misin?,Hoy las mismas piezas para todos. ¿Me superas?,Heute für alle die gleichen Teile. Schlägst du mich?,Les mêmes pièces pour tous aujourd'hui. Tu me bats ?,Oggi gli stessi pezzi per tutti. Mi batti?,Hari ini keping yang sama untuk semua. Bisa kalahkan aku?
+SHARE_MESSAGE,I scored %s in the daily challenge (%s). Same pieces for everyone: can you beat me?,Günlük meydan okumada %s puan yaptım (%s). Herkese aynı parçalar geldi: beni geçebilir misin?,Hice %s puntos en el reto diario (%s). Las mismas piezas para todos: ¿me superas?,Ich habe %s Punkte in der Tages-Challenge (%s). Für alle die gleichen Teile: schlägst du mich?,J'ai fait %s points au défi du jour (%s). Les mêmes pièces pour tous : tu me bats ?,Ho fatto %s punti nella sfida del giorno (%s). Stessi pezzi per tutti: mi batti?,Aku dapat %s poin di tantangan harian (%s). Keping yang sama untuk semua: bisa kalahkan aku?

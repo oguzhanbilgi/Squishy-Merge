@@ -217,6 +217,8 @@ var _round_kind: RoundKind = RoundKind.NORMAL
 ## Meydan okuma denemesinin BAŞLADIĞI kabul edilen gün — gece yarısını geçen deneme bu güne
 ## yazılır; tekrar dene ise her zaman o anki günün meydan okumasını başlatır.
 var _challenge_day: String = ""
+## Günlük meydan okuma paylaşımı (kart + yerel menü).
+var _share_service: DailyShareService
 ## Deneme kimliği: her meydan okuma başlangıcında +1. Gecikmeli (RESULT_DELAY) meydan okuma sonucu
 ## yalnız kendi denemesi hâlâ ekrandayken açılır (normal round'un gecikmeli sonucu TASK/048'de ayrıca
 ## round nesliyle korunur — `_round_generation`).
@@ -279,6 +281,9 @@ func _ready() -> void:
 	_result.exit_pressed.connect(_on_exit_pressed)
 	_result.next_pressed.connect(_on_next_pressed)
 	_result.double_requested.connect(_on_result_double_requested)
+	_result.challenge_share_requested.connect(_on_challenge_share_requested)
+	_share_service = DailyShareService.new()
+	add_child(_share_service)
 	add_child(_result)
 
 	# Kayıttaki ses ayarı açılışta uygulanır (AudioManager SaveManager'dan
@@ -1869,7 +1874,14 @@ func _on_challenge_round_finished(won: bool) -> void:
 	# "Hamle bitti" yatışmasında reddedilen dokunuşlar sürerken açılan sonucun düğmeleri, açılış
 	# görünmeden yeni başlayan bir dokunuşla basılmasın: mevcut 300 ms parmak yatışması.
 	settle_touch_input()
+	# Oyuncunun gördüğü son skor (yatışmadaki merge zinciri dahil) sonuç ve kartta aynı.
+	outcome["score"] = GameState.score
 	_result.show_challenge_result(outcome)
+
+
+func _on_challenge_share_requested(outcome: Dictionary) -> void:
+	if _share_service != null:
+		_share_service.share(outcome)
 
 
 ## Gecikmeli meydan okuma sonucu hâlâ geçerli mi: aynı deneme, aynı board ekranda, round türü meydan
