@@ -176,3 +176,14 @@ SHARE_BUTTON,SHARE,PAYLAŞ,COMPARTIR,TEILEN,PARTAGER,CONDIVIDI,BAGIKAN
 SHARE_CHOOSER,Share your result,Sonucunu paylaş,Comparte tu resultado,Ergebnis teilen,Partage ton résultat,Condividi il risultato,Bagikan hasilmu
 SHARE_INVITE,Same pieces for everyone today. Can you beat me?,Bugün herkese aynı parçalar geldi. Beni geçebilir misin?,Hoy las mismas piezas para todos. ¿Me superas?,Heute für alle die gleichen Teile. Schlägst du mich?,Les mêmes pièces pour tous aujourd'hui. Tu me bats ?,Oggi gli stessi pezzi per tutti. Mi batti?,Hari ini keping yang sama untuk semua. Bisa kalahkan aku?
 SHARE_MESSAGE,I scored %s in the daily challenge (%s). Same pieces for everyone: can you beat me?,Günlük meydan okumada %s puan yaptım (%s). Herkese aynı parçalar geldi: beni geçebilir misin?,Hice %s puntos en el reto diario (%s). Las mismas piezas para todos: ¿me superas?,Ich habe %s Punkte in der Tages-Challenge (%s). Für alle die gleichen Teile: schlägst du mich?,J'ai fait %s points au défi du jour (%s). Les mêmes pièces pour tous : tu me bats ?,Ho fatto %s punti nella sfida del giorno (%s). Stessi pezzi per tutti: mi batti?,Aku dapat %s poin di tantangan harian (%s). Keping yang sama untuk semua: bisa kalahkan aku?
+WEV_TITLE,WEEKLY EVENT,HAFTALIK ETKİNLİK,EVENTO SEMANAL,WOCHEN-EVENT,ÉVÉNEMENT HEBDO,EVENTO SETTIMANALE,ACARA MINGGUAN
+WEV_POINTS,POINTS,PUAN,PUNTOS,PUNKTE,POINTS,PUNTI,POIN
+WEV_DAYS_LEFT,%d days left,%d gün kaldı,Quedan %d días,Noch %d Tage,Encore %d jours,Ancora %d giorni,%d hari lagi
+WEV_LAST_DAY,Last day!,Son gün!,¡Último día!,Letzter Tag!,Dernier jour !,Ultimo giorno!,Hari terakhir!
+WEV_NOTE,Badges stay on your profile.,Rozetler profilinde kalır.,Las insignias quedan en tu perfil.,Abzeichen bleiben in deinem Profil.,Les badges restent sur ton profil.,I badge restano nel tuo profilo.,Lencana tetap di profilmu.
+WEV_MERGES,Merges,Birleşme,Fusiones,Fusionen,Fusions,Fusioni,Gabungan
+WEV_ROUNDS,Rounds,Tur,Rondas,Runden,Manches,Round,Ronde
+WEV_CLEARS,Levels,Bölüm,Niveles,Levels,Niveaux,Livelli,Level
+WEV_BADGE_BRONZE,Bronze,Bronz,Bronce,Bronze,Bronze,Bronzo,Perunggu
+WEV_BADGE_SILVER,Silver,Gümüş,Plata,Silber,Argent,Argento,Perak
+WEV_BADGE_GOLD,Gold,Altın,Oro,Gold,Or,Oro,Emas
