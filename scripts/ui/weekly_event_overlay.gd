@@ -1,8 +1,9 @@
 class_name WeeklyEventOverlay
 extends CanvasLayer
-## Haftalık Etkinlik penceresi (İZOLE PROTOTİP — Main'e bağlı değil; yalnız `weekly_event_shots` açar). GÖREVLER ile aynı
+## Haftalık Etkinlik penceresi (Ana Sayfa madalyonu → Main; açılışta kurulur, kapanınca serbest kalır). GÖREVLER ile aynı
 ## modal iskelet. Metin az (K10): ikon + tek kelime + sayı. YALNIZ GÖSTERİR: kayda yazmaz, ödül vermez.
 
+signal opened
 signal closed
 
 const TITLE: String = "WEV_TITLE"
@@ -11,16 +12,6 @@ const DAYS_LEFT: String = "WEV_DAYS_LEFT"
 const LAST_DAY: String = "WEV_LAST_DAY"
 const NOTE: String = "WEV_NOTE"
 const WIDTH: float = 600.0
-const TROPHY_ICON: String = "trophy"
-const BADGE_SIZE: float = 96.0
-const TINTS: Dictionary = {
-	WeeklyEvent.BRONZE: Color("d98a4e"),
-	WeeklyEvent.SILVER: Color("aab7d4"),
-	WeeklyEvent.GOLD: Color("ffc93c"),
-}
-const LOCKED_TINT: Color = Color("e6e0f4")
-const LOCKED_RING: Color = Color("cfc6e6")
-const LOCKED_ICON: Color = Color("a79bcb")
 
 var _frame: Control
 var _points: Label
@@ -36,7 +27,7 @@ var _view: Dictionary = {}
 
 func _ready() -> void:
 	visible = false
-	layer = 20
+	layer = 12
 	_center = Control.new()
 	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_center)
@@ -114,7 +105,7 @@ func present(view_data: Dictionary) -> void:
 		_badges.remove_child(child)
 		child.queue_free()
 	for milestone: Dictionary in _view["milestones"]:
-		_badges.add_child(_badge(milestone))
+		_badges.add_child(WeeklyBadge.make(milestone["id"], String(milestone["name"]), bool(milestone["earned"]), str(int(milestone["points"]))))
 	for child in _sources.get_children():
 		_sources.remove_child(child)
 		child.queue_free()
@@ -127,59 +118,44 @@ func open_event(view_data: Dictionary) -> void:
 	visible = true
 	UiKit.seat_modal_below_safe_top(_anchor, _frame, -1.0)
 	UiMotion.modal_open(_frame, _dim)
+	AudioManager.play(&"ui_modal_open")
+	_celebrate_fresh()
+	opened.emit()
 
 
-func close_event() -> void:
+func close_event(with_sound: bool = true) -> void:
 	if not visible:
 		return
 	visible = false
+	if with_sound:
+		AudioManager.play(&"ui_modal_close")
 	closed.emit()
+
+
+func handle_back() -> bool:
+	if not visible:
+		return false
+	close_event()
+	return true
+
+
+## Yeni kazanılan rozetler (penceredeki ilk görülüşleri) küçük bir pop ile öne çıkar; kilitli rozette hareket yok.
+func _celebrate_fresh() -> void:
+	var fresh: Array = []
+	for milestone: Dictionary in _view["milestones"]:
+		if bool(milestone["fresh"]):
+			fresh.append(String(milestone["id"]))
+	if fresh.is_empty():
+		return
+	AudioManager.play(&"ui_equip")
+	Haptics.light()
+	for child in _badges.get_children():
+		if fresh.has(String(child.name).trim_prefix("Badge_")):  # i18n-ok düğüm adı
+			UiMotion.pop.call_deferred(child.get_meta(&"holder"))
 
 
 func view() -> Dictionary:
 	return _view
-
-
-func _badge(milestone: Dictionary) -> Control:
-	var earned: bool = bool(milestone["earned"])
-	var tint: Color = TINTS[milestone["id"]] if earned else LOCKED_TINT
-	var box := VBoxContainer.new()
-	box.name = "Badge_%s" % String(milestone["id"])
-	box.add_theme_constant_override("separation", 2)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(BADGE_SIZE, BADGE_SIZE)
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(holder)
-	# Düz daire: kazanılan rozet tam renk + beyaz halka, kilitli soluk lavanta (yıldız patlaması sanatı tonlanınca okunmuyordu).
-	var disc := Panel.new()
-	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = tint
-	style.set_corner_radius_all(int(BADGE_SIZE * 0.5))
-	style.set_border_width_all(6)
-	style.border_color = Color.WHITE if earned else LOCKED_RING
-	style.shadow_color = Color(0.16, 0.1, 0.36, 0.28 if earned else 0.0)
-	style.shadow_size = 6
-	style.shadow_offset = Vector2(0.0, 3.0)
-	disc.add_theme_stylebox_override("panel", style)
-	holder.add_child(disc)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(center)
-	center.add_child(UiKit.icon(TROPHY_ICON if earned else "lock", 48 if earned else 38, Color.WHITE if earned else LOCKED_ICON))
-	var name_label := UiKit.label(Localization.t(String(milestone["name"])), &"LabelBadge", HORIZONTAL_ALIGNMENT_CENTER)
-	name_label.add_theme_font_size_override("font_size", 16)
-	name_label.add_theme_color_override("font_color", UiTokens.TEXT_PRIMARY if earned else UiTokens.TEXT_SECONDARY)
-	box.add_child(name_label)
-	var points_label := UiKit.label(str(int(milestone["points"])), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
-	points_label.add_theme_font_size_override("font_size", 15)
-	points_label.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
-	box.add_child(points_label)
-	return box
 
 
 func _source_row(source: Dictionary) -> Control:

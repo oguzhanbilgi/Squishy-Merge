@@ -8,7 +8,7 @@ extends Node
 ##
 ## Kullanim:
 ##   godot --headless --audio-driver Dummy --path . res://tools/bot_test.tscn -- <level> <kosu>
-## <level>: 1-10, ya da 0 = sonsuz mod (genis kap — botun kendi tavanini olcmek icin)
+## <level>: 1-10, ya da 0 = sonsuz mod (genis kap — botun kendi tavanini olcmek icin), ya da YYYY-MM-DD = o gunun meydan okumasi
 
 const GAME_BOARD_SCENE: PackedScene = preload("res://scenes/game/game_board.tscn")
 ## Oyun sezgisi ekran goruntusu araciyla paylasiliyor.
@@ -47,6 +47,9 @@ func _ready() -> void:
 	if level_number > 0:
 		path = "res://resources/levels/level_%02d.tres" % level_number
 	_level = load(path)
+	# Tarih verilirse o günün meydan okuması (haftalık etkinlik ulaşılabilirlik ölçümü).
+	if args.size() >= 1 and Missions.is_day_key(args[0]):
+		_level = DailyChallenge.make_level(args[0])
 	if _level == null:
 		push_error("Level bulunamadi: %d" % level_number)
 		get_tree().quit(1)

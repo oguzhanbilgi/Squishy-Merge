@@ -182,3 +182,4 @@ Milestone başına tek satır. Format: `- YYYY-MM-DD [M<no>] <özet> — blokaj:
 
 - 2026-11-04 [M10 kalite sprinti G1-G3] fizik hatalari (dokunup birlesmeme, kaptan kacma, sahte tehlike), kisa tutorial + ipuclari, SONRAKI BOLUM, nisan cizgisi, cizgi uyarisi, kaybetme ani, YENI REKOR, hedef hucresi; A36 gercek dokunus: sonsuz rekor kaybi ve yas sonrasi kilit acma duzeltildi, Android 60 FPS; yildiz kurallari degismedi (owner)
 - 2026-11-05 [M10 kalite sprinti] gunluk meydan okuma paylasimi (kart + Android menusu, 7 dil; A36 menu acildi), Koleksiyon + Profil ilk acilisa ertelendi (A36 ilk kare 5,37 s -> 4,81 s), haftalik etkinlik izole prototipi (oyuna bagli degil); blokaj: yok
+- 2026-11-05 [M10 kalite sprinti] haftalik etkinlik oyuna baglandi (Ana Sayfa madalyonu, Profil rozetleri, kozmetik; ekonomi degismedi); blokaj: yok

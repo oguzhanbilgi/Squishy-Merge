@@ -36,10 +36,15 @@ signal chest_requested
 signal missions_requested
 ## MEYDAN OKUMA girişi (TASK/047) → Main'in MEYDAN OKUMA penceresi.
 signal challenge_requested
+## ETKİNLİK girişi (GAME_DESIGN §5.13) → Main'in Haftalık Etkinlik penceresi.
+signal weekly_event_requested
 
 const LOGO_ART: Texture2D = preload("res://assets/visual/ui/logo_lockup.png")
 const HERO_ART: Texture2D = preload("res://assets/visual/ui/hero_mascot.png")
 const CHEST_ART: Texture2D = preload("res://assets/visual/ui/chest_closed.png")
+const WEEKLY_LABEL: String = "WEV_HOME"
+const WEEKLY_ICON: String = "trophy"
+const WEEKLY_GAP: float = 6.0
 const CROWN_ART: Texture2D = preload("res://assets/visual/ui/icon_crown.png")
 const STAR_ART: Texture2D = preload("res://assets/visual/ui/icon_star_filled.png")
 const DUMPLING_VISUAL: GDScript = preload("res://scripts/game/dumpling_visual.gd")
@@ -162,6 +167,7 @@ var _sides: Array[TextureRect] = []
 var _sparkles: Array[TextureRect] = []
 var _missions: HomeFeatureButton
 var _chest: HomeFeatureButton
+var _weekly: HomeFeatureButton
 var _play_pulse: Control
 var _play_halo: NinePatchRect
 var _play: SquishyButton
@@ -216,6 +222,7 @@ func _ready() -> void:
 func _on_locale_changed(_locale: String) -> void:
 	_missions.set_label(Localization.t(MISSIONS_LABEL))
 	_chest.set_label(Localization.t(CHEST_LABEL))
+	_weekly.set_label(Localization.t(WEEKLY_LABEL))
 	_status_badge.set_caption(Localization.t(STATUS_LEVEL_CAPTION))
 	refresh()
 	_layout()
@@ -365,6 +372,15 @@ func _build_medallions() -> void:
 	_chest.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	GestureGuard.on_pressed(_chest, func() -> void: chest_requested.emit())
 	_root.add_child(_chest)
+	# Haftalık Etkinlik: SANDIK'ın altında aynı madalyon; maskotun boş omzu (sol sütunda el var).
+	_weekly = HomeFeatureButton.new()
+	_weekly.name = "WeeklyEvent"
+	_weekly.set_icon(WEEKLY_ICON, UiTokens.GOLD_DEEP)
+	_weekly.set_label(Localization.t(WEEKLY_LABEL))
+	_weekly.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_weekly.visible = false
+	GestureGuard.on_pressed(_weekly, func() -> void: weekly_event_requested.emit())
+	_root.add_child(_weekly)
 
 
 func _build_play() -> void:
@@ -552,6 +568,10 @@ func _layout() -> void:
 	_chest.position = _chest_home
 	_chest.size = HomeFeatureButton.SIZE
 	var medal_bottom: float = medal_top + MEDALLION_HEIGHT
+	# ETKİNLİK: SANDIK'ın altı; kısa ekranda level bilgisine değmeden sıkışır.
+	var weekly_top: float = minf(medal_bottom + WEEKLY_GAP, level_top - MEDALLION_HEIGHT - WEEKLY_GAP)
+	_weekly.position = Vector2(_chest_home.x, weekly_top)
+	_weekly.size = HomeFeatureButton.SIZE
 
 	# HERO: logo altı → level bilgisi üstü. İki yerleşimden büyüğü: (a) maskot madalyon sütunlarının ARASINA sığar
 	# (genişliği sütunlar arası boşluk kadar — kısa ekran), (b) yalnız dar tepesi madalyonların arasına sokulur, geniş
@@ -682,6 +702,7 @@ func refresh() -> void:
 	refresh_daily()
 	refresh_missions()
 	refresh_daily_challenge()
+	refresh_weekly_event()
 	_layout()
 
 
@@ -742,6 +763,21 @@ func refresh_missions() -> void:
 		panel.add_theme_stylebox_override("panel", UiKit.style("badge_round", UiTokens.MINT, _badge_margin()))
 	else:
 		panel.remove_theme_stylebox_override("panel")
+
+
+## ETKİNLİK madalyonu: "214/400" + altın halka + görülmemiş rozet sayısı. Onboarding bitmeden / gün gerçeği yokken gizli. YAZMAZ.
+func refresh_weekly_event() -> void:
+	var day: String = Missions.accepted_day()
+	var show: bool = Onboarding.is_completed() and Missions.is_day_key(day)
+	_weekly.visible = show
+	if not show:
+		return
+	var view: Dictionary = WeeklyEvent.view(Missions.current(), WeeklyEvent.load_block(), day)
+	var goal: int = int(view["goal"])
+	var points: int = mini(int(view["points"]), goal)
+	_weekly.set_badge("%d/%d" % [points, goal])
+	_weekly.set_progress(float(points) / float(goal), UiTokens.GOLD)
+	_weekly.attention().show_count(int(view["unseen"]))
 
 
 ## Hamur bakiyesi (TASK/061: görev ödülü alındıktan / dönem sonu teslim edildikten sonra Main çağırır — `pop` artışı
@@ -831,6 +867,10 @@ func daily_state() -> StringName:
 
 
 ## MEYDAN karosu (K10; eski ad korunur).
+func weekly_event_button() -> HomeFeatureButton:
+	return _weekly
+
+
 func challenge_card() -> FeatureTile:
 	return _challenge
 

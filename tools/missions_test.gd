@@ -628,7 +628,7 @@ func _round_flow() -> void:
 	_c("sonuç özeti: tamamlanan [daily_clear], round Hamur'u 0 (dönem teslimi yok)", summary.get("completed", []) == [&"daily_clear"]
 		and int(summary.get("dough", -1)) == 0)
 	_c("sonuç şeridi 'GÖREV TAMAMLANDI · ÖDÜLÜ AL'", _main._result.progress_strip().mission_text()
-		== "GÖREV TAMAMLANDI · ÖDÜLÜ AL")
+		== "GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY"))
 	_c("Hamur = başlangıç + yalnız sandık Hamur'u (görev Hamur'u round'da VERİLMEZ)", SaveManager.dough() == dough0 + _chest_dough())
 	_c("görev XP VERMEZ: XP farkı yalnız round ödülü (12 + 20 + 3·10 = 62)", SaveManager.player_xp() - xp0 == 62
 		and SaveManager.player_xp() - xp0 == PlayerProgression.round_xp_award(12, true, 0, 3))
@@ -655,7 +655,7 @@ func _round_flow() -> void:
 		and Missions.claimable_ids(s) == [&"daily_merges", &"daily_rounds", &"daily_clear"])
 	await _wait_result()
 	_c("iki günlük görev aynı round: '2 GÖREV TAMAMLANDI · ÖDÜLÜ AL', Hamur yalnız sandık",
-		_main._result.progress_strip().mission_text() == "2 GÖREV TAMAMLANDI · ÖDÜLÜ AL"
+		_main._result.progress_strip().mission_text() == "2 GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY")
 		and SaveManager.dough() == dough2 + _chest_dough())
 	await _leave()
 
@@ -761,7 +761,7 @@ func _round_flow() -> void:
 	_c("günlük + haftalık aynı round: [daily_merges, weekly_merges], round Hamur'u 0", summary.get("completed", []) == [&"daily_merges",
 		&"weekly_merges"] and int(summary.get("dough", -1)) == 0)
 	_c("sonuç şeridi '2 GÖREV TAMAMLANDI · ÖDÜLÜ AL'; Hamur = yalnız teselli 5",
-		_main._result.progress_strip().mission_text() == "2 GÖREV TAMAMLANDI · ÖDÜLÜ AL"
+		_main._result.progress_strip().mission_text() == "2 GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY")
 		and SaveManager.dough() == multi_dough + _chest_dough() and _chest_dough() == ChestSystem.CONSOLATION_DOUGH)
 	await _leave()
 	SaveManager.data["missions"] = Missions.sanitize(_raw(TUE, {"daily_merges": 14, "daily_rounds": 1}, [],
@@ -770,7 +770,7 @@ func _round_flow() -> void:
 	await _finish_round(level_2, false, 2, 10)
 	await _wait_result()
 	_c("üç görev (2 günlük + 1 haftalık): '3 GÖREV TAMAMLANDI · ÖDÜLÜ AL'",
-		_main._result.progress_strip().mission_text() == "3 GÖREV TAMAMLANDI · ÖDÜLÜ AL")
+		_main._result.progress_strip().mission_text() == "3 GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY"))
 	await _leave()
 
 	# l) Yeni gün: önceki günün alınmamış ödülleri round kaydında teslim edilir, aynı görev yeniden tamamlanabilir.
@@ -847,7 +847,7 @@ func _tutorial_round() -> void:
 		and s["weekly_progress"]["weekly_clears"] == 1)
 	await _wait_result()
 	_c("sonuç ekranında görev rozeti (tutorial yüzeyinde değil)", _main._result.progress_strip().mission_text()
-		== "GÖREV TAMAMLANDI · ÖDÜLÜ AL" and not _main.is_tutorial_active())
+		== "GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY") and not _main.is_tutorial_active())
 	_main._result.hide_result()
 	_main._on_exit_pressed()
 	await _settle(2)
@@ -906,7 +906,7 @@ func _ads_and_sources() -> void:
 		fake.rewarded_shows.size() == rewarded_shows and fake.interstitial_shows.size() == interstitial_shows
 		and AdEvents.count(&"rewarded_requested") == 0 and AdEvents.count(&"rewarded_showed") == 0
 		and AdEvents.count(&"interstitial_showed") == 0
-		and _main._result.progress_strip().mission_text() == "GÖREV TAMAMLANDI · ÖDÜLÜ AL")
+		and _main._result.progress_strip().mission_text() == "GÖREV TAMAMLANDI · %s" % Localization.t("HOME_READY"))
 	_c("görev bildirimli sonuç ekranı: yüzey RESULT, banner gizli, yeni banner gösterimi yok",
 		ads.surface() == MonetizationManager.Surface.RESULT and ads.banner_state() != MonetizationManager.BannerState.SHOWN
 		and fake.banner_shows.size() == shows)

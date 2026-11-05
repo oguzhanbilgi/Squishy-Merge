@@ -56,6 +56,8 @@ var _chest_info: CanvasLayer
 ## GÖREVLER penceresi (TASK/046): Ana Sayfa'nın GÖREVLER girişi açar; GÜNLÜK ÖDÜLLER /
 ## Bonus Sandık gibi Main'e ait ikincil pencere (reklam yüzeyi değil, kayda yazmaz).
 var _missions: MissionsOverlay
+## Haftalık Etkinlik penceresi: yalnız açıkken var (açılış süresine yük olmaz).
+var _weekly: WeeklyEventOverlay
 ## MEYDAN OKUMA penceresi (TASK/047): Ana Sayfa'nın MEYDAN OKUMA girişi açar; GÖREVLER ile aynı aile
 ## (Main'e ait ikincil pencere, reklam yüzeyi değil, kayda yazmaz — BAŞLA yalnız talep yayar).
 ## TASK/059: Harita'nın MEYDAN portalı da AYNI pencereyi açar. TASK/063: pencere Meydan Okuma merkezi V3 (Challenge Hub —
@@ -309,6 +311,7 @@ func _ready() -> void:
 	home.chest_requested.connect(_on_chest_requested)
 	# TASK/046: GÖREVLER girişi → Main'in GÖREVLER penceresi.
 	home.missions_requested.connect(open_missions)
+	home.weekly_event_requested.connect(open_weekly_event)
 	# TASK/047: MEYDAN OKUMA girişi → Main'in MEYDAN OKUMA penceresi.
 	home.challenge_requested.connect(open_daily_challenge)
 	var select: CanvasLayer = LEVEL_SELECT_SCENE.instantiate()
@@ -552,7 +555,7 @@ func _hints_blocked() -> bool:
 	if (_tutorial_overlay != null and _tutorial_overlay.visible) or (_ads != null and _ads.fullscreen_ad_active()):
 		return true
 	for layer: CanvasLayer in [_result, _revive, _refill, _settings, _pause, _chest_info, _daily_rewards, _missions,
-			_challenge_sheet, _age_panel, _ads_nudge]:
+			_weekly, _challenge_sheet, _age_panel, _ads_nudge]:
 		if layer != null and layer.visible:
 			return true
 	return false
@@ -682,6 +685,7 @@ func _close_secondary_windows() -> void:
 		_daily_rewards.close_popup()
 	if _missions != null and _missions.visible:
 		_missions.close_missions(false)
+	_close_weekly_event()
 	if _challenge_sheet != null and _challenge_sheet.visible:
 		_challenge_sheet.close_sheet(false)
 
@@ -783,6 +787,8 @@ func _show_tab(tab: int, auto_daily: bool = true) -> void:
 	# TASK/046: GÖREVLER penceresi Ana Sayfa'nındır — başka ekrana geçişte sessizce kapanır.
 	if tab != 0 and _missions != null and _missions.visible:
 		_missions.close_missions(false)
+	if tab != 0:
+		_close_weekly_event()
 	# TASK/047: MEYDAN OKUMA penceresi de onu açan ekranın (TASK/059: Ana Sayfa ya da Harita).
 	if tab != _challenge_origin_tab and _challenge_sheet != null and _challenge_sheet.visible:
 		_challenge_sheet.close_sheet(false)
@@ -1079,6 +1085,8 @@ func _notification(what: int) -> void:
 	# TASK/046: GÖREVLER penceresi — geri kapatır, Ana Sayfa'da kalınır.
 	if _missions != null and _missions.handle_back():
 		return
+	if _weekly != null and _weekly.handle_back():
+		return
 	# TASK/047: MEYDAN OKUMA penceresi — aynı.
 	if _challenge_sheet != null and _challenge_sheet.handle_back():
 		return
@@ -1117,6 +1125,7 @@ func _hide_shell() -> void:
 		screen.visible = false
 	if _missions != null and _missions.visible:
 		_missions.close_missions(false)
+	_close_weekly_event()
 	if _challenge_sheet != null and _challenge_sheet.visible:
 		_challenge_sheet.close_sheet(false)
 	_sync_nav()
@@ -1190,7 +1199,7 @@ func _nav_blocked() -> bool:
 	if _board != null and is_instance_valid(_board):
 		return true
 	for layer in [_result, _revive, _refill, _settings, _pause, _chest_info, _daily_rewards, _missions,
-			_challenge_sheet, _age_panel, _tutorial_overlay]:
+			_weekly, _challenge_sheet, _age_panel, _tutorial_overlay]:
 		if layer != null and (layer as CanvasLayer).visible:
 			return true
 	if _active_tab >= 0 and _active_tab < _screens.size():
@@ -1353,7 +1362,7 @@ func _maybe_offer_remove_ads() -> bool:
 	if _ads != null and _ads.fullscreen_ad_active():
 		return false
 	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
-			_challenge_sheet, _age_panel]:
+			_weekly, _challenge_sheet, _age_panel]:
 		if layer != null and layer.visible:
 			return false
 	if _profile_overlay_open() or _collection_detail_open():
@@ -1423,7 +1432,8 @@ func _on_daily_requested() -> void:
 func _on_chest_requested() -> void:
 	# TASK/046: aynı katmandaki GÖREVLER penceresinin altına açılmasın (dokunuş yolu zaten kapalı).
 	# TASK/047: MEYDAN OKUMA penceresi de aynı katmanda.
-	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible):
+	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible) \
+			or (_weekly != null and _weekly.visible):
 		return
 	_chest_info.open_info()
 
@@ -1440,7 +1450,8 @@ func open_missions() -> void:
 		return
 	if _age_panel != null and _age_panel.visible:
 		return
-	if _daily_rewards.visible or _chest_info.visible or (_settings != null and _settings.visible):
+	if _daily_rewards.visible or _chest_info.visible or (_settings != null and _settings.visible) \
+			or (_weekly != null and _weekly.visible):
 		return
 	# TASK/047: MEYDAN OKUMA penceresinin altına açılmaz.
 	if _challenge_sheet != null and _challenge_sheet.visible:
@@ -1450,6 +1461,58 @@ func open_missions() -> void:
 	# Pencere ve Ana Sayfa rozeti AYNI dönemi göstersin (gün uygulama açıkken değişmiş olabilir).
 	_screens[0].refresh_missions()
 	_missions.open_missions()
+
+
+## Ana Sayfa'nın ETKİNLİK madalyonu (GAME_DESIGN §5.13): GÖREVLER ile aynı kapılar. Pencere yalnız gösterir; "görüldü" işareti
+## yalnız yeni rozet varsa küçük bir dosya yazmasıdır (oyun kaydı değişmez).
+func open_weekly_event() -> void:
+	if (_weekly != null and _weekly.visible) or is_tutorial_active() or not Onboarding.is_completed():
+		return
+	if _board != null and is_instance_valid(_board):
+		return
+	if _active_tab != 0 or not _screens[0].visible:
+		return
+	if _age_panel != null and _age_panel.visible:
+		return
+	if _daily_rewards.visible or _chest_info.visible or (_settings != null and _settings.visible) \
+			or (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible):
+		return
+	_settle_weekly_event()
+	var block: Dictionary = WeeklyEvent.load_block()
+	var view: Dictionary = WeeklyEvent.view(Missions.current(), block, Missions.accepted_day())
+	_weekly = WeeklyEventOverlay.new()
+	_weekly.opened.connect(settle_touch_input)
+	_weekly.closed.connect(_on_weekly_event_closed)
+	_weekly.visibility_changed.connect(_sync_nav)
+	add_child(_weekly)
+	_weekly.open_event(view)
+	if int(view["unseen"]) > 0:
+		WeeklyEvent.save_block(WeeklyEvent.mark_seen(block))
+	_screens[0].refresh_weekly_event()
+
+
+func _close_weekly_event() -> void:
+	if _weekly != null and _weekly.visible:
+		_weekly.close_event(false)
+
+
+func _on_weekly_event_closed() -> void:
+	settle_touch_input()
+	if _weekly != null:
+		_weekly.queue_free()
+		_weekly = null
+
+
+## Haftalık Etkinlik uzlaştırması (`WeeklyEvent.settle`, idempotent): round sonu, meydan okuma başarısı, açılış ve her dönem
+## noktasında. Oyun kaydını okur, ASLA yazmaz; yalnız bir şey değiştiyse kendi küçük dosyasını yazar. Hamur / güç / yıldız yok.
+## Görev dönemi sıfırlanmadan ÖNCE çağrılır: kapanan haftanın rozeti kaybolmaz.
+func _settle_weekly_event() -> void:
+	var outcome: Dictionary = WeeklyEvent.settle(WeeklyEvent.load_block(), SaveManager.data.get("missions"),
+		Missions.accepted_day(), SaveManager.daily_challenge_completed_day())
+	if bool(outcome["changed"]):
+		WeeklyEvent.save_block(outcome["block"])
+	if not _screens.is_empty() and _screens[0].visible:
+		_screens[0].refresh_weekly_event()
 
 
 ## Görünen GÖREVLER rozeti / penceresi yeniden okunur (öne dönüş — gün değişmiş olabilir).
@@ -1467,6 +1530,7 @@ func _refresh_missions_views() -> void:
 func _settle_missions_period() -> void:
 	if _board != null and is_instance_valid(_board):
 		return
+	_settle_weekly_event()
 	var settled: Dictionary = SaveManager.settle_missions()
 	if (settled["auto_claimed"] as Array).is_empty():
 		return
@@ -1512,7 +1576,7 @@ func open_daily_challenge() -> void:
 	if _age_panel != null and _age_panel.visible:
 		return
 	if _daily_rewards.visible or _chest_info.visible or (_settings != null and _settings.visible) \
-			or (_missions != null and _missions.visible):
+			or (_missions != null and _missions.visible) or (_weekly != null and _weekly.visible):
 		return
 	var view: Dictionary = DailyChallenge.current_view()
 	if view.is_empty():
@@ -1627,7 +1691,8 @@ func _maybe_auto_open_daily_rewards() -> void:
 		return
 	# TASK/046: GÖREVLER penceresi de bir pencere — günlük pencere üstüne açılmaz, "due" kalır.
 	# TASK/047: MEYDAN OKUMA penceresi de.
-	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible):
+	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible) \
+			or (_weekly != null and _weekly.visible):
 		return
 	# TASK/045: Profil'in Başarımlar / Unvanlar penceresi de bir pencere.
 	if _profile_overlay_open():
@@ -1651,7 +1716,8 @@ func open_daily_rewards() -> void:
 		return
 	# TASK/046: aynı katmandaki GÖREVLER penceresinin altına açılmaz (dokunuş yolu zaten kapalı).
 	# TASK/047: MEYDAN OKUMA penceresi de aynı katmanda.
-	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible):
+	if (_missions != null and _missions.visible) or (_challenge_sheet != null and _challenge_sheet.visible) \
+			or (_weekly != null and _weekly.visible):
 		return
 	_open_daily_rewards_window(false)
 
@@ -1926,6 +1992,7 @@ func _on_challenge_round_finished(won: bool) -> void:
 		var rewarded: bool = SaveManager.complete_daily_challenge(day)
 		outcome["rewarded"] = rewarded
 		outcome["reward"] = DailyChallenge.REWARD_DOUGH if rewarded else 0
+		_settle_weekly_event()
 	if _analytics != null:
 		_analytics.daily_challenge_end(won)
 	# TASK/050: kabul edilen meydan okuma bitişi ekranın sahibi — aynı karede merge denemeyi açık molada bitirebilir;
@@ -2385,6 +2452,7 @@ func _on_round_finished(won: bool) -> void:
 	if IapCatalog.store_enabled:
 		SaveManager.add_to_jar(DoughJar.fill_for_round(merges, fixed_cleared), false)
 	SaveManager.record_round_finished(GameState.highest_tier_created, xp_award)
+	_settle_weekly_event()
 	# Owner kararı 2026-10-28: Başlangıç Paketi penceresi oyuncunun İLK KAYBEDİLEN sabit level round'uyla başlar
 	# (StarterPack.FIRST_LOSS; bayraklar kapalıyken hiçbir şey yazmaz). Tutorial round'u kaybedilemez; meydan okuma bu
 	# işleyiciye girmez.
@@ -2675,7 +2743,7 @@ func _maybe_request_notification_permission() -> void:
 	if _ads != null and _ads.fullscreen_ad_active():
 		return
 	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
-			_challenge_sheet, _age_panel]:
+			_weekly, _challenge_sheet, _age_panel]:
 		if layer != null and layer.visible:
 			return
 	_reminder.maybe_request_permission()
@@ -2690,7 +2758,7 @@ func _maybe_request_review() -> void:
 		_review_prompt.note_round(false, false)
 		return
 	for layer: CanvasLayer in [_daily_rewards, _revive, _refill, _settings, _pause, _chest_info, _missions,
-			_challenge_sheet, _age_panel]:
+			_weekly, _challenge_sheet, _age_panel]:
 		if layer != null and layer.visible:
 			_review_prompt.note_round(false, false)
 			return

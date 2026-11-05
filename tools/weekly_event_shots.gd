@@ -1,5 +1,5 @@
 extends Node
-## Haftalık Etkinlik ekran tasarımı çekimleri (izole prototip). Dev aracı; `--headless` İLE ÇALIŞMAZ. Kayda dokunmaz.
+## Haftalık Etkinlik penceresi çekimleri. Dev aracı; `--headless` İLE ÇALIŞMAZ. Kayda dokunmaz.
 ## Kullanım: godot --resolution 720x1280 --path . res://tools/weekly_event_shots.tscn -- <çıktı klasörü>
 
 const BG: Color = Color("3a2a7c")

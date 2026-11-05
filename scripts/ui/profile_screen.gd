@@ -87,6 +87,7 @@ const TITLE_HIT_PAD: float = (UiTokens.TOUCH_COMPACT - TITLE_BUTTON_HEIGHT) * 0.
 const TITLE_BUTTON_MARGIN: Vector4 = Vector4(16, 3, 14, 7)
 const LEVEL_BADGE: float = 76.0
 const LEVEL_RAIL: float = 22.0
+const WEEKLY_TITLE: String = "WEV_TITLE"
 const ACHIEVEMENTS_TITLE: String = "ACH_TITLE"
 const ACHIEVEMENTS_UNIT: String = "ACH_UNIT"
 const ACHIEVEMENTS_CTA: String = "ACH_ALL"
@@ -124,6 +125,7 @@ var _collection_bar: ProgressBar
 var _collection_chips: Dictionary = {}
 var _collection_cta: SquishyButton
 var _sections: Dictionary = {}
+var _weekly_row: HBoxContainer
 var _entry_tween: Tween
 ## TASK/064: sabit üst bant (üst satır) dokunuşu yutar (Mağaza V3 `HeaderBlock` deseni).
 var _header_block: Control
@@ -183,6 +185,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", int(SECTION_GAP))
 	_build_identity()
 	_build_showcase()
+	_build_weekly_badges()
 	_build_achievements()
 	_build_stats()
 	_build_powers()
@@ -494,6 +497,29 @@ func _build_showcase() -> void:
 	# TASK/064 TEXT-LIGHT: vitrin notu ("Vitrin yalnız profilini süsler — …") kalktı; yuva rozetleri + "+" yeterli.
 
 
+## Haftalık Etkinlik rozetleri: ömür boyu kazanım, hafta değişiminde silinmez. Yalnız gösterir (kozmetik).
+func _build_weekly_badges() -> void:
+	_section(&"weekly", WEEKLY_TITLE)
+	var body := _card(150.0, Vector4(20, 14, 20, 20))
+	(body.get_meta(&"wrap") as Control).name = "WeeklyBadgesCard"
+	_weekly_row = HBoxContainer.new()
+	_weekly_row.name = "WeeklyBadges"
+	_weekly_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weekly_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_weekly_row.add_theme_constant_override("separation", 48)
+	body.add_child(_weekly_row)
+
+
+func _refresh_weekly_badges() -> void:
+	for child in _weekly_row.get_children():
+		_weekly_row.remove_child(child)
+		child.queue_free()
+	var totals: Dictionary = WeeklyEvent.load_block()[WeeklyEvent.KEY_TOTALS]
+	for entry: Dictionary in WeeklyEvent.MILESTONES:
+		var total: int = int(totals[entry["id"]])
+		_weekly_row.add_child(WeeklyBadge.make(entry["id"], String(entry["name"]), total > 0, "x%d" % total if total > 0 else "-"))
+
+
 func _build_stats() -> void:
 	_section(&"stats", STATS_TITLE)
 	var grid := GridContainer.new()
@@ -701,6 +727,7 @@ func refresh() -> void:
 	var showcase: Array[SkinEntry] = PlayerProfile.showcase_entries()
 	for i in _slots.size():
 		_slots[i].set_entry(showcase[i] if i < showcase.size() else null)
+	_refresh_weekly_badges()
 	_refresh_achievements()
 	_refresh_stats()
 	var powers: Dictionary = PlayerProfile.power_counts()
@@ -723,6 +750,7 @@ func _on_locale_changed(_locale: String) -> void:
 	for i in _slots.size():
 		_slots[i].set_entry(showcase[i] if i < showcase.size() else null)
 	_refresh_identity()
+	_refresh_weekly_badges()
 	_refresh_achievements()
 	_refresh_stats()
 	_refresh_collection()
@@ -975,6 +1003,10 @@ func collection_chip_text(rarity: SkinData.Rarity) -> String:
 
 func collection_cta() -> Button:
 	return _collection_cta
+
+
+func weekly_badges_row() -> HBoxContainer:
+	return _weekly_row
 
 
 func section(key: StringName) -> Control:

@@ -1521,6 +1521,19 @@ reklam kimliği ASLA):
 Bildirim açılışı olayı yok (hatırlatıcı bunu yayımlamıyor). Play "Data safety" formu ve gizlilik
 politikası güncellemesi OWNER işi (docs/DATA_SAFETY_INVENTORY.md §3a).
 
+### 5.13 Haftalık Etkinlik (owner kararı 2026-11-05, KİLİTLİ)
+
+Yeni sunucu ve yeni oyun modu yok; mevcut görev ve meydan okuma ilerlemesini haftalık bir hedefe bağlar. Kod: `scripts/game/weekly_event.gd`.
+
+- **Hafta:** görevlerle aynı; pazartesi başlar, pazar biter, yerel takvim. Saat geri alınırsa kayıtlı haftanın gerisine düşmez.
+- **Puan:** ayrı sayaç yok, HAFTALIK görev ilerlemesinden türer: birleşme ×1 (en çok 120), tur ×10 (en çok 12), bölüm ×20 (en çok 5). Haftanın farklı günlerinde KAZANILAN meydan okuma ×20 (en çok 7). Üst sınır 480. Paylaşım puan vermez.
+- **Rozet:** 100 Bronz, 250 Gümüş, 400 Altın. Alma düğmesi yok, eşik geçilince kazanılır; hafta başına her eşik bir kez. Altın en az 3 meydan okuma ister.
+- **Ödül:** YALNIZ kozmetik rozet. Hamur, güç, XP, sandık, yıldız ve satın alma ürünlerine dokunmaz. Profil ömür boyu kazanımı `xN` olarak gösterir; hafta değişiminde silinmez.
+- **Giriş:** Ana Sayfa'da SANDIK'ın altında ETKİNLİK madalyonu (`N/400` + halka, görülmemiş rozet sayısı). Onboarding bitmeden gizli.
+- **Hafta sonu:** `settle` önce kayıtlı görev haftasının puanını işler, sonra haftayı ilerletir; uygulama kapalıyken hafta geçse de kazanılmış rozet kaybolmaz.
+- **Kayıt:** `user://weekly_event.cfg` + `.bak`; oyun kaydından ayrı. Bozuk dosya yedekten onarılır, oyun kaydını etkilemez.
+- **Ulaşılabilirlik (2026-11-05, bot + oyuncu tipi tahmini, insan verisi değil):** yeni oyuncu tek oturumda Bronz; 3 gün 2'şer tur + 2 meydan okuma Gümüş; 5 gün 2'şer tur + 4 meydan okuma tam 400 ile Altın. Kapalı test verisi gelince yeniden bakılır.
+
 ## 6. Ses tasarımı
 
 > **Ses dosyaları (M8.5-15 → M8.8-02 production):** merkezi olay tablosu

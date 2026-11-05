@@ -500,7 +500,7 @@ func _removed_shortcuts() -> void:
 		if (node as BaseButton).is_visible_in_tree():
 			buttons.append(String(node.name))
 	buttons.sort()
-	_c("F etkileşimli öğe tam 5: %s" % str(buttons), buttons == ["Challenge", "Chest", "Daily", "Missions", "Play"])
+	_c("F etkileşimli öğe tam 6 (ETKİNLİK dahil): %s" % str(buttons), buttons == ["Challenge", "Chest", "Daily", "Missions", "Play", "WeeklyEvent"])
 	var src: String = FileAccess.get_file_as_string("res://scripts/ui/home_screen.gd")
 	var main_src: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	_c("F kaynak: home_screen kısayol sinyali / AvatarButton / add düğmesi kurmuyor; Main bağlamıyor",
