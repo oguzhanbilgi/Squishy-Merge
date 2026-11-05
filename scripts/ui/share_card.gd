@@ -52,8 +52,9 @@ func _build() -> void:
 	_add_text(&"title", Localization.t(TITLE_KEY), Rect2(60.0, 172.0, WIDE, 64.0), 50, Color.WHITE)
 	_add_text(&"date", String(_view.get("date_text", "")), Rect2(60.0, 236.0, WIDE, 52.0), 38, PANEL_WIN)
 	# Sahne: maskot + günün hedefi.
-	var burst := _add_art(BURST_ART, Rect2(170.0, 270.0, 740.0, 480.0))
-	burst.modulate = Color(1.0, 0.86, 0.5, 0.32 if won else 0.14)
+	# Kazanınca tam renk hale (yarı saydam hali koyu zeminde çamurlaşıyordu, A36); kaybedince hale yok.
+	if won:
+		_add_art(BURST_ART, Rect2(170.0, 294.0, 740.0, 448.0))
 	_add_art(HERO_ART, Rect2(270.0, 296.0, 440.0, 428.0))
 	_add_art(DUMPLING_VISUAL.TEXTURES[target - 1], Rect2(690.0, 520.0, 200.0, 200.0))
 	# Skor paneli.
