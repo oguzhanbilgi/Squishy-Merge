@@ -628,8 +628,8 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
 Google Play'in kendi değerlendirme penceresi (In-App Review API; `addons/InappReviewPlugin`, godot-inapp-review v5.2,
 MIT; `ReviewPrompt`, Main sahibi). Oyun kendi "bizi puanla" penceresini GÖSTERMEZ, ödül vermez, puana göre yönlendirme
 yapmaz. İstem yalnız: **normal bir level KAZANILDIKTAN sonra** sonuç kapanıp kabuğa dönülünce (bildirim izniyle aynı
-güvenli an; oyun / tutorial / sonuç / reklam / pencere yokken), **ilk kez en az 5 level bitince** (`highest_level_unlocked`
-≥ 6), sonra **en erken 60 gün** arayla. Bildirim izni aynı anda sorulduysa beklenir. Durum `user://review_prompt.cfg`
+güvenli an; oyun / tutorial / sonuç / reklam / pencere yokken), **ilk kez en az 3 level bitince** (`highest_level_unlocked`
+≥ 4; owner kararı 2026-12-01 — önce 5 level / ≥ 6), sonra **en erken 60 gün** arayla. Bildirim izni aynı anda sorulduysa beklenir. Durum `user://review_prompt.cfg`
 (oyun kaydı değil). Pencerenin gerçekten gösterilmesine Google kendi kotasıyla karar verir.
 
 ### 5.5 Level haritası

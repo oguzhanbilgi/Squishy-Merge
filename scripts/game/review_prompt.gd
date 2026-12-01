@@ -7,14 +7,15 @@ extends Node
 ## Kurallar (tek yer, `due()`):
 ##   - Yalnız KAZANILAN bir level'dan sonra, sonuç kapanıp kabuğa dönülünce (Main, bildirim izniyle aynı güvenli an:
 ##     oyun / tutorial / reklam / pencere yokken). Kayıp, sonsuz mod ve meydan okuma sonrası sorulmaz.
-##   - İlk kez en az 5 level bitince (`highest_level_unlocked` ≥ 6); sonra en erken 60 gün sonra.
+##   - İlk kez en az 3 level bitince (`highest_level_unlocked` ≥ 4; owner kararı 2026-12-01, önce 5/≥6); sonra en erken
+##     60 gün sonra.
 ##   - Bildirim izni penceresi aynı anda açıldıysa bu sefer sorulmaz (bir sonraki galibiyette).
 ##   - Google pencerenin gösterilip gösterilmeyeceğine kendi kotasıyla karar verir; biz yalnız isteriz.
 ## Durum `user://review_prompt.cfg`'de (oyun kaydına DOKUNULMAZ — kayıt dosyaları faturalandırma kaydına sabitli).
 
 const PLUGIN_SINGLETON: String = "InappReviewPlugin"  # i18n-ok: Android singleton adı
 const STATE_PATH: String = "user://review_prompt.cfg"
-const MIN_HIGHEST_LEVEL: int = 6
+const MIN_HIGHEST_LEVEL: int = 4
 const MIN_GAP_SEC: int = 60 * 86400
 
 ## `InappReview` (Android) ya da test sahtesi (generate_review_info / launch_review_flow + iki sinyal); null = no-op.

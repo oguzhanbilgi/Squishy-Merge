@@ -729,16 +729,16 @@ func _test_release_gate_rules() -> void:
 func _test_current_project_state() -> void:
 	print("-- bu proje bugün: tek kaynaklar + BLOCKED (upload-ready DEĞİL)")
 	var canonical: String = String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PACKAGE_ID, ""))
-	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 8 (vc1–vc7 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
+	_c("project.godot: paket kimliği com.obappstudio.squishymerge (owner kararı, kalıcı), versionCode 9 (vc1–vc8 Play'de), versionName 0.8.5, gizlilik URL'i owner'ın ObAppStudio sayfası (2026-10-26)",
 		canonical == "com.obappstudio.squishymerge"
-		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 8
+		and int(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_CODE, 0)) == 9
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_VERSION_NAME, "")) == "0.8.5"
 		and String(ProjectSettings.get_setting(ReleaseReadiness.SETTING_PRIVACY_URL, "x")) == "https://oguzhanbilgi.github.io/obappstudio-legal/squishy-merge-privacy.html")
 	_c("QA / test kimliği com.obappstudio.squishymerge.qa — üretimden ayrı",
 		ReleaseReadiness.qa_package_id(canonical) == "com.obappstudio.squishymerge.qa"
 		and ReleaseReadiness.qa_package_id(canonical) != canonical)
 	var preset: Dictionary = {"name": "Android Release AAB", "export_path": "build/release/squishy_merge.aab",
-		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 8, "version/name": "",
+		"options": {"package/unique_name": "com.obappstudio.squishymerge", "version/code": 9, "version/name": "",
 			"gradle_build/export_format": 1, "architectures/arm64-v8a": true, "gradle_build/target_sdk": "",
 			"package/signed": true}}
 	var inputs: Dictionary = ReleaseReadiness.project_inputs(preset, "release")
@@ -784,7 +784,7 @@ func _test_current_project_state() -> void:
 		and bool(inputs["plugin_facade_patched"]) and bool(inputs["plugin_facade_tfat"])
 		and inputs["plugin_gma_version"] == "25.3.0" and inputs["plugin_known_defects"].is_empty()
 		and not _blocked_by(result, "CODE", "RequestConfiguration"))
-	_c("sürüm tek kaynağı: preset versionCode 8 = project.godot 8, versionName boş → 0.8.5",
+	_c("sürüm tek kaynağı: preset versionCode 9 = project.godot 9, versionName boş → 0.8.5",
 		int(inputs["version_code"]) == int(inputs["canonical_version_code"]) and inputs["version_name_preset"] == "")
 
 
@@ -1351,7 +1351,7 @@ func _test_review_prompt() -> void:
 		and FileAccess.file_exists("res://addons/InappReviewPlugin/bin/release/InappReviewPlugin-release.aar")
 		and FileAccess.file_exists("res://addons/InappReviewPlugin/bin/debug/InappReviewPlugin-debug.aar"))
 	var day: int = 86400
-	_c("due: 5 level bitmeden hayır, sonra ilk kez evet", not ReviewPrompt.due(5, 1000 * day, 0) and ReviewPrompt.due(6, 1000 * day, 0))
+	_c("due: 3 level bitmeden hayır, sonra ilk kez evet", not ReviewPrompt.due(3, 1000 * day, 0) and ReviewPrompt.due(4, 1000 * day, 0))
 	_c("due: 60 gün dolmadan hayır, 60. gün evet", not ReviewPrompt.due(20, 1000 * day, 941 * day)
 		and ReviewPrompt.due(20, 1000 * day, 940 * day))
 	if FileAccess.file_exists(ReviewPrompt.STATE_PATH):
@@ -1365,9 +1365,9 @@ func _test_review_prompt() -> void:
 	_c("kayıptan sonra sorulmaz", not prompt.maybe_request() and fake.generated == 0)
 	prompt.note_round(true, false)
 	_c("sonsuz / meydan okuma galibiyetinden sonra sorulmaz", not prompt.maybe_request() and fake.generated == 0)
-	SaveManager.data["highest_level_unlocked"] = 4
+	SaveManager.data["highest_level_unlocked"] = 3
 	prompt.note_round(true, true)
-	_c("ilk 5 level bitmeden sorulmaz", not prompt.maybe_request() and fake.generated == 0)
+	_c("ilk 3 level bitmeden sorulmaz", not prompt.maybe_request() and fake.generated == 0)
 	SaveManager.data["highest_level_unlocked"] = 12
 	prompt.note_round(true, true)
 	_c("level galibiyeti (12. level açık) → Google penceresi bir kez istendi", prompt.maybe_request()
