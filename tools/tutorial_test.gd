@@ -537,32 +537,31 @@ func _test_ready_completion() -> void:
 		FileAccess.get_file_as_bytes(SaveManager.SAVE_PATH) == bytes)
 	_c("tutorial_completed hâlâ bir kez", _events_named(&"tutorial_completed").size() == 1)
 
-	# İlk gün kuralı: tamamlanma günü GÜNLÜK SİSTEM KAPALI.
-	_c("aynı gün günlük ödüller HÂLÂ kilitli", not Onboarding.daily_rewards_unlocked())
-	_c("ilk gün bastırması bildiriliyor", Onboarding.is_first_day_suppressed())
-	_c("giriş ödülü alınamaz", not DailyReward.is_claimable())
-	var claim: Dictionary = DailyReward.claim_if_new_day()
-	_c("claim_if_new_day no-op", not bool(claim["claimed"]))
-	_c("Hamur ve seri değişmedi", SaveManager.dough() == dough_before
-		and SaveManager.daily_streak() == 0 and SaveManager.last_login_date() == "")
-	_c("ücretsiz sandık bloke", DailyRewards.claim_free_chest() == null)
-	_c("reklamlı sandık bloke", DailyRewards.grant_ad_chest(DAY_A) == null)
-	_c("reklamlı +150 bloke", not DailyRewards.grant_ad_dough(DAY_A))
-	_c("otomatik pencere due DEĞİL", not DailyRewards.popup_due())
-	_main.open_daily_rewards()
+	# vc10 (owner 2026-12-13): ilk gün kuralı kaldırıldı — tamamlanma günü günlük sistem AÇIK.
+	_c("aynı gün günlük ödüller AÇIK (vc10)", Onboarding.daily_rewards_unlocked())
+	_c("ilk gün bastırması yok", not Onboarding.is_first_day_suppressed())
+	_c("giriş ödülü alınabilir", DailyReward.is_claimable())
+	_c("ücretsiz sandık hazır", DailyRewards.free_chest_available())
+	var popup_was: bool = DailyRewards.auto_popup_enabled
+	DailyRewards.auto_popup_enabled = true
+	_c("otomatik pencere due (kabuğa dönünce açılacak)", DailyRewards.popup_due())
+	_main._maybe_auto_open_daily_rewards()
 	await get_tree().process_frame
-	_c("Mağaza/madalyon yolundan pencere açılmıyor", not _main._daily_rewards.visible)
+	_c("round ortasında (Level 1 board'u açık) otomatik pencere AÇILMAZ", not _main._daily_rewards.visible)
+	DailyRewards.auto_popup_enabled = popup_was
+	var claim: Dictionary = DailyReward.claim_if_new_day()
+	_c("tutorial günü +15 tam bir kez, seri 1", bool(claim["claimed"])
+		and SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH and SaveManager.daily_streak() == 1)
 
-	# Ertesi gün: normal günlük sistem sıfırdan başlar.
+	# Ertesi gün: günlük sistem açık, kotalar yenilenir.
 	DailyRewards.clock_override = DAY_B
 	DailyRewards.observe_day()
-	_c("ertesi gün günlük ödüller AÇILDI", Onboarding.daily_rewards_unlocked())
-	_c("ertesi gün giriş ödülü alınabilir", DailyReward.is_claimable())
-	var next_claim: Dictionary = DailyReward.claim_if_new_day()
-	_c("ertesi gün +15 tam bir kez", bool(next_claim["claimed"])
-		and SaveManager.dough() == dough_before + DailyReward.DAILY_DOUGH)
-	_c("seri 1. günden başladı", SaveManager.daily_streak() == 1)
-	_c("geriye dönük telafi YOK (tek +15)",
+	_c("ertesi gün günlük ödüller açık", Onboarding.daily_rewards_unlocked())
+	_c("ertesi gün ücretsiz sandık yenilendi", DailyRewards.free_chest_available())
+	DailyRewards.auto_popup_enabled = true
+	_c("ertesi gün pencere yeniden due", DailyRewards.popup_due())
+	DailyRewards.auto_popup_enabled = popup_was
+	_c("aynı gerçek günde ikinci +15 YOK",
 		not bool(DailyReward.claim_if_new_day()["claimed"]))
 	DailyRewards.clock_override = DAY_A
 	_c("saat geri alınsa da günlük yeniden kilitlenmez (efektif gün ileri)",
@@ -673,8 +672,8 @@ func _test_skip_path() -> void:
 	await get_tree().process_frame
 	_c("ATLA onboarding'i tamamladı", SaveManager.onboarding_completed())
 	_c("ATLA tamamlanma gününü de yazdı", SaveManager.onboarding_completed_day() == DAY_A)
-	_c("ATLA aynı ilk gün bastırmasını uyguladı", not Onboarding.daily_rewards_unlocked())
-	_c("ATLA ödül vermedi", SaveManager.dough() == 0 and SaveManager.daily_streak() == 0)
+	_c("ATLA sonrası günlük sistem açık (vc10, ilk gün kuralı yok)", Onboarding.daily_rewards_unlocked())
+	_c("ATLA'nın kendisi ödül vermedi", SaveManager.dough() == 0 and SaveManager.daily_streak() == 0)
 	_c("tutorial_skipped olayı bir kez", _events_named(&"tutorial_skipped").size() == 1)
 	_c("overlay kapandı", not _overlay().is_open())
 	_c("board oynanabilir (round sürüyor)", _board() != null
@@ -858,8 +857,8 @@ func _test_monetization_defer() -> void:
 	AgeGate.clock_override = ""
 	_c("yaş çözüldü -> rıza akışı ŞİMDİ başladı (reklamdan ÖNCE)", ads.consent_started()
 		and not _main.age_panel().visible)
-	_c("aynı gün günlük HÂLÂ kilitli (reklam != günlük)",
-		not Onboarding.daily_rewards_unlocked())
+	_c("aynı gün günlük açık (vc10: ilk gün kuralı yok)",
+		Onboarding.daily_rewards_unlocked())
 	await _frames(4)
 	_c("banner yuvası artık hesaplanıyor", UiKit.banner_slot() >= 0.0)
 

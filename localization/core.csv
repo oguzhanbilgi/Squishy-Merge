@@ -201,3 +201,5 @@ DAILY_LIMIT_REACHED,You've hit today's limit — it resets tomorrow.,"Bugünkü 
 DAILY_DOUGH_ADDED,+%d Dough added!,+%d Hamur eklendi!,¡+%d Masa añadida!,+%d Teig erhalten!,+%d Pâte ajoutée !,+%d Pasta aggiunta!,+%d Adonan masuk!
 NOTIF_DAILY_READY,Your daily reward is ready!,Günlük ödülün hazır!,¡Tu recompensa diaria está lista!,Deine tägliche Belohnung ist bereit!,Ta récompense du jour est prête !,La tua ricompensa giornaliera è pronta!,Hadiah harianmu sudah siap!
 NOTIF_CHANNEL_DAILY,Daily rewards,Günlük ödüller,Recompensas diarias,Tägliche Belohnungen,Récompenses du jour,Ricompense giornaliere,Hadiah harian
+NOTIF_CHALLENGE_READY,Today's challenge is ready: same pieces for everyone!,Bugünün meydan okuması hazır: herkes aynı parçalarla!,¡El desafío de hoy está listo: las mismas piezas para todos!,Die heutige Challenge ist bereit: gleiche Teile für alle!,Le défi du jour est prêt : les mêmes pièces pour tous !,La sfida di oggi è pronta: stessi pezzi per tutti!,Tantangan hari ini siap: keping yang sama untuk semua!
+NOTIF_CHANNEL_CHALLENGE,Daily challenge,Günlük meydan okuma,Desafío diario,Tägliche Challenge,Défi du jour,Sfida giornaliera,Tantangan harian

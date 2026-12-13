@@ -1022,31 +1022,31 @@ func _test_first_day_rule() -> void:
 	_c("A: ikinci complete false döndü (idempotent)",
 		not Onboarding.complete(Onboarding.SOURCE_TUTORIAL))
 
-	# A günü: onboarding tamam AMA günlük sistem hâlâ kapalı.
-	_c("A: tamamlanma gününde günlük HÂLÂ kilitli", not Onboarding.daily_rewards_unlocked())
-	_c("A: ilk gün bastırması bildiriliyor", Onboarding.is_first_day_suppressed())
+	# A günü (vc10, owner 2026-12-13): onboarding biter bitmez günlük sistem AÇIK — ilk gün kuralı kaldırıldı.
+	_c("A: tamamlanma gününde günlük AÇIK (vc10)", Onboarding.daily_rewards_unlocked())
+	_c("A: ilk gün bastırması yok", not Onboarding.is_first_day_suppressed())
+	_c("A: giriş ödülü alınabilir", DailyReward.is_claimable())
 	var claim: Dictionary = DailyReward.claim_if_new_day()
-	_c("A: giriş ödülü no-op (+15 YOK, seri 0)", not bool(claim["claimed"])
-		and SaveManager.dough() == 0 and SaveManager.daily_streak() == 0
-		and SaveManager.last_login_date() == "")
-	_c("A: is_claimable false", not DailyReward.is_claimable())
-	_c("A: ücretsiz sandık bloke", DailyRewards.claim_free_chest() == null)
-	_c("A: reklamlı sandık bloke", DailyRewards.grant_ad_chest(DAY_A) == null)
-	_c("A: reklamlı +150 bloke", not DailyRewards.grant_ad_dough(DAY_A))
-	_c("A: otomatik pencere due değil", not DailyRewards.popup_due())
-	_c("A: kotalar tüketilmedi (hepsi duruyor)",
-		int(DailyRewards.state()["remaining_total"]) == 6)
+	_c("A: +15 tam bir kez, seri 1. gün", bool(claim["claimed"])
+		and SaveManager.dough() == 15 and SaveManager.daily_streak() == 1)
+	_c("A: ikinci claim no-op", not bool(DailyReward.claim_if_new_day()["claimed"]))
+	_c("A: ücretsiz sandık hazır", DailyRewards.free_chest_available())
+	_c("A: reklamlı sandık 2/2 hazır", DailyRewards.ad_chests_remaining() == 2)
+	_c("A: +150 hazır", DailyRewards.ad_dough_available())
+	_c("A: otomatik pencere due", DailyRewards.popup_due())
+	_c("A: kotalar tam (6)", int(DailyRewards.state()["remaining_total"]) == 6)
 
-	# B günü: normal döngü SIFIRDAN başlar.
+	# B günü: seri devam eder (A'daki giriş "dün" olarak kuruluyor — giriş ödülü cihazın gerçek tarihine bakıyor).
 	DailyRewards.clock_override = DAY_B
 	DailyRewards.observe_day()
-	_c("B: günlük sistem açıldı", Onboarding.daily_rewards_unlocked())
-	_c("B: ilk gün bastırması bitti", not Onboarding.is_first_day_suppressed())
+	SaveManager.record_daily_login(_days_ago(1), 1)
+	_c("B: günlük sistem açık", Onboarding.daily_rewards_unlocked())
+	_c("B: ilk gün bastırması yok", not Onboarding.is_first_day_suppressed())
 	_c("B: giriş ödülü alınabilir", DailyReward.is_claimable())
 	var b_claim: Dictionary = DailyReward.claim_if_new_day()
-	_c("B: +15 tam bir kez", bool(b_claim["claimed"]) and SaveManager.dough() == 15)
-	_c("B: seri 1. günden başladı (geriye dönük telafi yok)",
-		SaveManager.daily_streak() == 1)
+	_c("B: +15 tam bir kez (A'nın +15'i üstüne)", bool(b_claim["claimed"]) and SaveManager.dough() == 30)
+	_c("B: seri 2. gün (A sayıldı)",
+		SaveManager.daily_streak() == 2)
 	_c("B: ikinci claim no-op", not bool(DailyReward.claim_if_new_day()["claimed"]))
 	_c("B: ücretsiz sandık hazır", DailyRewards.free_chest_available())
 	_c("B: reklamlı sandık 0/2 tüketilmiş", DailyRewards.ad_chests_remaining() == 2)
@@ -1063,7 +1063,7 @@ func _test_first_day_rule() -> void:
 	_c("B->A saat geri: günlük AÇIK kalır (efektif gün ileri)",
 		Onboarding.daily_rewards_unlocked())
 	_c("B->A saat geri: ikinci +15 yok",
-		not bool(DailyReward.claim_if_new_day()["claimed"]) and SaveManager.dough() == 15 + b_chest.dough())
+		not bool(DailyReward.claim_if_new_day()["claimed"]) and SaveManager.dough() == 30 + b_chest.dough())
 	_c("B->A saat geri: ücretsiz sandık hâlâ alınmış", not DailyRewards.free_chest_available())
 	DailyRewards.clock_override = DAY_B
 	_c("B'ye dönüş: ikinci sıfırlama yok", not DailyRewards.free_chest_available()

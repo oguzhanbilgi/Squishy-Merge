@@ -776,7 +776,10 @@ func refresh_weekly_event() -> void:
 	var goal: int = int(view["goal"])
 	var points: int = mini(int(view["points"]), goal)
 	_weekly.set_badge("%d/%d" % [points, goal])
-	_weekly.set_progress(float(points) / float(goal), UiTokens.GOLD)
+	# vc10: festival haftasında madalyon etiketi "FESTİVAL" + kırmızı halka (§5.13.1).
+	var festival: bool = bool(view.get("festival", false))
+	_weekly.set_label(Localization.t(String(view.get("home", WEEKLY_LABEL))))
+	_weekly.set_progress(float(points) / float(goal), Festival.ACCENT if festival else UiTokens.GOLD)
 	_weekly.attention().show_count(int(view["unseen"]))
 
 

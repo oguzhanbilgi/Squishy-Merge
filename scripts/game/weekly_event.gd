@@ -27,6 +27,9 @@ const KEY_EARNED: String = "earned"
 const KEY_TOTALS: String = "totals"
 ## Kazanılmış ama pencerede henüz görülmemiş rozetler (Ana Sayfa dikkat rozeti).
 const KEY_UNSEEN: String = "unseen"
+## vc10 (owner 2026-12-13, §5.13.1): festival haftalarında kazanılan rozetler, festival kimliği başına ({"lny2027": {bronze: n, ...}}).
+## Ömür boyu; hafta değişiminde silinmez. Eski dosyada yoksa boş (VERSION aynı — geriye uyumlu).
+const KEY_FESTIVAL: String = "festival"
 
 const MERGE_POINTS: int = 1
 const ROUND_POINTS: int = 10
@@ -67,7 +70,8 @@ static func _capped(id: StringName) -> int:
 # --- Kayıt bloğu (SAF) -----------------------------------------------------------------------
 
 static func default_block() -> Dictionary:
-	return {KEY_VERSION: VERSION, KEY_WEEK: "", KEY_DAYS: [], KEY_EARNED: [], KEY_TOTALS: {BRONZE: 0, SILVER: 0, GOLD: 0}, KEY_UNSEEN: []}
+	return {KEY_VERSION: VERSION, KEY_WEEK: "", KEY_DAYS: [], KEY_EARNED: [], KEY_TOTALS: {BRONZE: 0, SILVER: 0, GOLD: 0}, KEY_UNSEEN: [],
+		KEY_FESTIVAL: {}}
 
 
 ## Ham bloğu güvenli biçime indirir: bilinmeyen sürüm / sözlük değil → varsayılan; geçersiz gün / id / sayı düşer.
@@ -93,7 +97,26 @@ static func sanitize(raw: Variant) -> Dictionary:
 			var value: Variant = (src[KEY_TOTALS] as Dictionary).get(String(entry["id"]), (src[KEY_TOTALS] as Dictionary).get(entry["id"], 0))
 			if typeof(value) == TYPE_INT:
 				out[KEY_TOTALS][entry["id"]] = clampi(value, 0, TOTAL_CAP)
+	if src.get(KEY_FESTIVAL) is Dictionary:
+		var fest: Dictionary = src[KEY_FESTIVAL]
+		var fest_raw: Variant = fest.get(Festival.ID)
+		if fest_raw is Dictionary:
+			var counts: Dictionary = {}
+			for entry: Dictionary in MILESTONES:
+				var value: Variant = (fest_raw as Dictionary).get(String(entry["id"]), (fest_raw as Dictionary).get(entry["id"], 0))
+				counts[entry["id"]] = clampi(value, 0, TOTAL_CAP) if typeof(value) == TYPE_INT else 0
+			out[KEY_FESTIVAL][Festival.ID] = counts
 	return out
+
+
+## Festival rozet sayıları ({bronze, silver, gold} → int); hiç yoksa sıfırlar — SAF.
+static func festival_counts(block: Dictionary) -> Dictionary:
+	var counts: Dictionary = {BRONZE: 0, SILVER: 0, GOLD: 0}
+	var fest: Variant = (sanitize(block)[KEY_FESTIVAL] as Dictionary).get(Festival.ID)
+	if fest is Dictionary:
+		for id: StringName in counts.keys():
+			counts[id] = int((fest as Dictionary).get(id, 0))
+	return counts
 
 
 ## Bilinen rozet id'leri, eşik sırasıyla, yinelenmeden (metin).
@@ -139,6 +162,10 @@ static func apply_points(block: Dictionary, score: int) -> Dictionary:
 			if not (out[KEY_UNSEEN] as Array).has(id):
 				(out[KEY_UNSEEN] as Array).append(id)
 			out[KEY_TOTALS][entry["id"]] = mini(int(out[KEY_TOTALS][entry["id"]]) + 1, TOTAL_CAP)
+			if Festival.is_festival_week(String(out[KEY_WEEK])):
+				var fest: Dictionary = (out[KEY_FESTIVAL] as Dictionary).get(Festival.ID, {BRONZE: 0, SILVER: 0, GOLD: 0})
+				fest[entry["id"]] = mini(int(fest.get(entry["id"], 0)) + 1, TOTAL_CAP)
+				out[KEY_FESTIVAL][Festival.ID] = fest
 			fresh.append(entry["id"])
 	return {"block": out, "new": fresh}
 
@@ -194,15 +221,17 @@ static func days_left(day_key: String) -> int:
 	return DAYS_PER_WEEK - index if index >= 0 else 0
 
 
-## Ekran görünümü — SAF: {points, goal, days_left, unseen, milestones[{id, name, points, earned, total, fresh}], sources[...]}.
+## Ekran görünümü — SAF: {points, goal, days_left, unseen, milestones[{id, name, points, earned, total, fresh}], sources[...],
+## festival (bool), title, note, home}. vc10: festival haftasında başlık / not / madalyon etiketi / rozet adları festival metinleri.
 static func view(mission_state: Dictionary, block: Dictionary, day_key: String) -> Dictionary:
 	var current: Dictionary = rollover(block, day_key)
 	var score: int = points(mission_state, current)
 	var applied: Dictionary = apply_points(current, score)
 	var settled: Dictionary = applied["block"]
+	var festival: bool = Festival.is_festival_week(String(settled[KEY_WEEK]))
 	var rows: Array[Dictionary] = []
 	for entry: Dictionary in MILESTONES:
-		rows.append({"id": entry["id"], "name": entry["name"], "points": entry["points"],
+		rows.append({"id": entry["id"], "name": Festival.badge_name(entry["id"]) if festival else entry["name"], "points": entry["points"],
 			"earned": (settled[KEY_EARNED] as Array).has(String(entry["id"])),
 			"total": int(settled[KEY_TOTALS][entry["id"]]),
 			"fresh": (settled[KEY_UNSEEN] as Array).has(String(entry["id"]))})
@@ -211,6 +240,10 @@ static func view(mission_state: Dictionary, block: Dictionary, day_key: String) 
 		"goal": goal_points(),
 		"days_left": days_left(day_key),
 		"unseen": (settled[KEY_UNSEEN] as Array).size(),
+		"festival": festival,
+		"title": Festival.TITLE if festival else "WEV_TITLE",
+		"note": Festival.NOTE if festival else "WEV_NOTE",
+		"home": Festival.HOME_LABEL if festival else "WEV_HOME",
 		"milestones": rows,
 		"sources": [
 			_source("WEV_MERGES", "goal", Missions.progress_of(mission_state, &"weekly_merges"), _capped(&"weekly_merges"), MERGE_POINTS),

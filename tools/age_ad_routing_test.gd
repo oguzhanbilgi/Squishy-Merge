@@ -619,7 +619,7 @@ func _test_main_first_run() -> void:
 	await _settle(2)
 	_c("ilk güvenli kabuk (Harita): ZORUNLU yaş ekranı; UMP HENÜZ yok", _panel().visible and _main._active_tab == 1
 		and not m.consent_started() and fake.calls.is_empty())
-	_c("tutorial günü: günlük sistem kilitli (ilk gün kuralı değişmedi)", not Onboarding.daily_rewards_unlocked()
+	_c("tutorial günü: günlük sistem açık (vc10) ama yaş çözülmeden pencere AÇILMAZ", Onboarding.daily_rewards_unlocked()
 		and not _main._daily_rewards.visible)
 	var map: CanvasLayer = _main._screens[1]
 	var world_before: Rect2 = map.world_rect()

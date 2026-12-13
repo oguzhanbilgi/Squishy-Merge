@@ -17,7 +17,8 @@ const LOCK_ICON: String = "lock"
 
 
 ## `caption`: rozetin altındaki sayı metni (puan eşiği / "×3"). Rozet dairesi `holder` meta'sında (kutlama).
-static func make(id: StringName, name_key: String, earned: bool, caption: String) -> VBoxContainer:
+## vc10: `festival` true → Festival tonları (kırmızı / altın fener, ejder).
+static func make(id: StringName, name_key: String, earned: bool, caption: String, festival: bool = false) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "Badge_%s" % String(id)  # i18n-ok düğüm adı
 	box.add_theme_constant_override("separation", 2)
@@ -33,7 +34,7 @@ static func make(id: StringName, name_key: String, earned: bool, caption: String
 	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = TINTS[id] if earned else LOCKED_TINT
+	style.bg_color = (Festival.tint(id) if festival else TINTS[id]) if earned else LOCKED_TINT
 	style.set_corner_radius_all(int(SIZE * 0.5))
 	style.set_border_width_all(6)
 	style.border_color = Color.WHITE if earned else LOCKED_RING

@@ -514,10 +514,17 @@ func _refresh_weekly_badges() -> void:
 	for child in _weekly_row.get_children():
 		_weekly_row.remove_child(child)
 		child.queue_free()
-	var totals: Dictionary = WeeklyEvent.load_block()[WeeklyEvent.KEY_TOTALS]
+	var block: Dictionary = WeeklyEvent.load_block()
+	var totals: Dictionary = block[WeeklyEvent.KEY_TOTALS]
 	for entry: Dictionary in WeeklyEvent.MILESTONES:
 		var total: int = int(totals[entry["id"]])
 		_weekly_row.add_child(WeeklyBadge.make(entry["id"], String(entry["name"]), total > 0, "x%d" % total if total > 0 else "-"))
+	# vc10 (§5.13.1): festival fenerleri — yalnız en az biri kazanıldıysa, aynı satırda festival tonuyla.
+	var fest: Dictionary = WeeklyEvent.festival_counts(block)
+	for entry: Dictionary in WeeklyEvent.MILESTONES:
+		var count: int = int(fest[entry["id"]])
+		if count > 0:
+			_weekly_row.add_child(WeeklyBadge.make(entry["id"], Festival.badge_name(entry["id"]), true, "x%d" % count, true))
 
 
 func _build_stats() -> void:

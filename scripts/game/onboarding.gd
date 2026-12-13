@@ -11,13 +11,13 @@ extends RefCounted
 ## UI'lara dağılsaydı biri unutulurdu; hepsi `daily_rewards_unlocked()`
 ## okuyor.
 ##
-## ÜRÜN KURALI (owner kararı, M8.10):
-##   yeni oyuncu tutorial'ı bitirdiği TAKVİM GÜNÜ günlük ödül sistemi
-##   KAPALIDIR — +15 giriş ödülü yok, seri ilerlemez, otomatik pencere
-##   açılmaz, ücretsiz/reklamlı sandık ve +150 Hamur yok, Ana Sayfa
-##   madalyonu ve Mağaza bölümü görünmez. Kaçırılan ödül SONRADAN da
-##   verilmez (geriye dönük telafi yok). Ertesi yerel günde sistem
-##   sıfırdan başlar: seri 1. gün, +15, tek otomatik pencere, tam kotalar.
+## ÜRÜN KURALI (owner kararı 2026-12-13, vc10 — önceki M8.10 "ilk gün kuralı" KALDIRILDI):
+##   günlük ödül sistemi onboarding bittiği AN açılır — tutorial'ın bitirildiği
+##   gün de +15 giriş ödülü, seri 1. gün, otomatik pencere, ücretsiz/reklamlı
+##   sandık ve +150 Hamur vardır. Gerekçe: yeni oyuncu 1. gün hiçbir günlük ödül
+##   görmüyordu; 1. gün geri dönüşü için ilk günü boş bırakmamak.
+##   Korunan tek şey saat koruması: tamamlanma günü efektif günden İLERİDEYSE
+##   (bozuk ya da elle düzenlenmiş kayıt) sistem kapalı kalır.
 ##
 ## ESKİ KAYITLAR: `onboarding_completed` true ama `onboarding_completed_day`
 ## boşsa oyuncu "yerleşik" sayılır ve HİÇBİR bastırma uygulanmaz — bugünün
@@ -62,29 +62,29 @@ static func complete(source: String = SOURCE_TUTORIAL, context: Dictionary = {})
 	return true
 
 
-## GÜNLÜK ÖDÜLLER sistemi şu an açık mı? İlk gün kuralının TEK kapısı.
+## GÜNLÜK ÖDÜLLER sistemi şu an açık mı? Tek kapı.
 ##
-##   onboarding bitmedi                       -> kapalı (M8.9-02 davranışı)
-##   tamamlanma günü boş (eski/yerleşik kayıt) -> AÇIK (bastırma yok, §14)
-##   efektif gün <= tamamlanma günü           -> kapalı (ilk gün kuralı)
-##   efektif gün  > tamamlanma günü           -> açık
+##   onboarding bitmedi                        -> kapalı (M8.9-02 davranışı)
+##   tamamlanma günü boş (eski/yerleşik kayıt)  -> açık (§14)
+##   efektif gün >= tamamlanma günü            -> açık (vc10: tamamlanma günü dahil)
+##   efektif gün  < tamamlanma günü            -> kapalı (gelecek tarihli kayıt; ödül sızmaz)
 ##
 ## Efektif gün `DailyRewards.day_key()`: cihaz saati geri alınırsa görülen en
-## yeni günün gerisine DÜŞMEZ, yani ertesi güne geçtikten sonra saati geri
-## almak günlük sistemi yeniden kilitlemez (§17).
+## yeni günün gerisine DÜŞMEZ (§17).
 static func daily_rewards_unlocked() -> bool:
 	if not SaveManager.onboarding_completed():
 		return false
 	var day: String = SaveManager.onboarding_completed_day()
 	if day.is_empty():
 		return true
-	return DailyRewards.day_key() > day
+	return DailyRewards.day_key() >= day
 
 
-## Bugün "tutorial gününde bastırma" yüzünden mi kapalı (pencere/rozet
-## metinleri ayırt edebilsin diye; kayda dokunmaz).
+## Günlük sistem "henüz gelmemiş bir tamamlanma günü" yüzünden mi kapalı (gelecek tarihli kayıt: saat ileri alınıp tutorial
+## bitirilmiş, sonra geri alınmış). Ana Sayfa karosu bu durumda "YARIN" gösterir. vc10 (owner 2026-12-13) öncesinde bu,
+## tutorial gününün kendisini de kapsıyordu (ilk gün kuralı, kaldırıldı). Kayda dokunmaz.
 static func is_first_day_suppressed() -> bool:
 	if not SaveManager.onboarding_completed():
 		return false
 	var day: String = SaveManager.onboarding_completed_day()
-	return not day.is_empty() and DailyRewards.day_key() <= day
+	return not day.is_empty() and DailyRewards.day_key() < day

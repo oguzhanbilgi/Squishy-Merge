@@ -23,6 +23,7 @@ var _center: Control
 var _dim: ColorRect
 var _anchor: CenterContainer
 var _view: Dictionary = {}
+var _note: Label
 
 
 func _ready() -> void:
@@ -49,6 +50,7 @@ func _ready() -> void:
 	body.add_child(_sources)
 	var note := UiKit.label(Localization.t(NOTE), &"LabelCaption", HORIZONTAL_ALIGNMENT_CENTER)
 	note.name = "Note"
+	_note = note
 	note.add_theme_font_size_override("font_size", 16)
 	note.add_theme_color_override("font_color", UiTokens.TEXT_SECONDARY)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -97,6 +99,13 @@ func _build_hero(hero: VBoxContainer) -> void:
 ## `WeeklyEvent.view` görünümünü çizer.
 func present(view_data: Dictionary) -> void:
 	_view = view_data.duplicate(true)
+	# vc10: festival haftasında başlık / not festival metni (tek pencere, aynı düzen).
+	var festival: bool = bool(_view.get("festival", false))
+	var ribbon: Control = _frame.get_meta(&"ribbon", null)
+	if ribbon != null and ribbon.has_meta(&"title_label"):
+		(ribbon.get_meta(&"title_label") as Label).text = Localization.t(String(_view.get("title", TITLE)))
+	if _note != null:
+		_note.text = Localization.t(String(_view.get("note", NOTE)))
 	_points.text = "%d / %d" % [mini(int(_view["points"]), int(_view["goal"])), int(_view["goal"])]
 	var days: int = int(_view["days_left"])
 	_time.text = Localization.t(LAST_DAY) if days <= 1 else Localization.t(DAYS_LEFT, [days])
@@ -105,7 +114,8 @@ func present(view_data: Dictionary) -> void:
 		_badges.remove_child(child)
 		child.queue_free()
 	for milestone: Dictionary in _view["milestones"]:
-		_badges.add_child(WeeklyBadge.make(milestone["id"], String(milestone["name"]), bool(milestone["earned"]), str(int(milestone["points"]))))
+		_badges.add_child(WeeklyBadge.make(milestone["id"], String(milestone["name"]), bool(milestone["earned"]), str(int(milestone["points"])),
+			festival))
 	for child in _sources.get_children():
 		_sources.remove_child(child)
 		child.queue_free()

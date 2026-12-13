@@ -125,6 +125,14 @@ func _setup_ready_player(claimed: bool) -> void:
 	SaveManager.data["notifications_enabled"] = true
 	SaveManager.data["daily_rewards"] = {"day_key": "2027-03-10", "free_chest_claimed": claimed,
 		"ad_chests_claimed": 0, "dough_ad_claimed": false, "popup_seen_day": "", "last_seen_day_key": "2027-03-10"}
+	SaveManager.data["daily_challenge"] = DailyChallenge.default_block()
+
+
+## vc10: bugünün meydan okuması tamamlandı mı (kayıt bloğu).
+func _set_challenge_done(day: String) -> void:
+	var block: Dictionary = DailyChallenge.default_block()
+	block[DailyChallenge.KEY_COMPLETED] = day
+	SaveManager.data["daily_challenge"] = block
 
 
 func _plan_rules() -> void:
@@ -137,8 +145,33 @@ func _plan_rules() -> void:
 	_c("sandık alındı → kur, yarın 19:00 (33 sa) (%s)" % str(p), bool(p["schedule"]) and int(p["delay"]) == 33 * 3600)
 	SaveManager.data["onboarding_completed_day"] = "2027-03-10"
 	p = DailyReminder.plan()
-	_c("tutorial günü (günlük sistem kilitli) → yarın 19:00 (%s)" % str(p),
+	_c("tutorial günü, sandık alındı → yarın 19:00 (%s)" % str(p),
 		bool(p["schedule"]) and int(p["delay"]) == 33 * 3600)
+	_setup_ready_player(false)
+	SaveManager.data["onboarding_completed_day"] = "2027-03-10"
+	p = DailyReminder.plan()
+	_c("vc10: tutorial günü sandık AÇIK → bugün 19:00 (ilk gün kuralı yok) (%s)" % str(p),
+		bool(p["schedule"]) and int(p["delay"]) == 9 * 3600)
+	# vc10: Meydan Okuma hatırlatıcısı (13:00).
+	_setup_ready_player(false)
+	var c: Dictionary = DailyReminder.challenge_plan()
+	_c("meydan okuma açık, 10:00 → bugün 13:00 (3 sa) (%s)" % str(c), bool(c["schedule"]) and int(c["delay"]) == 3 * 3600)
+	_set_challenge_done("2027-03-10")
+	c = DailyReminder.challenge_plan()
+	_c("meydan okuma bugün bitti → yarın 13:00 (27 sa) (%s)" % str(c), bool(c["schedule"]) and int(c["delay"]) == 27 * 3600)
+	_set_challenge_done("2027-03-09")
+	c = DailyReminder.challenge_plan()
+	_c("dün bitti, bugün açık → bugün 13:00 (%s)" % str(c), bool(c["schedule"]) and int(c["delay"]) == 3 * 3600)
+	DailyReminder.clock_override = _at(2027, 3, 10, 11, 30)
+	c = DailyReminder.challenge_plan()
+	_c("11:30, 13:00'a 2 sa'ten az → yarın 13:00 (25,5 sa) (%s)" % str(c), int(c["delay"]) == 25 * 3600 + 1800)
+	DailyReminder.clock_override = _at(2027, 3, 10, 10)
+	SaveManager.data["notifications_enabled"] = false
+	_c("meydan okuma: Bildirimler kapalı → kurulmaz", not bool(DailyReminder.challenge_plan()["schedule"]))
+	SaveManager.data["notifications_enabled"] = true
+	SaveManager.data["onboarding_completed"] = false
+	_c("meydan okuma: onboarding bitmedi → kurulmaz", not bool(DailyReminder.challenge_plan()["schedule"]))
+	SaveManager.data["onboarding_completed"] = true
 	SaveManager.data["onboarding_completed_day"] = ""
 	SaveManager.data["notifications_enabled"] = false
 	_c("Bildirimler kapalı → kurulmaz", not bool(DailyReminder.plan()["schedule"]))
@@ -156,14 +189,22 @@ func _one_pending() -> void:
 	add_child(reminder)
 	var fake := FakeScheduler.new()
 	reminder.use_scheduler(fake)
-	_c("kanal bir kez kuruldu, adı oyun dilinde (%s)" % str(fake.channels), fake.channels.size() == 1
+	_c("iki kanal bir kez kuruldu, adları oyun dilinde (%s)" % str(fake.channels), fake.channels.size() == 2
 		and String(fake.channels[0].get("channel_id", "")) == DailyReminder.CHANNEL_ID
-		and String(fake.channels[0].get("channel_name", "")) == Localization.t("NOTIF_CHANNEL_DAILY"))
-	_c("başlatmada tek hatırlatıcı kuruldu", fake.pending.size() == 1 and reminder.has_pending())
+		and String(fake.channels[0].get("channel_name", "")) == Localization.t("NOTIF_CHANNEL_DAILY")
+		and String(fake.channels[1].get("channel_id", "")) == DailyReminder.CHALLENGE_CHANNEL_ID
+		and String(fake.channels[1].get("channel_name", "")) == Localization.t("NOTIF_CHANNEL_CHALLENGE"))
+	_c("başlatmada tür başına tek hatırlatıcı (ödül + meydan okuma)", fake.pending.size() == 2 and reminder.has_pending()
+		and reminder.has_challenge_pending())
 	for i in 3:
 		reminder.refresh()
-	_c("3 refresh sonra yine TEK bekleyen; her kurulumdan önce iptal (kurulum %d, iptal %d)" % [fake.schedules,
-		fake.cancels], fake.pending.size() == 1 and fake.schedules == 4 and fake.cancels == 4)
+	_c("3 refresh sonra yine tür başına TEK bekleyen; her kurulumdan önce iptal (kurulum %d, iptal %d)" % [fake.schedules,
+		fake.cancels], fake.pending.size() == 2 and fake.schedules == 8 and fake.cancels == 8)
+	var ch: NotificationData = fake.pending.get(DailyReminder.CHALLENGE_NOTIFICATION_ID)
+	_c("meydan okuma içeriği: id / kanal / Türkçe metin / başlık / 3 sa gecikme", ch != null
+		and ch.get_channel_id() == DailyReminder.CHALLENGE_CHANNEL_ID
+		and ch.get_content() == "Bugünün meydan okuması hazır: herkes aynı parçalarla!"
+		and ch.get_title() == "Squishy Merge" and ch.get_delay() == 3 * 3600)
 	var data: NotificationData = fake.pending.get(DailyReminder.NOTIFICATION_ID)
 	_c("içerik: id / kanal / Türkçe metin / başlık uygulama adı / 9 sa gecikme / varsayılan ikon", data != null
 		and data.get_channel_id() == DailyReminder.CHANNEL_ID and data.get_content() == "Günlük ödülün hazır!"
@@ -178,10 +219,15 @@ func _one_pending() -> void:
 	_setup_ready_player(true)
 	reminder.refresh()
 	data = fake.pending.get(DailyReminder.NOTIFICATION_ID)
-	_c("sandık alındı → bekleyen yarın 19:00'a kaydı (33 sa)", fake.pending.size() == 1 and data.get_delay() == 33 * 3600)
+	_c("sandık alındı → ödül hatırlatıcısı yarın 19:00'a kaydı (33 sa)", fake.pending.size() == 2 and data.get_delay() == 33 * 3600)
+	_set_challenge_done("2027-03-10")
+	reminder.refresh()
+	ch = fake.pending.get(DailyReminder.CHALLENGE_NOTIFICATION_ID)
+	_c("meydan okuma bitti → meydan okuma hatırlatıcısı yarın 13:00'e kaydı (27 sa)", ch != null and ch.get_delay() == 27 * 3600)
 	fake.permission = false
 	reminder.refresh()
-	_c("izin yok → bekleyen iptal, yenisi kurulmadı", fake.pending.is_empty() and not reminder.has_pending())
+	_c("izin yok → iki bekleyen de iptal, yenisi kurulmadı", fake.pending.is_empty() and not reminder.has_pending()
+		and not reminder.has_challenge_pending())
 	reminder.queue_free()
 
 
@@ -204,14 +250,14 @@ func _settings_toggle() -> void:
 		row = row.get_parent()
 	_c("satır var: başlık oyun dilinde, anahtar kayıttaki değerle açık", row != null and toggle.button_pressed
 		and String((row.get_meta(&"title_label") as Label).text) == Localization.t("SET_NOTIFICATIONS"))
-	_c("açılışta tek bekleyen", fake.pending.size() == 1)
+	_c("açılışta tür başına tek bekleyen (2)", fake.pending.size() == 2)
 	toggle.button_pressed = false
 	_c("anahtar KAPALI → kayda yazıldı (dosyada da), bekleyen iptal, yenisi yok", not SaveManager.notifications_enabled()
 		and _file_value("notifications_enabled") == false and fake.pending.is_empty())
 	reminder.refresh()
 	_c("kapalıyken refresh de kurmaz", fake.pending.is_empty())
 	toggle.button_pressed = true
-	_c("anahtar AÇIK → yeniden tek bekleyen", SaveManager.notifications_enabled() and fake.pending.size() == 1)
+	_c("anahtar AÇIK → yeniden tür başına tek bekleyen (2)", SaveManager.notifications_enabled() and fake.pending.size() == 2)
 	panel.close_panel()
 	panel.queue_free()
 	reminder.queue_free()

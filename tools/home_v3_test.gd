@@ -135,19 +135,16 @@ func _exit_tree() -> void:
 
 func _daily_entry() -> void:
 	print("-- A: Günlük girişi — sessiz ölü dokunuş yok (owner bulgusu, Issue #1 §4)")
-	# A1 — ilk gün: tutorial BUGÜN (THU) bitti → M8.10 ilk gün kuralı (GAME_DESIGN §12.3, KİLİTLİ) günlük sistemi kapatır.
+	# A1 — tutorial BUGÜN (THU) bitti. vc10 (owner 2026-12-13): ilk gün kuralı kaldırıldı — günlük sistem AÇIK (GAME_DESIGN §12.3).
 	await _boot({"onboarding_completed_day": THU})
 	var home: CanvasLayer = _main._screens[0]
 	var entry: Control = _daily_node(home)
-	_c("A1 ilk gün: kural gerçekten etkin (Onboarding.daily_rewards_unlocked() = false)",
-		not Onboarding.daily_rewards_unlocked())
+	_c("A1 tutorial günü: günlük sistem açık (vc10; Onboarding.daily_rewards_unlocked() = true)",
+		Onboarding.daily_rewards_unlocked())
 	_c("A1 Ana Sayfa'da Günlük girişi var ve görünür ('Daily' düğümü)", entry != null and entry.is_visible_in_tree())
 	if entry == null:
 		_sections_done += 1
 		return
-	var dough0: int = SaveManager.dough()
-	var streak0: int = SaveManager.daily_streak()
-	var daily0: Dictionary = (SaveManager.data.get("daily_rewards", {}) as Dictionary).duplicate(true)
 	var enabled: bool = not (entry is BaseButton and (entry as BaseButton).disabled)
 	var texts: String = _texts(entry)
 	await _tap(entry)
@@ -158,9 +155,8 @@ func _daily_entry() -> void:
 	# ne kilidini gösterir — bu kontrol orada hâlâ açık FAIL (taban farkı korunur).
 	_c("A1 ilk gün: görünen giriş SESSİZ ÖLÜ DEĞİL — dokunuş pencereyi açar YA DA giriş kilidini açıkça gösterir "
 		+ "(pasif + 'YARIN')", opened or (not enabled and texts.contains("YARIN")))
-	_c("A1 ilk gün: kilitli kural korunur — pencere AÇILMAZ (GAME_DESIGN §12.3), ödül / seri / kota değişmez",
-		not opened and SaveManager.dough() == dough0 and SaveManager.daily_streak() == streak0
-		and (SaveManager.data.get("daily_rewards", {}) as Dictionary) == daily0)
+	_c("A1 tutorial günü: dokunuş GÜNLÜK ÖDÜLLER penceresini açar (vc10), etkin giriş",
+		opened and enabled)
 	if opened:
 		_main._daily_rewards.close_popup()
 		await _wait_settled()
@@ -270,7 +266,7 @@ func _daily_states() -> void:
 	var today: String = Time.get_date_string_from_system()
 	# [fikstür, durum, cipler, etkin, "!" + hale, açıklama]
 	var specs: Array = [
-		[{"onboarding_completed_day": THU}, &"locked", ["YARIN"], false, false, "ilk gün (kural)"],
+		[{"onboarding_completed_day": "2026-10-02"}, &"locked", ["YARIN"], false, false, "gelecek tarihli tamamlanma günü"],
 		[{"last_login_date": "2026-01-01"}, &"login", ["HAZIR"], true, true, "giriş ödülü bekliyor (seri bugün alınmadı)"],
 		[{}, &"free_chest", ["3", "HAZIR"], true, true, "ücretsiz sandık hazır"],
 		[{"daily_rewards": _daily_fixture(true, 1, false)}, &"free_taken", ["3"], true, false,
@@ -306,7 +302,8 @@ func _daily_states() -> void:
 	_c("B karo başlığı tek kelime 'GÜNLÜK' (K10; pencere başlığı GÜNLÜK ÖDÜLLER aynen)",
 		(_main._screens[0].daily_card() as FeatureTile).title_text() == "GÜNLÜK")
 	# Ertesi güne öne dönüş: kilitli karo Ana Sayfa'dan ayrılmadan açılır (inceleme bulgusu — bayat kilit ölü düğme olurdu).
-	await _boot({"onboarding_completed_day": THU})
+	# vc10: kilit yalnız gelecek tarihli tamamlanma gününde kalır; o gün gelince açılmalı.
+	await _boot({"onboarding_completed_day": "2026-10-02"})
 	var home_r: CanvasLayer = _main._screens[0]
 	var was_locked: bool = home_r.daily_state() == &"locked" and not home_r.daily_card().is_enabled()
 	DailyRewards.clock_override = "2026-10-02"

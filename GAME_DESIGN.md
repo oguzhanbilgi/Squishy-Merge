@@ -553,10 +553,10 @@ tier'lara uygulanır.
   üst bölgesinde "N. GÜN · +15 HAMUR · ALINDI" + seri şeridi olarak
   gösterilir; eski ayrı giriş ödülü penceresi kaldırıldı. Ödül pencereden
   ÖNCE tek işlemle (`DailyReward.claim_if_new_day`) yazılır; pencere yalnız
-  gösterir, kapatıp açmak ikinci +15 vermez. **Onboarding tamamlanmadan VE
-  tutorial'ın bitirildiği takvim GÜNÜNDE giriş ödülü işlemi HİÇ çalışmaz**
-  (M8.10 ilk gün kuralı, §12.3) — Hamur, seri, tarih değişmez, geriye dönük
-  telafi yok; ilk işlem tamamlanma gününden SONRAKİ ilk yerel günde.
+  gösterir, kapatıp açmak ikinci +15 vermez. **Onboarding tamamlanmadan giriş
+  ödülü işlemi HİÇ çalışmaz.** vc10 (owner kararı 2026-12-13): tutorial'ın
+  bitirildiği gün de çalışır — ilk +15 ve seri 1. gün tamamlanma gününde (eski
+  M8.10 ilk gün kuralı kaldırıldı, §12.3).
 
 ### 5.4.1 Günlük ödüller — GÜNLÜK ÖDÜLLER (M8.9-02, owner kararı, KİLİTLİ)
 
@@ -618,6 +618,11 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
   sonuç ekranı kapanıp** kabuğa dönülünce (oyun / reklam / pencere açıkken sorulmaz; o an
   uygun değilse bir sonraki sonuç kapanışında). "Soruldu" kayıtta; reddedilirse yeniden sorulmaz.
 - **Ayarlar → Bildirimler** anahtarı (varsayılan açık): kapalı → bekleyen iptal, yenisi kurulmaz.
+- **vc10 — ikinci bildirim (owner kararı 2026-12-13): "Bugünün meydan okuması hazır: herkes aynı parçalarla!"**
+  Ayrı kimlik (1908) ve ayrı kanal ("Günlük meydan okuma"); saat yerel **13:00**. Bugünün meydan okuması bittiyse
+  yarın 13:00; değilse bugün 13:00 en az 2 saat uzaktaysa bugün, yoksa yarın. Aynı desen: tür başına en fazla BİR
+  bekleyen, arka plana geçişte kurulur, öne dönüşte iptal + yeniden kurulur; tekrarlayan bildirim yok (oyuncu hiç
+  dönmezse en çok 1 ödül + 1 meydan okuma bildirimi). Aynı Ayarlar anahtarı ve aynı izin akışı. `DailyReminder.challenge_plan()`.
 - **Play izinleri:** eklenti AAR'ının bildirdiği kısıtlı iki izin **SCHEDULE_EXACT_ALARM** ve
   **REQUEST_IGNORE_BATTERY_OPTIMIZATIONS** birleşik manifest'ten silinir (`addons/squishy_release`,
   `tools:node="remove"`); hatırlatıcı kesin olmayan alarmla gelir (birkaç dakika kayabilir).
@@ -1532,6 +1537,13 @@ Yeni sunucu ve yeni oyun modu yok; mevcut görev ve meydan okuma ilerlemesini ha
 - **Giriş:** Ana Sayfa'da SANDIK'ın altında ETKİNLİK madalyonu (`N/400` + halka, görülmemiş rozet sayısı). Onboarding bitmeden gizli.
 - **Hafta sonu:** `settle` önce kayıtlı görev haftasının puanını işler, sonra haftayı ilerletir; uygulama kapalıyken hafta geçse de kazanılmış rozet kaybolmaz.
 - **Kayıt:** `user://weekly_event.cfg` + `.bak`; oyun kaydından ayrı. Bozuk dosya yedekten onarılır, oyun kaydını etkilemez.
+- **§5.13.1 Ay Yeni Yılı Festivali (vc10, owner kararı 2026-12-13 — mevcut görsellerle):** pencere **2027-02-01 – 2027-02-14**
+  (yerel takvim; tam iki görev haftası, `Festival` sabitleri tek yer). Bu iki haftada Haftalık Etkinlik festival kılığına girer:
+  başlık "AY YENİ YILI", Ana Sayfa madalyonu "FESTİVAL" + kırmızı halka, rozet adları **Kırmızı Fener / Altın Fener / Ejder Feneri**
+  (100 / 250 / 400 — eşikler, puan kuralları ve tavan AYNEN), rozet tonları kırmızı-altın. Festival haftasında kazanılan rozetler
+  `weekly_event.cfg` içinde ayrıca sayılır (`festival` → `lny2027`, geriye uyumlu) ve Profil'de festival tonuyla `xN` görünür.
+  **Ödül yine YALNIZ kozmetik** — Hamur, güç, XP, sandık, yıldız ve satın alma ürünlerine dokunmaz. Yeni sanat yok. Festival bitince
+  normal haftalık etkinliğe döner; kazanılan fenerler kalır. Play promosyon içeriği bu etkinliğe bağlanır (Play yazımı, owner onayı).
 - **Ulaşılabilirlik (2026-11-05, bot + oyuncu tipi tahmini, insan verisi değil):** yeni oyuncu tek oturumda Bronz; 3 gün 2'şer tur + 2 meydan okuma Gümüş; 5 gün 2'şer tur + 4 meydan okuma tam 400 ile Altın. Kapalı test verisi gelince yeniden bakılır.
 
 ## 6. Ses tasarımı
@@ -1958,7 +1970,15 @@ yeniden yerleştirmez, monetizasyon bir sonraki güvenli geçişte (kabuk ekran�
 ya da yeni round) açılır. Bu erteleme GEÇİCİ bir sunum bayrağıdır, kayda
 yazılmaz.
 
-**İlk gün kuralı (owner kararı, KİLİTLİ):** tutorial'ın bitirildiği takvim
+**vc10 — İLK GÜN KURALI KALDIRILDI (owner kararı 2026-12-13):** günlük ödül
+sistemi onboarding biter bitmez açılır; tutorial günü de giriş ödülü, seri,
+otomatik pencere (ilk güvenli kabukta; yaş ekranı ve diğer pencereler önce),
+sandıklar ve +150 vardır. Gerekçe: yeni oyuncu 1. gün hiçbir günlük ödül
+görmüyordu (13 Ara değerlendirmesi: 7 gün aktif çok düşük). Kapı yine
+`Onboarding.daily_rewards_unlocked()`; tamamlanma günü efektif günden ilerideyse
+(gelecek tarihli kayıt) kapalı kalır. Aşağıdaki eski kural yalnız tarihçedir.
+
+~~İlk gün kuralı (owner kararı, M8.10):~~ tutorial'ın bitirildiği takvim
 gününde GÜNLÜK ÖDÜL SİSTEMİNİN TAMAMI kapalıdır — +15 giriş ödülü yok, seri
 ilerlemez, otomatik pencere açılmaz, ücretsiz/reklamlı sandık ve reklamlı
 +150 yok, Mağaza bölümü gizli, Ana Sayfa GÜNLÜK karosu (TASK/058; önce madalyon) görünür ama
