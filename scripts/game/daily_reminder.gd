@@ -3,6 +3,8 @@ extends Node
 ## Günlük ödül hatırlatıcısı (owner kararı 2026-10-28 — GAME_DESIGN §5.4.2): "günlük ödülün hazır" yerel bildirimi.
 ## vc10 (owner kararı 2026-12-13): İKİNCİ bildirim "bugünün meydan okuması hazır" — ayrı kimlik + ayrı kanal, yerel 13:00;
 ## aynı desen: her tür için en fazla BİR bekleyen, tekrar eden bildirim YOK (oyuncu hiç dönmezse en çok 1 + 1).
+## vc11 (2026-12-20): GERİ GETİRME — son oturumdan 3 ve 7 gün sonra, yerel 19:00, birer kez (`COMEBACKS`); oyun her
+## açıldığında / arka plana geçtiğinde ileri kayar, yani yalnız gerçekten dönmeyen oyuncuya gider (toplam en çok 4).
 ## Main sahibi (autoload DEĞİL); Android eklentisi (`NotificationScheduler`, godot-notification-scheduler v5.2) yalnız
 ## singleton varken kurulur — masaüstü / headless'ta her şey sessiz no-op (kayda da dokunulmaz).
 ##
@@ -25,6 +27,12 @@ const REMIND_HOUR: int = 19
 const CHALLENGE_NOTIFICATION_ID: int = 1908
 const CHALLENGE_CHANNEL_ID: String = "daily_challenge"  # i18n-ok: kanal kimliği
 const CHALLENGE_HOUR: int = 13
+## vc11: geri getirme bildirimleri (günlük ödül kanalı). Metinler doğru kalmalı: 3 gün sonra ücretsiz sandık kesin açık;
+## 7 gün sonra kesin yeni bir etkinlik haftası başlamıştır.
+const COMEBACKS: Array[Dictionary] = [
+	{"id": 1909, "days": 3, "text": "NOTIF_COMEBACK_CHEST"},
+	{"id": 1910, "days": 7, "text": "NOTIF_COMEBACK_EVENT"},
+]
 ## Bugünün 19:00'ı bundan yakınsa yarına kayar (2 saat).
 const MIN_LEAD_SEC: int = 2 * 3600
 const DAY_SEC: int = 86400
@@ -38,6 +46,7 @@ var _scheduler: Object = null
 var _ready_to_schedule: bool = false
 var _pending: bool = false
 var _challenge_pending: bool = false
+var _comeback_pending: int = 0
 
 
 func _ready() -> void:
@@ -88,6 +97,11 @@ func has_challenge_pending() -> bool:
 	return _challenge_pending
 
 
+## vc11: bekleyen geri getirme bildirimi sayısı.
+func comeback_pending() -> int:
+	return _comeback_pending
+
+
 # --- Kurallar (yalnız okur) -----------------------------------------------------------
 
 static func local_now() -> Dictionary:
@@ -131,6 +145,17 @@ static func challenge_plan() -> Dictionary:
 	return {"schedule": true, "delay": delay_seconds(local_now(), done, CHALLENGE_HOUR), "reason": "done" if done else "open"}
 
 
+## vc11: geri getirme planı — aynı kapılar (Ayarlar anahtarı, onboarding): [{id, text, delay (sn)}] ya da boş.
+static func comeback_plan() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not SaveManager.notifications_enabled() or not Onboarding.is_completed():
+		return out
+	var tomorrow: int = delay_seconds(local_now(), true)   # yarın 19:00
+	for entry: Dictionary in COMEBACKS:
+		out.append({"id": entry["id"], "text": entry["text"], "delay": tomorrow + (int(entry["days"]) - 1) * DAY_SEC})
+	return out
+
+
 ## İzin sorulabilir mi: henüz sorulmadı, en az bir level kazanıldı, hatırlatıcı açık.
 static func permission_due() -> bool:
 	return not SaveManager.notification_permission_asked() and SaveManager.highest_level_unlocked() > 1 \
@@ -145,8 +170,11 @@ func refresh() -> void:
 		return
 	_scheduler.cancel(NOTIFICATION_ID)
 	_scheduler.cancel(CHALLENGE_NOTIFICATION_ID)
+	for entry: Dictionary in COMEBACKS:
+		_scheduler.cancel(int(entry["id"]))
 	_pending = false
 	_challenge_pending = false
+	_comeback_pending = 0
 	if not _scheduler.has_post_notifications_permission():
 		return
 	var title: String = String(ProjectSettings.get_setting("application/config/name", ""))
@@ -162,6 +190,12 @@ func refresh() -> void:
 			.set_title(title).set_content(Localization.t("NOTIF_CHALLENGE_READY")) \
 			.set_small_icon_name(NotificationScheduler.DEFAULT_ICON_NAME).set_delay(int(c["delay"]))
 		_challenge_pending = _scheduler.schedule(challenge) == OK
+	for entry: Dictionary in comeback_plan():
+		var comeback := NotificationData.new().set_id(int(entry["id"])).set_channel_id(CHANNEL_ID).set_title(title) \
+			.set_content(Localization.t(String(entry["text"]))).set_small_icon_name(NotificationScheduler.DEFAULT_ICON_NAME) \
+			.set_delay(int(entry["delay"]))
+		if _scheduler.schedule(comeback) == OK:
+			_comeback_pending += 1
 
 
 ## Bildirim izni (tek sefer). Main yalnız sonuç ekranı kapanıp kabuğa dönüldüğünde ve üstte pencere / reklam yokken

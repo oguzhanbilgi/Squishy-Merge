@@ -623,6 +623,10 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
   yarın 13:00; değilse bugün 13:00 en az 2 saat uzaktaysa bugün, yoksa yarın. Aynı desen: tür başına en fazla BİR
   bekleyen, arka plana geçişte kurulur, öne dönüşte iptal + yeniden kurulur; tekrarlayan bildirim yok (oyuncu hiç
   dönmezse en çok 1 ödül + 1 meydan okuma bildirimi). Aynı Ayarlar anahtarı ve aynı izin akışı. `DailyReminder.challenge_plan()`.
+- **vc11 — geri getirme (2026-12-20):** son oturumdan **3 gün** sonra "Dumpling'lerin seni özledi! Ücretsiz sandığın
+  bekliyor." (1909) ve **7 gün** sonra "Yeni haftalık etkinlik başladı. Gel bir rozet kazan!" (1910), yerel 19:00, birer kez,
+  "Günlük ödüller" kanalında. Her oturumda ileri kayar; hiç dönmeyen oyuncu toplam en çok **4** bildirim alır, sonra sessizlik.
+  Gerekçe: 22 Kas – 19 Ara 33 oyuncudan 20'si oyunu kaldırdı, 1. hafta geri dönüş ~%16. `DailyReminder.comeback_plan()`.
 - **Play izinleri:** eklenti AAR'ının bildirdiği kısıtlı iki izin **SCHEDULE_EXACT_ALARM** ve
   **REQUEST_IGNORE_BATTERY_OPTIMIZATIONS** birleşik manifest'ten silinir (`addons/squishy_release`,
   `tools:node="remove"`); hatırlatıcı kesin olmayan alarmla gelir (birkaç dakika kayabilir).
