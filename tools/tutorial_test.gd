@@ -67,6 +67,8 @@ func _ready() -> void:
 	await _test_danger_signal()
 	await _test_contextual_hints()
 	await _test_next_after_tutorial()
+	await _test_daily_tap_asks_age()
+	await _test_next_prompts()
 
 	TutorialEvents.unsubscribe(_on_event)
 	await _teardown_main()
@@ -625,6 +627,9 @@ func _test_first_day_persistence() -> void:
 	DailyRewards.clock_override = DAY_B
 	DailyRewards.auto_popup_enabled = true
 	SaveManager.load_game()
+	# vc12: otomatik pencere ilk 3 level'dan sonra — oyuncu A günü Level 3'ü de bitirmiş sayılır.
+	SaveManager.data["highest_level_unlocked"] = 4
+	SaveManager.save_game()
 	var main_script: GDScript = load("res://scripts/main.gd")
 	main_script.set("ads_backend_override", null)
 	_main = MAIN_SCENE.instantiate()
@@ -835,7 +840,8 @@ func _test_monetization_defer() -> void:
 	_c("Main erteleme bayrağını taşıyor", _main._monetization_deferred)
 	_c("ödüllü devam/refill sunumu hâlâ kapalı", not _main._revive_provider_ready())
 
-	# Güvenli kabuk geçişi: monetizasyon açılır — TASK/043: önce nötr yaş ekranı.
+	# Güvenli kabuk geçişi: monetizasyon açılır — TASK/043: önce nötr yaş ekranı (vc12: ilk 3 level bittiyse).
+	SaveManager.data["highest_level_unlocked"] = 4
 	_main.abandon_run()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1065,7 +1071,25 @@ func _test_next_after_tutorial() -> void:
 	_c("tutorial'dan doğan Level 1 kazanıldı: sonuçta SONRAKİ BÖLÜM 2", _main._result.visible
 		and _main._result.next_level() == 2 and _main._result.primary_action() == "next")
 	_c("yıldız + Level 2 kilidi diskte", int(_disk().get("highest_level_unlocked", 0)) == 2)
-	_c("reklam yöneticisi var, yaş bandı bilinmiyor → yaş sorusu bekliyor", _main._ads != null and _main._age_question_due())
+	_c("reklam yöneticisi var ve yaş bilinmiyor ama ilk 3 level kesintisiz (vc12): yaş sorusu SIRADA DEĞİL", _main._ads != null
+		and not _main._age_question_due() and not Onboarding.first_levels_done())
+	_main._on_next_pressed()
+	await _frames(3)
+	_c("SONRAKİ BÖLÜM 2'yi doğrudan başlatır: yaş ekranı yok, harita yok, rıza başlamadı", _board() != null
+		and _board().level.level_number == 2 and not _main.age_panel().visible and not _main._result.visible
+		and not _main._ads.consent_started())
+	var popup_before: bool = DailyRewards.auto_popup_enabled
+	DailyRewards.auto_popup_enabled = true
+	await _win_current()
+	_main._on_exit_pressed()
+	await _frames(3)
+	_c("Level 2 → HARİTA: yaş ekranı da günlük pencere de KENDİLİĞİNDEN açılmaz (pencere due kalır)", _main._active_tab == 1
+		and not _main.age_panel().visible and not _main._daily_rewards.visible and DailyRewards.popup_due())
+	DailyRewards.auto_popup_enabled = popup_before
+	await _start_numbered(3)
+	await _win_current()
+	_c("Level 3 kazanıldı: kesintisiz bölüm bitti, yaş sorusu bekliyor; Sonsuz açıldı", _main._age_question_due()
+		and Onboarding.first_levels_done() and PlayerProfile.is_endless_unlocked() and PlayerProfile.endless_unlock_level() == 3)
 	_main._on_next_pressed()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -1074,3 +1098,128 @@ func _test_next_after_tutorial() -> void:
 		and not _main._result.visible)
 	_c("monetizasyon ertelemesi kabukta bitti, rıza yaş çözülmeden BAŞLAMADI", not _main._monetization_deferred
 		and not _main._ads.consent_started())
+
+
+
+## Ekrandaki round'u kazandırır ve sonucu bekler.
+func _win_current() -> void:
+	GameState.add_score(300)
+	_board()._finish(true)
+	var waited: int = 0
+	while not _main._result.visible and waited < 300:
+		await get_tree().process_frame
+		waited += 1
+
+
+# --- 15. vc12: günlük ödüle dokunma yaşı sorar; bildirim izni + değerlendirme SONRAKİ BÖLÜM yolunda ----------------------
+
+class FakePermission:
+	extends RefCounted
+	var requests: int = 0
+
+	func create_notification_channel(_channel: NotificationChannel) -> Error:
+		return OK
+
+	func schedule(_data: NotificationData) -> Error:
+		return OK
+
+	func cancel(_id: int) -> Error:
+		return OK
+
+	func has_post_notifications_permission() -> bool:
+		return false
+
+	func request_post_notifications_permission() -> Error:
+		requests += 1
+		return OK
+
+
+class FakeReview:
+	extends RefCounted
+	signal review_info_generated
+	signal review_info_generation_failed
+	signal review_flow_launched
+	signal review_flow_launch_failed
+	var asked: int = 0
+
+	func generate_review_info() -> void:
+		asked += 1
+
+	func launch_review_flow() -> void:
+		review_flow_launched.emit()
+
+
+func _test_daily_tap_asks_age() -> void:
+	print("\n-- vc12: Level 3'ten önce GÜNLÜK ÖDÜLLER'e dokunma → önce yaş, sonra pencere --")
+	await _boot_fresh(true)
+	_tutorial().skip()
+	await _frames(1)
+	_main.abandon_run()
+	await _frames(3)
+	_c("(hazırlık) kabuk: yaş ekranı da günlük pencere de yok", not _main.age_panel().visible and not _main._daily_rewards.visible)
+	_main.open_daily_rewards()
+	await _frames(2)
+	_c("dokunuş ölü değil: yaş ekranı açıldı, pencere yaş çözülmeden YOK", _main.age_panel().visible
+		and not _main._daily_rewards.visible)
+	_main._on_age_resolved(AgeGate.Band.ADULT, "")
+	await _frames(3)
+	_c("yaş cevaplanınca istenen pencere açıldı", _main._daily_rewards.visible and not _main.age_panel().visible)
+
+
+func _test_next_prompts() -> void:
+	print("\n-- vc12: bildirim izni ve değerlendirme istemi SONRAKİ BÖLÜM yolunda --")
+	await _boot_fresh(false)
+	_tutorial().skip()
+	await _frames(1)
+	var permission := FakePermission.new()
+	var review := FakeReview.new()
+	_main._reminder.use_scheduler(permission)
+	_main._review_prompt.use_backend(review)
+	SaveManager.data["notifications_enabled"] = true
+	SaveManager.data["notification_permission_asked"] = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ReviewPrompt.STATE_PATH))
+	SaveManager.data["highest_level_unlocked"] = 2
+	await _start_numbered(2)
+	await _win_current()
+	_main._on_next_pressed()
+	await _frames(3)
+	_c("Level 2: izin de değerlendirme de sorulmadı, 3 başladı", permission.requests == 0 and review.asked == 0
+		and _board() != null and _board().level.level_number == 3)
+	SaveManager.data["highest_level_unlocked"] = 4
+	await _start_numbered(4)
+	await _win_current()
+	_main._on_next_pressed()
+	await _frames(3)
+	_c("Level 4: izin penceresi istendi; SONUÇ ekranda bekliyor, bölüm arkada BAŞLAMADI", permission.requests == 1
+		and _main._result.visible and _main._current_level.level_number == 4 and review.asked == 0)
+	_main._reminder.permission_resolved.emit()
+	await _frames(3)
+	_c("izin cevaplandı → Level 5 başladı; aynı basışta değerlendirme YOK", _board() != null
+		and _board().level.level_number == 5 and not _main._result.visible and review.asked == 0)
+	_main._reminder.permission_resolved.emit()
+	await _frames(2)
+	_c("geç / ikinci cevap round'u değiştirmez", _board().level.level_number == 5)
+	await _win_current()
+	_main._on_next_pressed()
+	for i in 240:
+		if review.asked > 0:
+			break
+		await get_tree().process_frame
+	_c("Level 5: değerlendirme sırası → HARİTA yolu, istem bir kez, round yok", review.asked == 1 and _main._active_tab == 1
+		and _main._board == null and permission.requests == 1)
+	await _start_numbered(5)
+	await _win_current()
+	_main._on_next_pressed()
+	await _frames(3)
+	_c("sonraki kazanma: ikisi de sorulmaz, Level 6 doğrudan", _board() != null and _board().level.level_number == 6
+		and review.asked == 1 and permission.requests == 1)
+	# Cevap sinyali hiç gelmezse ikinci basış başlatır.
+	SaveManager.data["notification_permission_asked"] = false
+	await _win_current()
+	_main._on_next_pressed()
+	await _frames(2)
+	var waiting: bool = _main._result.visible and permission.requests == 2
+	_main._on_next_pressed()
+	await _frames(3)
+	_c("cevap gelmezse ikinci basış Level 7'yi başlatır (oyuncu takılmaz)", waiting and _board() != null
+		and _board().level.level_number == 7 and permission.requests == 2)

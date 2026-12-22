@@ -764,7 +764,8 @@ func _test_level10_endless() -> void:
 	var result: CanvasLayer = _main._result
 	await _open(LEVEL_10, true, 5210, [_dough(SkinData.Rarity.RARE)], false, true, 8, true)
 	_c("L10 kazanma başlığı 'BÖLÜM 10 TAMAM!'", result.title_text() == "BÖLÜM 10 TAMAM!")
-	_c("L10 yeni kilit → 'SONSUZ MOD AÇILDI' (Level 11 yok)", result.unlock_text() == "SONSUZ MOD AÇILDI")
+	_c("L10 yeni kilit → Bölüm 11 (Sonsuz artık level 3'te açılır, vc12)", result.unlock_text().contains("11")
+		and result.unlock_text() != "SONSUZ MOD AÇILDI")
 	_c("L10 (sonraki level verilmeden açılan sonuç) kahraman HARİTA — SONRAKİ BÖLÜM yalnız Main verirse",
 		result.primary_text() == "HARİTA" and result.next_level() == 0 and not result.replay_button().visible)
 	_c("L10 3 yıldız (tamamlamak her zaman 3★)", result.star_strip().earned() == 3)

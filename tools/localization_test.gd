@@ -730,11 +730,15 @@ func _h_shell_and_round(settings: CanvasLayer) -> void:
 	await _frames(4)
 	var map: CanvasLayer = _main._screens[1]
 	var endless: MapLevelNode = map.endless_node()
-	_c("H2: Harita Türkçe: sıradaki düğüm OYNA, Sonsuz kilit şartı '10'U BİTİR'", map.nodes()[4].plaque_text() == "OYNA"
-		and endless.plaque_text() == "10'U BİTİR")
+	# vc12: Sonsuz level 3'te açılır, bu oyuncuda açık — kilit şartı metni yerinde denenir.
+	var castle_px: float = endless.diameter()
+	endless.setup_endless(false, 0, map.ENDLESS_REQUIREMENT, [PlayerProfile.endless_unlock_level()])
+	endless.set_diameter(castle_px)
+	_c("H2: Harita Türkçe: sıradaki düğüm OYNA, Sonsuz kilit şartı '3'Ü BİTİR'", map.nodes()[4].plaque_text() == "OYNA"
+		and endless.plaque_text() == "3'Ü BİTİR")
 	_c("H2: Harita + kabukta bayat İngilizce yok %s" % str(_stale_texts("tr").slice(0, 6)), _stale_texts("tr").is_empty())
 	# Oyun içi: HUD + Mola + Ayarlar (Mola'nın üstünde) açıkken dil değişimi.
-	_main._start_level(load("res://resources/levels/level_03.tres"))
+	_main._start_level(load("res://resources/levels/level_01.tres"))
 	await _frames(4)
 	await _wait(0.4)
 	var hud: Node = _main._board._hud

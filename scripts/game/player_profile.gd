@@ -26,9 +26,9 @@ const DEFAULT_NAME: String = "PROF_PLAYER_NAME"
 ## çalışırken değişmez; yeni .tres yine kod değişmeden listeye girer.
 static var _level_numbers: Array[int] = []
 
-## Sonsuz mod bu level tamamlanınca açılır (GAME_DESIGN §4: Level 10) — level sayısından BAĞIMSIZ (owner kararı
-## 2026-10-28: 11–30 eklendi, Sonsuz yine 10'dan sonra açılır; geri alınmaz).
-const ENDLESS_UNLOCK_LEVEL: int = 10
+## Sonsuz mod bu level tamamlanınca açılır (GAME_DESIGN §4) — level sayısından BAĞIMSIZ. vc12 (owner 2026-12-22): 10 → 3
+## (36 oyuncudan yalnız 2'si Sonsuz'a ulaşmıştı; oyuncu tutma). Açık olan geri kapanmaz.
+const ENDLESS_UNLOCK_LEVEL: int = 3
 
 
 static func display_name() -> String:
@@ -121,12 +121,16 @@ static func highest_tier_is_lower_bound() -> bool:
 	return _completed_target_tier() > SaveManager.highest_tier_created()
 
 
+## vc12 hedefleri +1 yaptı (L1–L3): eski hedefle bitirmiş oyuncuya oluşturmadığı tier yazılmasın — alt sınır eski hedeften.
+const PRE_VC12_TARGETS: Dictionary = {1: 4, 2: 4, 3: 5}
+
+
 static func _completed_target_tier() -> int:
 	var best: int = 0
 	var unlocked: int = highest_level_unlocked()
 	for level in LevelLibrary.load_levels():
 		if level.level_number < unlocked:
-			best = maxi(best, level.target_tier)
+			best = maxi(best, int(PRE_VC12_TARGETS.get(level.level_number, level.target_tier)))
 	return clampi(best, 0, TierConfig.MAX_TIER)
 
 

@@ -62,6 +62,12 @@ static func last_asked() -> int:
 	return int(cfg.get_value("review", "last_asked_unix", 0))
 
 
+## Şu an istenirse Google penceresi istenecek mi (yalnız okur; Main SONRAKİ BÖLÜM'de rotayı seçer).
+func would_request() -> bool:
+	return _review != null and not _flow_pending and _won_pending \
+		and due(SaveManager.highest_level_unlocked(), int(Time.get_unix_time_from_system()), last_asked())
+
+
 ## Main'in güvenli anı. İstem başladıysa true. Arka uç yoksa hiçbir şey yazılmaz.
 func maybe_request() -> bool:
 	var won: bool = _won_pending

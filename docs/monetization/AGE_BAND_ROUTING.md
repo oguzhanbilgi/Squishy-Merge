@@ -116,6 +116,9 @@ yaş ekranı ──> türetilmiş bant kaydedilir (tek yazma), ham tarih atılı
                                              geri oku ──> MobileAds.initialize ──> yüklemeler
 ```
 
+- **vc12 (owner 2026-12-22):** ekran Level 3 bitmeden kendiliğinden açılmaz (`Onboarding.first_levels_done()`); yeni
+  oyuncunun ilk 3 level'ı reklamsız ve kesintisiz. Oyuncu GÜNLÜK ÖDÜLLER'e kendisi dokunursa yaş hemen sorulur, cevaptan
+  sonra pencere açılır. Aşağıdaki "ilk güvenli kabuk" bu koşuldan sonraki ilk kabuktur.
 - **Yer (kesin):** `Main._maybe_request_age()` — yalnız reklam yöneticisi varken (Android +
   eklenti), `booted`, onboarding tamam, monetizasyon ertelenmemiş (`_monetization_deferred`
   false) ve board YOKKEN. Çağrı noktaları: açılışın sonu (eski kayıt → Ana Sayfa) ve

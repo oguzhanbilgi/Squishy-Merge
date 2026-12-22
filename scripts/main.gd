@@ -158,6 +158,10 @@ const ANDROID_MAX_FPS: int = 60
 ## Bu round'un sonsuz rekoru round bitmeden kayda indi (bkz. `_keep_endless_record`): sonuç yine "yeni rekor" der.
 var _endless_record_kept: bool = false
 var _reminder: DailyReminder
+## vc12: SONRAKİ BÖLÜM'e basıldı, sistem bildirim izni penceresi açık — cevap gelince (ya da oyuncu yeniden basınca) N+1 başlar.
+var _next_waits_permission: bool = false
+## vc12: oyuncu yaş sorulmadan günlük pencereyi KENDİSİ açmak istedi — yaş çözülünce pencere açılır.
+var _daily_after_age: bool = false
 var _review_prompt: ReviewPrompt
 ## Analitik (owner 2026-10-28, GAME_DESIGN §5.12): 13+ bant + UMP izniyle; masaüstünde no-op.
 var _analytics: Analytics
@@ -366,6 +370,7 @@ func _ready() -> void:
 	_reminder = DailyReminder.new()
 	_reminder.name = "DailyReminder"
 	add_child(_reminder)
+	_reminder.permission_resolved.connect(_on_notification_permission_resolved, CONNECT_DEFERRED)
 	_settings.notifications_toggled.connect(_reminder.refresh.unbind(1))
 	# Değerlendirme istemi (§5.4.3): yalnız level galibiyetinden sonra, aynı güvenli anda.
 	_review_prompt = ReviewPrompt.new()
@@ -576,12 +581,16 @@ func hints() -> TutorialHints:
 
 ## Yaş ekranı (bant bilinmiyorsa — eski UNDER_13 kaydı da buraya iner) şu an gerekli mi —
 ## gerekiyorsa açar. true = yaş ekranı ekranda (çağıran günlük pencereyi açmaz).
-func _maybe_request_age() -> bool:
+## vc12 (owner 2026-12-22): ilk 3 level kesintisiz — `Onboarding.first_levels_done()` olmadan KENDİLİĞİNDEN sorulmaz.
+## `by_player`: oyuncu yaş gerektiren bir yüzeye kendisi dokundu (günlük ödüller) — o zaman hemen sorulur.
+func _maybe_request_age(by_player: bool = false) -> bool:
 	if _ads == null or not _booted:
 		return false
 	if _age_band != AgeGate.Band.UNKNOWN and _age_band != AgeGate.Band.UNDER_13:
 		return false
 	if not SaveManager.onboarding_completed() or _monetization_deferred:
+		return false
+	if not by_player and not Onboarding.first_levels_done() and not _age_panel.visible:
 		return false
 	if _board != null and is_instance_valid(_board):
 		return false
@@ -628,7 +637,12 @@ func _on_age_resolved(band: int, transition: String) -> void:
 	_age_panel.close_panel()
 	_replay_map_unlock_after_age()
 	# İlk çözüm, kabukta: rıza + reklam şimdi başlayabilir; günlük pencere bugün
-	# gösterilmediyse şimdi (ilk gün kuralı Onboarding'de, değişmedi).
+	# gösterilmediyse şimdi (ilk gün kuralı Onboarding'de, değişmedi). vc12: günlük ödüle dokunup yaşı cevaplayan
+	# oyuncuya istediği pencere açılır.
+	if _daily_after_age:
+		_daily_after_age = false
+		open_daily_rewards()
+		return
 	_maybe_auto_open_daily_rewards()
 
 
@@ -1678,6 +1692,9 @@ func _maybe_auto_open_daily_rewards() -> void:
 	# bitirildiği takvim gününde de kapalı (ilk gün kuralı).
 	if not _booted or _daily_rewards == null or not Onboarding.daily_rewards_unlocked():
 		return
+	# vc12 (owner 2026-12-22): ilk 3 level kesintisiz — pencere kendiliğinden açılmaz ("due" kalır); oyuncu açabilir.
+	if not Onboarding.first_levels_done():
+		return
 	# TASK/043: pencerede reklamlı giriş noktaları var — yaş çözülmeden açılmaz.
 	if _age_blocks_monetizable_surfaces():
 		return
@@ -1712,7 +1729,12 @@ func _maybe_auto_open_daily_rewards() -> void:
 func open_daily_rewards() -> void:
 	if _daily_rewards == null or not Onboarding.daily_rewards_unlocked():
 		return
-	if _daily_rewards.visible or _age_blocks_monetizable_surfaces():
+	if _daily_rewards.visible:
+		return
+	if _age_blocks_monetizable_surfaces():
+		# vc12: yaş artık ilk kabukta sorulmuyor — dokunuş ölü kalmasın: önce yaş, sonra bu pencere.
+		if _age_panel != null and not _age_panel.visible:
+			_daily_after_age = _maybe_request_age(true)
 		return
 	# TASK/046: aynı katmandaki GÖREVLER penceresinin altına açılmaz (dokunuş yolu zaten kapalı).
 	# TASK/047: MEYDAN OKUMA penceresi de aynı katmanda.
@@ -1886,6 +1908,7 @@ func _start_level(level: LevelData, tutorial_queue: Array[int] = []) -> void:
 ## ortak sinyalleri bağlanır. Round türüne özel kurulum + round_finished bağı + add_child
 ## ÇAĞIRANDA.
 func _begin_round(level: LevelData, kind: RoundKind) -> void:
+	_next_waits_permission = false
 	_round_kind = kind
 	if kind != RoundKind.DAILY_CHALLENGE:
 		_challenge_day = ""
@@ -2662,6 +2685,7 @@ func _on_exit_pressed() -> void:
 	if _round_kind == RoundKind.DAILY_CHALLENGE:
 		_leave_daily_challenge()
 		return
+	_next_waits_permission = false
 	_result.hide_result()
 	_clear_board()
 	# Oyundan çıkınca haritaya dönülür — oynanan yerin yanına.
@@ -2683,7 +2707,9 @@ func _on_exit_pressed() -> void:
 # `_on_round_finished`) ve round bitişi molası (geçiş reklamı) sonuçtan ÖNCE geçti: SONRAKİ BÖLÜM ikisine de dokunmaz,
 # TEKRAR OYNA'nın yolunu (`_start_level`) kullanır. Haritanın kilit açma animasyonu kaybolmaz: Harita kendi "son görülen"
 # açık level'ını tutar ve bir sonraki ziyarette en yeni açılışı oynatır (LevelSelect.refresh — gizliyken tüketmez).
-# Bildirim izni ve değerlendirme istemi kabuk anında kalır (bir sonraki sonuç → HARİTA); spam yok.
+# vc12 (owner 2026-12-22): bildirim izni ve değerlendirme istemi bu yolda da sorulur (önce yalnız HARİTA'da; hep SONRAKİ
+# BÖLÜM'e basan oyuncuya hiç sorulmuyordu). İzin: sistem penceresi SONUCUN üstünde açılır, cevap gelince N+1 başlar;
+# cevap sinyali gelmezse ikinci basış başlatır. Değerlendirme: o seferlik HARİTA yolu. Aynı basışta ikisi birden yok.
 # Gösterilmez: son level (30 — sonrası yok), sonsuz, meydan okuma (kendi sonuç kipi), kayıp.
 
 ## Bu sonuçta SONRAKİ BÖLÜM sunulacak level numarası (0 = yok).
@@ -2718,7 +2744,21 @@ func _on_next_pressed() -> void:
 	if _age_question_due():
 		_on_exit_pressed()
 		return
+	if not _next_waits_permission:
+		if _reminder != null and (_ads == null or not _ads.fullscreen_ad_active()) and _reminder.maybe_request_permission():
+			_next_waits_permission = true
+			return
+		if _review_prompt != null and _review_prompt.would_request():
+			_on_exit_pressed()
+			return
 	_start_level(_next_level_after(_current_level))
+
+
+## Sistem izin penceresi cevaplandı: SONRAKİ BÖLÜM bunu bekliyorsa bölüm şimdi başlar. HARİTA yolundan sorulduysa ya da
+## oyuncu bu arada başka bir şey seçtiyse hiçbir şey olmaz.
+func _on_notification_permission_resolved() -> void:
+	if _next_waits_permission and _result.visible:
+		_on_next_pressed()
 
 
 ## Yaş sorusu bir sonraki güvenli kabukta açılacak mı (`_maybe_request_age`'in kabuk dışı koşulları; açmaz).
@@ -2727,12 +2767,12 @@ func _age_question_due() -> bool:
 		return false
 	if _age_band != AgeGate.Band.UNKNOWN and _age_band != AgeGate.Band.UNDER_13:
 		return false
-	if not SaveManager.onboarding_completed():
+	if not SaveManager.onboarding_completed() or not Onboarding.first_levels_done():
 		return false
 	return AgeGate.clock_plausible(AgeGate.today())
 
 
-## §5.4.2: bildirim izni (Android 13+) tek sefer — ilk kazanılan level'dan sonra sonuç kapanıp kabuğa dönülünce. Oyun,
+## §5.4.2: bildirim izni (Android 13+) tek sefer — ilk 3 level bittikten sonra (vc12) sonuç kapanıp kabuğa dönülünce. Oyun,
 ## tutorial, reklam ya da herhangi bir pencere (yaş ekranı, günlük pencere…) açıksa sorulmaz; bir sonraki sonuç
 ## kapanışında yeniden denenir. Kural / tek sefer kaydı DailyReminder'da.
 func _maybe_request_notification_permission() -> void:

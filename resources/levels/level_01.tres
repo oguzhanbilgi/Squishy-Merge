@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_level")
 level_number = 1
-target_tier = 4
+target_tier = 5
 target_score = 0
 container_width = 600.0
 playable_height = 400.0

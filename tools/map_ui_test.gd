@@ -126,9 +126,17 @@ func _ready() -> void:
 	_refresh(map)
 	await get_tree().process_frame
 	_check_states(map, 4, {"1": 2, "2": 3, "3": 3})
-	_c("Sonsuz kilitli, plaka kilit + '10'U BİTİR' (TASK/059 D3: tek eylem — level 10'u bitir; kural aynı)",
+	SaveManager.data["highest_level_unlocked"] = 3
+	_refresh(map)
+	await get_tree().process_frame
+	_c("highest 3: Sonsuz kilitli, plaka kilit + '3'Ü BİTİR' (TASK/059 D3: tek eylem; vc12: şart level 3)",
 		map.endless_node().is_locked() and map.endless_node().state() == MapLevelNode.State.ENDLESS_LOCKED
-		and map.endless_node().plaque_text() == "10'U BİTİR" and map.endless_node()._plaque_lock.visible)
+		and map.endless_node().plaque_text() == "3'Ü BİTİR" and map.endless_node()._plaque_lock.visible)
+	_apply_mid()
+	_refresh(map)
+	await get_tree().process_frame
+	_c("highest 4: Sonsuz açık (vc12), odak yine sıradaki level'da", not map.endless_node().is_locked()
+		and PlayerProfile.is_endless_unlocked() and map.focus_node() == map.nodes()[3])
 	_c("odak = level 4, hale görünür, plaka 'OYNA'", map.focus_node() == map.nodes()[3]
 		and map.nodes()[3].is_focused() and map.nodes()[3]._halo.visible and map.nodes()[3].plaque_text() == "OYNA")
 	_c("yıldızlar kayıttan: 2/3/3", map.nodes()[0].stars() == 2 and map.nodes()[1].stars() == 3 and map.nodes()[2].stars() == 3)
@@ -168,14 +176,14 @@ func _ready() -> void:
 	SaveManager.data["level_stars"] = nine_stars
 	_refresh(map)
 	await get_tree().process_frame
-	_c("highest 10: level 10 sıradaki, Sonsuz kilitli", map.nodes()[9].state() == MapLevelNode.State.CURRENT
-		and map.endless_node().is_locked() and not SaveManager.is_endless_unlocked(10))
+	_c("highest 10: level 10 sıradaki, Sonsuz açık (vc12: şart level 3)", map.nodes()[9].state() == MapLevelNode.State.CURRENT
+		and not map.endless_node().is_locked())
 	SaveManager.data["highest_level_unlocked"] = 11
 	_refresh(map)
 	await get_tree().process_frame
-	_c("highest 11: Sonsuz açık (30 level varken de şart level 10 — owner kararı 2026-10-28)",
-		not map.endless_node().is_locked() and SaveManager.is_endless_unlocked(10) and PlayerProfile.is_endless_unlocked()
-		and PlayerProfile.endless_unlock_level() == 10 and map.endless_node().plaque_text().is_empty())
+	_c("highest 11: Sonsuz açık (30 level varken de şart level 3 — owner kararı 2026-12-22)",
+		not map.endless_node().is_locked() and PlayerProfile.is_endless_unlocked()
+		and PlayerProfile.endless_unlock_level() == 3 and map.endless_node().plaque_text().is_empty())
 
 	print("-- sayfalar (owner kararı 2026-10-28: 11–20 / 21–30)")
 	var pager: Array[Button] = map.pager_buttons()
@@ -263,9 +271,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_c("kilitli level 7'ye dokunuş: level_chosen YOK, board YOK, harita açık", chosen.is_empty()
 		and _main._board == null and _main._active_tab == 1 and map.visible)
+	SaveManager.data["highest_level_unlocked"] = 3
+	_refresh(map)
+	await get_tree().process_frame
 	map.endless_node().pressed.emit()
 	await get_tree().process_frame
 	_c("kilitli Sonsuz'a dokunuş: başlamaz", chosen.is_empty() and _main._board == null)
+	_apply_mid()
+	_refresh(map)
+	await get_tree().process_frame
 	map.nodes()[3].pressed.emit()
 	await get_tree().process_frame
 	_c("sıradaki level 4 → level_chosen(4) → kanonik başlangıç (board kuruldu, kabuk gizli)", chosen == [4]

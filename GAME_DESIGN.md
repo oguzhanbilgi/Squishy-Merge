@@ -133,9 +133,9 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 
 | Level | Hedef | Kap genişliği |
 |---|---|---|
-| 1 | Tier 4'e ulaş | Geniş |
-| 2 | Tier 4'e ulaş | Geniş |
-| 3 | Tier 5'e ulaş | Geniş |
+| 1 | Tier 5'e ulaş (vc12; önce tier 4) | Geniş |
+| 2 | Tier 5'e ulaş (vc12; önce tier 4) | Geniş |
+| 3 | Tier 6'ya ulaş (vc12; önce tier 5) | En geniş (630) |
 | 4 | Tier 6'ya ulaş | Orta-geniş |
 | 5 | Tier 6'ya ulaş | Orta |
 | 6 | Tier 7'ye ulaş | Orta |
@@ -149,6 +149,10 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 > bağlı günlük MEYDAN OKUMA modunda — §5.11; sabit level'lar ve sonsuz mod aynen.)* Süre limiti konseptin
 > "rahatlatıcı/ASMR" pozisyonuyla çelişiyordu — kasıtlı olarak kaldırıldı,
 > tekrar sorulmasına gerek yok. Süre göstergesi de HUD'dan çıkarıldı.
+>
+> **vc12 (owner 2026-12-22): L1–L3 hedefi +1 tier.** İlk bölümler birkaç birleşmede bitiyordu. Bot, medyan oyun içi
+> süre / birleşme: L1 3 sn / 2 → **6 sn / 8**, L2 2 sn / 2 → **6 sn / 7**, L3 5 sn / 7 → **13 sn / 23**; kazanma üçünde de
+> **%100** (yeni: L1 ve L2 n=20, L3 n=30; eski: n=6). L3'ün kabı 600 → **630**: 600 / tier 6 L17'nin kopyası olurdu. İnsan botdan yavaş oynar.
 >
 > **Zorluk ayarı (M8):** L4 tier 5→6, L6 tier 6→7, L8'e L10 desenindeki gibi
 > skor eşiği (6750) eklendi. Headless bot ölçümleri:
@@ -182,7 +186,7 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 
 Aynı kurallar (süre / hamle limiti yok, tek başarısızlık taşma; yıldız eşikleri hedef tier'dan, §5.1), aynı
 kaldıraçlar: **kap genişliği + skor eşiği** (hedef tier az etkili). Hiçbir level L10'dan (%43) zor değil; zor
-level'ların arkasından nefes level'ı gelir. Sonsuz mod yine **Level 10** tamamlanınca açılır (§4 — değişmedi).
+level'ların arkasından nefes level'ı gelir. Sonsuz mod **Level 3** tamamlanınca açılır (§4; vc12'ye kadar Level 10).
 Headless bot (`tools/bot_test.tscn`, revive reddedilir), **n=10** — kaba ölçüm, ±15 puan gürültü (aynı 480/tier 8
 kurulumu L18'de %50, L27'de %70 ölçtü — L27 2026-11-01'de 500 px oldu, aşağıdaki not):
 
@@ -237,7 +241,8 @@ yeni level eklenebilmeli (data-driven, owner'ın istediği gibi).
 
 ## 4. Sonsuz mod
 
-Level 10 tamamlanınca açılır. Hamle/süre limiti yok. Sadece skor ve kişisel
+**Level 3** tamamlanınca açılır (vc12, owner kararı 2026-12-22; önce Level 10 — 28 günde 36 oyuncudan yalnız 2'si
+burada bir tur bitirmişti). Hamle/süre limiti yok. Sadece skor ve kişisel
 rekor (local save, bulut yok). Bu, asıl "bir tane daha" döngüsünün yaşadığı
 yer.
 
@@ -378,9 +383,10 @@ yer.
    Yıldız / level kilidi / XP / sandık / görev sonuç açılmadan önce tek yazmada kaydedilmiştir ve round bitişi
    molası (geçiş reklamı) sonuçtan önce geçer — buton yalnız rotadır. Haritanın kilit açma animasyonu oyuncu
    haritaya bir sonraki girişinde (en yeni açılışla) oynar. Bildirim izni (§5.4.2) ve değerlendirme istemi (§5.4.3)
-   "sonuç → kabuk" anına bağlı kalır: bir sonraki HARİTA dönüşünde sorulur. **Yok:** son level (30), sonsuz,
-   meydan okuma, kayıp (kayıp ekranı değişmedi). Yaş sorusu (TASK/043) henüz sorulmadıysa — yalnız onboarding
-   sonrası ilk kabuk — SONRAKİ BÖLÜM o seferlik HARİTA yolundan gider (yaş ekranı ve rıza formu round'un üstüne gelmez).
+   vc12'den beri (owner 2026-12-22) bu yolda da sorulur: izin penceresi sonucun üstünde açılır, cevap gelince N+1 başlar;
+   değerlendirme sırası geldiyse SONRAKİ BÖLÜM o seferlik HARİTA yolundan gider. İkisi aynı basışta olmaz. **Yok:** son level (30), sonsuz,
+   meydan okuma, kayıp (kayıp ekranı değişmedi). Yaş sorusu (TASK/043) bekliyorsa — vc12: Level 3'ün
+   sonucunda — SONRAKİ BÖLÜM o seferlik HARİTA yolundan gider (yaş ekranı ve rıza formu round'un üstüne gelmez).
 5. **"▶ x2 +N" (owner kararı 2026-10-28):** kazanılan SABİT level'ın sonucunda, round'un sandıklarından gelen Hamur
    (N > 0; parça ödülü sayılmaz) oyuncunun açık seçimiyle bir ödüllü reklamla **bir kez daha** verilir — sonuç başına 1,
    ödül butonda izlemeden önce yazılı, yalnız reklam HAZIRKEN görünür, yalnız SDK "ödül kazanıldı" verir. Sonsuz / kayıp
@@ -614,9 +620,9 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
 - **Saat:** bir sonraki yerel **19:00**. Bugünün ücretsiz sandığı alındıysa (ya da günlük sistem
   bugün kilitliyse — tutorial günü) **yarın 19:00**; değilse bugün 19:00 en az **2 saat** uzaktaysa
   bugün, yoksa yarın 19:00. Onboarding bitmeden hiçbir şey kurulmaz.
-- **İzin (Android 13+):** bir kez; ilk açılışta DEĞİL — oyuncunun **ilk kazandığı level'dan sonra,
-  sonuç ekranı kapanıp** kabuğa dönülünce (oyun / reklam / pencere açıkken sorulmaz; o an
-  uygun değilse bir sonraki sonuç kapanışında). "Soruldu" kayıtta; reddedilirse yeniden sorulmaz.
+- **İzin (Android 13+):** bir kez; ilk açılışta DEĞİL — **ilk 3 level bittikten sonra** (vc12, §12.3; önce ilk
+  kazanılan level), sonuç kapanıp kabuğa dönülünce ya da kazanılan sonuçta **SONRAKİ BÖLÜM**'e basılınca (oyun / reklam /
+  pencere açıkken sorulmaz; o an uygun değilse bir sonraki fırsatta). "Soruldu" kayıtta; reddedilirse yeniden sorulmaz.
 - **Ayarlar → Bildirimler** anahtarı (varsayılan açık): kapalı → bekleyen iptal, yenisi kurulmaz.
 - **vc10 — ikinci bildirim (owner kararı 2026-12-13): "Bugünün meydan okuması hazır: herkes aynı parçalarla!"**
   Ayrı kimlik (1908) ve ayrı kanal ("Günlük meydan okuma"); saat yerel **13:00**. Bugünün meydan okuması bittiyse
@@ -636,7 +642,7 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
 
 Google Play'in kendi değerlendirme penceresi (In-App Review API; `addons/InappReviewPlugin`, godot-inapp-review v5.2,
 MIT; `ReviewPrompt`, Main sahibi). Oyun kendi "bizi puanla" penceresini GÖSTERMEZ, ödül vermez, puana göre yönlendirme
-yapmaz. İstem yalnız: **normal bir level KAZANILDIKTAN sonra** sonuç kapanıp kabuğa dönülünce (bildirim izniyle aynı
+yapmaz. İstem yalnız: **normal bir level KAZANILDIKTAN sonra** sonuç kapanıp kabuğa dönülünce (vc12: sırası geldiyse SONRAKİ BÖLÜM de o seferlik kabuğa döner; bildirim izniyle aynı
 güvenli an; oyun / tutorial / sonuç / reklam / pencere yokken), **ilk kez en az 3 level bitince** (`highest_level_unlocked`
 ≥ 4; owner kararı 2026-12-01 — önce 5 level / ≥ 6), sonra **en erken 60 gün** arayla. Bildirim izni aynı anda sorulduysa beklenir. Durum `user://review_prompt.cfg`
 (oyun kaydı değil). Pencerenin gerçekten gösterilmesine Google kendi kotasıyla karar verir.
@@ -1973,6 +1979,12 @@ doğan Level 1 round'unun ORTASINDA DEĞİL**: banner yuvası o anda açılıp k
 yeniden yerleştirmez, monetizasyon bir sonraki güvenli geçişte (kabuk ekranı
 ya da yeni round) açılır. Bu erteleme GEÇİCİ bir sunum bayrağıdır, kayda
 yazılmaz.
+
+**vc12 — İLK 3 LEVEL KESİNTİSİZ (owner kararı 2026-12-22):** nötr yaş ekranı (ve ardından gelen UMP formu),
+otomatik günlük pencere, bildirim izni ve değerlendirme istemi Level 3 bitmeden KENDİLİĞİNDEN açılmaz
+(`Onboarding.first_levels_done()`). Yaş bilinmediği için o ana kadar reklam, banner ve analitik gönderimi de yoktur.
+Oyuncu günlük ödüllere kendisi dokunursa önce yaş sorulur, cevaptan sonra istediği pencere açılır. **Sonucu:** Level 3'e
+varmadan bırakan oyuncu Firebase'de görünmez — geri dönüş oranı vc11 ile doğrudan karşılaştırılamaz.
 
 **vc10 — İLK GÜN KURALI KALDIRILDI (owner kararı 2026-12-13):** günlük ödül
 sistemi onboarding biter bitmez açılır; tutorial günü de giriş ödülü, seri,

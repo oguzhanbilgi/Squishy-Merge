@@ -265,7 +265,7 @@ oyuncunun yaşı bilinmediği için tutorial ve tutorial kaynaklı Level 1 yine 
 açılır ve rıza / SDK ancak TEEN ya da ADULT bandı çözülünce başlar; 13 altı → kısıt ekranı,
 reklam yok. Tutorial yaş ekranıyla KESİLMEZ. `_start_level` ile kabuk görülmeden yeni round'a
 geçen oyuncu o round'u da reklamsız oynar. Ayrıntı:
-[monetization/AGE_BAND_ROUTING.md](monetization/AGE_BAND_ROUTING.md) §2.)*
+[monetization/AGE_BAND_ROUTING.md](monetization/AGE_BAND_ROUTING.md) §2. vc12: yaş ekranı ve günlük pencere Level 3'ten sonra.)*
 
 Tutorial round'u bu erteleme sırasında kaybedilirse **ödüllü devam/refill
 sunulmaz** — mevcut dürüst "kullanılamıyor" / Bitir / Hamur yolları çalışır,

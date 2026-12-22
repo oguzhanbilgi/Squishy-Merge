@@ -192,7 +192,7 @@ func _ready() -> void:
 	_c("level 1-3 tamamlandi (acik)", not map_screen.nodes()[0].is_locked() and not map_screen.nodes()[2].is_locked())
 	_c("level 4 siradaki (acik, odak/hale)", not map_screen.nodes()[3].is_locked() and map_screen.focus_node() == map_screen.nodes()[3])
 	_c("level 5-10 kilitli", map_screen.nodes()[4].is_locked() and map_screen.nodes()[9].is_locked())
-	_c("sonsuz kapisi kilitli", map_screen.endless_node().is_locked())
+	_c("sonsuz kapisi acik (vc12: level 3 bitti)", not map_screen.endless_node().is_locked())
 	_c("dugumler grid degil (x farkli)", map_screen.nodes()[0].position.x != map_screen.nodes()[1].position.x)
 	var chosen: Array = []
 	map_screen.level_chosen.connect(func(l: LevelData) -> void: chosen.append(l.level_number))

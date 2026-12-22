@@ -770,8 +770,7 @@ func _set_unlock_badge(level: LevelData, show: bool) -> void:
 	if not show:
 		return
 	var total: int = LevelLibrary.load_levels().size()
-	# Sonsuz rozeti yalnız Sonsuz'u açan level'da (10; owner kararı 2026-10-28 — 11–30 eklendi, Sonsuz yine 10'dan
-	# sonra). Son level'ın (30) arkasında açılacak yeni bir şey yok: rozet yok.
+	# Sonsuz rozeti yalnız Sonsuz'u açan level'da (`PlayerProfile.ENDLESS_UNLOCK_LEVEL`; vc12: 3). Son level'ın (30) arkasında açılacak yeni bir şey yok: rozet yok.
 	var endless_badge: bool = level.level_number == PlayerProfile.endless_unlock_level()
 	if level.level_number >= total and not endless_badge:
 		_unlock_host.visible = false

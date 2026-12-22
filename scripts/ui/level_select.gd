@@ -27,7 +27,7 @@ extends CanvasLayer
 ##           satırın pill'lerinin altında yarım kalmasın (`_focus_target`).
 ##   DÜĞÜM   `MapLevelNode` (tek bileşen, beş durum); perspektif çap 84 → 72 × düğüm ölçeği; en küçük düğüm ≥ 84
 ##           (TOUCH_TARGET). Dokunma alanı gövde + plaka ("OYNA" kelimesi de düğümündür).
-##   SONSUZ  kalede; kilitliyken kilit + "10'U BİTİR" (kural aynı: Level 10 tamamlanınca), açıkken taç + SONSUZ (+ rekor).
+##   SONSUZ  kalede; kilitliyken kilit + "3'Ü BİTİR" (kural aynı: Level 3 tamamlanınca), açıkken taç + SONSUZ (+ rekor).
 ##   MEYDAN  sol pembe köprünün ucunda `MapChallengePortal` + pembe yan yol (`MapTrail` yan yol paleti) → `challenge_
 ##           requested` → Main'in MEVCUT MEYDAN OKUMA penceresi. Durum yalnız gerçek veri (`DailyChallenge.current_view`):
 ##           hedef dumpling + hazır "!" / tamam ✓. Gün gerçeği yoksa portal ve yan yol gizli (Ana Sayfa ile aynı).
@@ -95,10 +95,10 @@ const BRANCH_DOT: Color = Color(0.93, 0.30, 0.60, 1.0)
 const BRANCH_SCALE: float = 1.35
 ## Perspektif: düğüm çapı en alttaki düğümde 1.0, en üsttekinde DEPTH_MIN.
 const DEPTH_MIN: float = 0.86
-## Sonsuz şartı — TASK/059 text-light: kilit ikonu + "10'U BİTİR" (tek eylem: level 10'u bitir; owner D3 — "BÖLÜM 10" kalenin
-## kendisini "bölüm 10" gibi okutabiliyordu). Kural aynı. Ek "'U" 10 için ("onu"); şart level'ı sabit 10
-## (`PlayerProfile.ENDLESS_UNLOCK_LEVEL` — level sayısı değil; 11–30 eklenince de 10).
-## Yerelleştirme: çeviri anahtarı (EN "FINISH %d" / TR "%d'U BİTİR"); düğüm dil değişince kendisi yeniden yazar.
+## Sonsuz şartı — TASK/059 text-light: kilit ikonu + "3'Ü BİTİR" (tek eylem: level 3'ü bitir; owner D3 — "BÖLÜM 3" kalenin
+## kendisini "bölüm 3" gibi okutabilirdi). Ek "'Ü" 3 için ("üçü"): şart level'ı değişirse TR metni de değişir
+## (`PlayerProfile.ENDLESS_UNLOCK_LEVEL`; vc12'de 10 → 3).
+## Yerelleştirme: çeviri anahtarı (EN "FINISH %d" / TR "%d'Ü BİTİR"); düğüm dil değişince kendisi yeniden yazar.
 const ENDLESS_REQUIREMENT: String = "MAP_FINISH_LEVEL"
 ## Punch-hole bandı: zeminin en üst satırları (gök + bulut tepeleri) dikeyde
 ## gerilerek bandı doldurur; sahnede `flip_v` — bandın ALT kenarı doku satırı
@@ -619,7 +619,7 @@ func refresh() -> void:
 
 	var unlock_level: int = PlayerProfile.endless_unlock_level()
 	var endless_open: bool = SaveManager.is_endless_unlocked(unlock_level)
-	# Kale yalnız sayfa 1'de (patikanın sonu: level 10).
+	# Kale yalnız sayfa 1'de (patikanın sonu); kilidi level 3 ile açılır (vc12), patikadan bağımsız.
 	if _page == 0:
 		_endless = MapLevelNode.new()
 		_endless.setup_endless(endless_open, SaveManager.endless_high_score(), ENDLESS_REQUIREMENT, [unlock_level])

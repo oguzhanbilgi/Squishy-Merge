@@ -16,8 +16,12 @@ extends Node
 ##   - Onboarding bitmediyse, Ayarlar → Bildirimler kapalıysa ya da izin yoksa hiçbir şey kurulmaz.
 ##   - Metin oyuncunun o anki oyun dilinde (`Localization.t`); başlık uygulama adı.
 ##   - Kesin alarm / pil optimizasyonu API'leri HİÇ çağrılmaz; iki izin manifest'ten silinir (squishy_release).
-## İzin (Android 13+): bir kez, ilk kazanılan level'dan sonra sonuç ekranı kapanınca (`maybe_request_permission`;
-## Main pencere / reklam / oyun yokken çağırır). "Soruldu" kayıtta (`notification_permission_asked`).
+## İzin (Android 13+): bir kez, ilk kesintisiz level'lar bittikten sonra (`Onboarding.first_levels_done`, vc12) — sonuç
+## kapanıp kabuğa dönülünce ya da kazanılan sonuçta SONRAKİ BÖLÜM'e basılınca (`maybe_request_permission`; Main pencere /
+## reklam / oyun yokken çağırır). Cevap gelince `permission_resolved`. "Soruldu" kayıtta (`notification_permission_asked`).
+
+## Sistem izin penceresi cevaplandı (izin ya da ret).
+signal permission_resolved
 
 const PLUGIN_SINGLETON: String = "NotificationSchedulerPlugin"  # i18n-ok: Android singleton adı
 const NOTIFICATION_ID: int = 1907
@@ -57,6 +61,7 @@ func _ready() -> void:
 	add_child(scheduler)
 	scheduler.initialization_completed.connect(_on_initialized)
 	scheduler.post_notifications_permission_granted.connect(_on_permission_granted.unbind(1))
+	scheduler.post_notifications_permission_denied.connect(_on_permission_denied.unbind(1))
 	_scheduler = scheduler
 	scheduler.initialize()
 
@@ -86,6 +91,11 @@ func _on_initialized() -> void:
 
 func _on_permission_granted() -> void:
 	refresh()
+	permission_resolved.emit()
+
+
+func _on_permission_denied() -> void:
+	permission_resolved.emit()
 
 
 func has_pending() -> bool:
@@ -156,9 +166,9 @@ static func comeback_plan() -> Array[Dictionary]:
 	return out
 
 
-## İzin sorulabilir mi: henüz sorulmadı, en az bir level kazanıldı, hatırlatıcı açık.
+## İzin sorulabilir mi: henüz sorulmadı, ilk kesintisiz level'lar bitti (vc12), hatırlatıcı açık.
 static func permission_due() -> bool:
-	return not SaveManager.notification_permission_asked() and SaveManager.highest_level_unlocked() > 1 \
+	return not SaveManager.notification_permission_asked() and Onboarding.first_levels_done() \
 		and SaveManager.notifications_enabled()
 
 
@@ -198,7 +208,7 @@ func refresh() -> void:
 			_comeback_pending += 1
 
 
-## Bildirim izni (tek sefer). Main yalnız sonuç ekranı kapanıp kabuğa dönüldüğünde ve üstte pencere / reklam yokken
+## Bildirim izni (tek sefer). Main yalnız kabukta ya da SONRAKİ BÖLÜM'e basılan sonuçta, üstte pencere / reklam yokken
 ## çağırır. Sistem penceresi açıldıysa true. Zamanlayıcı yoksa (masaüstü) hiçbir şey yazılmaz.
 func maybe_request_permission() -> bool:
 	if _scheduler == null or not _ready_to_schedule or not permission_due():

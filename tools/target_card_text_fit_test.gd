@@ -16,7 +16,7 @@ extends Node
 ## yapısal değişmezleridir (pozitif kontrol — düzeltmesiz tabanda da geçer); sonda ayrı sayılır.
 ##
 ## Bölümler:
-##   A  kanonik Türkçe T5   L03 + günlük meydan okuma (BUGÜN rozeti): "Büyük Dumpling" tam görünür
+##   A  kanonik Türkçe T5   L01 + günlük meydan okuma (BUGÜN rozeti): "Büyük Dumpling" tam görünür
 ##   B  T1–T8 + L1–L10      sekiz tier adı ve on gerçek level; L8 / L10 skor hedefi başlık satırının sağında
 ##   C  İngilizce           GERÇEK EN katalog (yerelleştirme 2026-10-20): board açıkken Localization.apply("en")
 ##                          → "Giant Dumpling" / "GOAL", yeniden sığdırılır; L3 "Big Dumpling" taban puntoda;
@@ -161,11 +161,11 @@ func _a_canonical_t5() -> void:
 	_c("A: üretim sözleşme sabitleri: 20 px taban, 16 px okunur taban, 2 px pay",
 		constants.get("GOAL_NAME_FONT_SIZE") == BASE_SIZE and constants.get("GOAL_NAME_MIN_FONT_SIZE") == MIN_SIZE
 		and is_equal_approx(float(constants.get("GOAL_NAME_FIT_SLACK", -1.0)), SLACK))
-	await _make_level(3)
-	_c("A: L03 hedef kartı metni tam kanonik 'Büyük Dumpling'", _hud.goal_label.text == "Büyük Dumpling"
+	await _make_level(1)
+	_c("A: L01 hedef kartı metni tam kanonik 'Büyük Dumpling'", _hud.goal_label.text == "Büyük Dumpling"
 		and _hud.goal_label.text == TierConfig.tier_name(5) and _hud.goal_caption.text == "HEDEF")
-	_check_fit("A: L03 720x1280", true)
-	_c("A: L03 ad etiketi 720 tuvalde %.0f px (skor hedefi ad satırında yer tutmuyor)" % NAME_W,
+	_check_fit("A: L01 720x1280", true)
+	_c("A: L01 ad etiketi 720 tuvalde %.0f px (skor hedefi ad satırında yer tutmuyor)" % NAME_W,
 		is_equal_approx(_hud.goal_label.size.x, NAME_W))
 	await _make_challenge(5)
 	_c("A: meydan okuma (BUGÜN rozeti) T5 metni tam kanonik", _hud.goal_label.text == "Büyük Dumpling"
@@ -181,7 +181,7 @@ func _a_canonical_t5() -> void:
 func _b_all_tiers_and_levels() -> void:
 	print("-- B: T1–T8 Türkçe + gerçek L1–L10")
 	for t in range(1, TierConfig.MAX_TIER + 1):
-		var level: LevelData = (load("res://resources/levels/level_03.tres") as LevelData).duplicate()
+		var level: LevelData = (load("res://resources/levels/level_01.tres") as LevelData).duplicate()
 		level.target_tier = t
 		await _make(level)
 		_c("B: T%d metni kanonik '%s'" % [t, CANON_NAMES[t - 1]], _hud.goal_label.text == CANON_NAMES[t - 1])
@@ -227,7 +227,7 @@ func _c_english_translation_proxy() -> void:
 		_hud.goal_label.text == "Giant Dumpling" and TierConfig.tier_name(6) == "Giant Dumpling")
 	_check_fit("C: EN 'Giant Dumpling', dil board açıkken değişti", false)
 	_c("C: EN başlık 'GOAL' (HEDEF yerine)", _hud.goal_caption.text == "GOAL")
-	await _make_level(3)
+	await _make_level(1)
 	_c("C: EN T5 'Big Dumpling' çiziliyor", _hud.goal_label.text == "Big Dumpling")
 	_check_fit("C: EN 'Big Dumpling'", false)
 	_c("C: kısa EN metni taban puntoda (gereksiz küçültme yok)", _font_size() == BASE_SIZE)
@@ -298,17 +298,17 @@ func _e_widths() -> void:
 			_c(tag + ": kart %.0f px, ad %.0f px (720 tuvalde sabit)" % [PLATE_W, NAME_W],
 				is_equal_approx(_hud.goal_plate.size.x, PLATE_W) and is_equal_approx(_hud.goal_label.size.x, NAME_W))
 		GameplayLayout.set_banner_height(0.0)
-	await _make_level(3)
+	await _make_level(1)
 	var narrow_size: int = _font_size()
 	_board._apply_layout(Vector2(960, 1280), 0.0)
 	await _frames(3)
 	_c("E: geniş tuval (960): ad etiketi genişledi ve T5 taban puntoya döndü (sığdırma genişliğe bağlı)",
 		_hud.goal_label.size.x > 200.0 and _font_size() == BASE_SIZE)
-	_check_fit("E: L03 960x1280", true)
+	_check_fit("E: L01 960x1280", true)
 	_board._apply_layout(VIEW, 0.0)
 	await _frames(3)
 	_c("E: 720'ye dönüş: yeniden sığdırıldı (aynı punto)", _font_size() == narrow_size)
-	_check_fit("E: L03 720x1280 dönüş", true)
+	_check_fit("E: L01 720x1280 dönüş", true)
 	_sections_done += 1
 
 
@@ -319,10 +319,10 @@ func _f_hierarchy() -> void:
 	await _make_level(4)
 	var unfitted: Dictionary = _geometry()
 	var unfitted_size: int = _font_size()
-	await _make_level(3)
+	await _make_level(1)
 	var fitted: Dictionary = _geometry()
 	var fitted_size: int = _font_size()
-	_c("F: karşılaştırma geçerli (L04 adı taban puntoda, L03 adı küçültülmüş)",
+	_c("F: karşılaştırma geçerli (L04 adı taban puntoda, L01 adı küçültülmüş)",
 		unfitted_size == BASE_SIZE and fitted_size < BASE_SIZE)
 	var goal: Rect2 = GameplayLayout.compute(VIEW)["goal"]
 	_c("F: hedef plakası 720 tuvalde %.0f px ve GameplayLayout dikdörtgeninde" % PLATE_W,
@@ -351,7 +351,7 @@ func _f_hierarchy() -> void:
 
 func _g_stress() -> void:
 	print("-- G: uzun metin stresi (TEST metni, sevkiyat kopyası değil)")
-	await _make_level(3)
+	await _make_level(1)
 	var shipped_size: int = _font_size()
 	for text in ["Büyük Dumplingler", "İğneli Öğle Çörek"]:
 		_set_name(text)
@@ -382,7 +382,7 @@ func _g_stress() -> void:
 func _h_neighbours() -> void:
 	print("-- H: komşu bağlamlar (ilk yerleşim / sonsuz / meydan okuma / tutorial / yeniden set_level)")
 	await _free_board()
-	var t3: LevelData = (load("res://resources/levels/level_03.tres") as LevelData).duplicate()
+	var t3: LevelData = (load("res://resources/levels/level_01.tres") as LevelData).duplicate()
 	t3.target_tier = 3
 	_board = GAME_BOARD_SCENE.instantiate()
 	_board.setup(t3)
@@ -421,12 +421,12 @@ func _h_neighbours() -> void:
 	_s("H: tutorial GOAL spot dikdörtgeni = hedef plakası = yerleşim dikdörtgeni",
 		_board.tutorial_goal_rect().is_equal_approx(_hud.goal_plate.get_global_rect())
 		and _board.tutorial_goal_rect().position.is_equal_approx((GameplayLayout.compute(VIEW)["goal"] as Rect2).position))
-	await _make_level(3)
+	await _make_level(1)
 	var before: int = _font_size()
 	_hud.set_level(load("res://resources/levels/level_04.tres"))
 	_c("H: aynı HUD'da yeniden set_level anında yeniden sığdırır (T5 küçük → T6 taban, yeniden boyut beklemeden)",
 		before < BASE_SIZE and _font_size() == BASE_SIZE and _hud.goal_label.text == "Dev Dumpling")
-	_hud.set_level(load("res://resources/levels/level_03.tres"))
+	_hud.set_level(load("res://resources/levels/level_01.tres"))
 	_c("H: ve geri T5 (anında küçültülür)", _font_size() == before and _shown(_hud.goal_label)["trim"] < 0)
 	_sections_done += 1
 

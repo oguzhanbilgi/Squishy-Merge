@@ -10,7 +10,7 @@ extends Node
 ##   tek bekleyen  sahte zamanlayıcıyla her refresh önce iptal eder → en fazla bir hatırlatıcı; izin yoksa kurulmaz;
 ##               metin oyun dilinde, başlık uygulama adı
 ##   Ayarlar     Bildirimler anahtarı kapalı → bekleyen iptal, yenisi yok; açık → yeniden kurulur; kayda yazılır
-##   izin        ilk kazanılan level'dan ÖNCE sorulmaz; sonra tek sefer (kayıtta), ikinci çağrı sormaz;
+##   izin        ilk 3 level bitmeden sorulmaz (vc12); sonra tek sefer (kayıtta), ikinci çağrı sormaz;
 ##               anahtar kapalıyken sorulmaz
 ##   masaüstü    eklenti singleton'ı yok → zamanlayıcı kurulmaz, refresh / izin no-op, kayda yazmaz
 
@@ -278,23 +278,23 @@ func _file_value(key: String) -> Variant:
 
 
 func _permission() -> void:
-	print("-- izin: ilk kazanılan level'dan sonra, tek sefer")
+	print("-- izin: ilk 3 level'dan sonra, tek sefer")
 	_setup_ready_player(false)
 	SaveManager.data["notification_permission_asked"] = false
-	SaveManager.data["highest_level_unlocked"] = 1
+	SaveManager.data["highest_level_unlocked"] = 3
 	var reminder := DailyReminder.new()
 	add_child(reminder)
 	var fake := FakeScheduler.new()
 	fake.permission = false
 	reminder.use_scheduler(fake)
-	_c("hiç level kazanılmadı → sorulmaz", not DailyReminder.permission_due() and not reminder.maybe_request_permission()
+	_c("ilk 3 level bitmeden sorulmaz (vc12)", not DailyReminder.permission_due() and not reminder.maybe_request_permission()
 		and fake.requests == 0 and not SaveManager.notification_permission_asked())
 	SaveManager.data["notifications_enabled"] = false
-	SaveManager.complete_level(1)
+	SaveManager.complete_level(3)
 	_c("level kazanıldı ama Bildirimler kapalı → sorulmaz", not reminder.maybe_request_permission() and fake.requests == 0
 		and not SaveManager.notification_permission_asked())
 	SaveManager.data["notifications_enabled"] = true
-	_c("ilk kazanılan level'dan sonra → sistem penceresi istendi, 'soruldu' kayıtta (dosyada da)",
+	_c("3. level'dan sonra → sistem penceresi istendi, 'soruldu' kayıtta (dosyada da)",
 		reminder.maybe_request_permission() and fake.requests == 1 and SaveManager.notification_permission_asked()
 		and _file_value("notification_permission_asked") == true)
 	_c("ikinci fırsat → bir daha sorulmaz", not reminder.maybe_request_permission() and fake.requests == 1)

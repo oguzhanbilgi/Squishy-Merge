@@ -14,7 +14,7 @@ extends Button
 ##                   = kilit sallanır + `ui_invalid`; ASLA level başlatmaz
 ##   ENDLESS_OPEN    116 px altın gövde, krem halka, owner tacı + "SONSUZ",
 ##                   plaka "Rekor N" (rekor yoksa plaka YOK — TASK/059 text-light), 3 pırıltı
-##   ENDLESS_LOCKED  lavanta gövde, soluk taç, kilit, plaka kilit + şart (TASK/059: "10'U BİTİR")
+##   ENDLESS_LOCKED  lavanta gövde, soluk taç, kilit, plaka kilit + şart (TASK/059: "3'Ü BİTİR")
 ##
 ## Anatomi (arkadan öne): erik temas gölgesi (yassı blob — düğüm dünyaya
 ## OTURUR) → hale (yalnız odak) → krem dış halka → durum halkası → `btn_circle`
@@ -207,7 +207,7 @@ func setup_level(level_number: int, state: State, stars: int) -> void:
 
 
 ## Sonsuz Mod madalyonu. `record` 0 = henüz rekor yok. Şart metni çağırandan gelir (TASK/059 text-light: kilit ikonu +
-## "BÖLÜM 10"; kural aynı — Level 10 tamamlanınca açılır). Açık + rekor yok: plaka yok (taç + SONSUZ + pırıltı yeter).
+## "BÖLÜM 10"; kural aynı — Level 3 tamamlanınca açılır). Açık + rekor yok: plaka yok (taç + SONSUZ + pırıltı yeter).
 ## `requirement`: çeviri anahtarı (biçim argümanları `requirement_args`) ya da düz metin. Dil değişince plaka yeniden
 ## yazılır (`_on_locale_changed`).
 func setup_endless(open: bool, record: int, requirement: String, requirement_args: Array = []) -> void:

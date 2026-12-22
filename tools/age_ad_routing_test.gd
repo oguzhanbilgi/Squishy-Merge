@@ -615,7 +615,13 @@ func _test_main_first_run() -> void:
 	await _settle(1)
 	_c("tutorial bitti ama round sürüyor: yaş ekranı YOK (round ortası), monetizasyon ertelendi", SaveManager.onboarding_completed()
 		and not _panel().visible and _main._monetization_deferred and fake.calls.is_empty())
+	# vc12: ilk 3 level kesintisiz — bitmeden kabukta da sorulmaz; bitince ilk güvenli kabukta.
 	_main.abandon_run()
+	await _settle(2)
+	_c("Level 3 bitmeden kabuk: yaş ekranı YOK, reklam / UMP YOK (fail-closed)", not _panel().visible
+		and not m.consent_started() and fake.calls.is_empty() and m.banner_slot_px() == 0.0)
+	SaveManager.data["highest_level_unlocked"] = 4
+	_main._show_tab(1)
 	await _settle(2)
 	_c("ilk güvenli kabuk (Harita): ZORUNLU yaş ekranı; UMP HENÜZ yok", _panel().visible and _main._active_tab == 1
 		and not m.consent_started() and fake.calls.is_empty())
@@ -661,6 +667,7 @@ func _test_main_first_run() -> void:
 	_main.decline_revive()
 	await _settle(2)
 	_main._result.hide_result()
+	SaveManager.data["highest_level_unlocked"] = 4
 	_main.abandon_run()
 	await _settle(2)
 	_c("kabuğa dönünce yaş ekranı", _panel().visible)

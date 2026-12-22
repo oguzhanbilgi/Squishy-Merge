@@ -52,6 +52,7 @@ func _ready() -> void:
 	SaveManager.save_path = PATH
 	var d: Dictionary = SaveManager.DEFAULT_DATA.duplicate(true)
 	d["onboarding_completed"] = true
+	d["highest_level_unlocked"] = 4   # vc12: otomatik pencere ilk 3 level'dan sonra
 	d["age_ad_band"] = "ADULT"
 	d["powerup_starter_granted"] = true
 	d["last_login_date"] = Time.get_date_string_from_system()

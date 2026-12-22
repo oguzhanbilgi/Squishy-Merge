@@ -435,6 +435,7 @@ func _touch_settle(profile: CanvasLayer) -> void:
 	daily_raw["popup_seen_day"] = ""
 	SaveManager.data["daily_rewards"] = daily_raw
 	DailyRewards.auto_popup_enabled = true
+	SaveManager.data["highest_level_unlocked"] = maxi(4, SaveManager.highest_level_unlocked())   # vc12 kapısı
 	_c("ön koşul: otomatik günlük pencere bugün due, yaş kapısı açık", DailyRewards.popup_due()
 		and not _main._age_blocks_monetizable_surfaces())
 	profile.open_achievements()

@@ -90,6 +90,9 @@ func _fresh_save(onboarding: bool = true, dough: int = 0) -> void:
 	SaveManager.data["dough"] = dough
 	SaveManager.data["last_login_date"] = Time.get_date_string_from_system()
 	SaveManager.data["onboarding_completed"] = onboarding
+	# vc12: otomatik pencere ilk 3 level'dan sonra — "mevcut oyuncu" Level 3'ü bitirmiş.
+	if onboarding:
+		SaveManager.data["highest_level_unlocked"] = 4
 	# TASK/043: olağan (yetişkin) reklam yolu — yaş bandı ADULT. Yaş bilinmiyorken günlük
 	# pencerenin beklemesi age_ad_routing_test'te.
 	SaveManager.data["age_ad_band"] = "ADULT"
@@ -833,6 +836,7 @@ func _test_unified_login() -> void:
 	main.abandon_run()
 	await _settle(2)
 	SaveManager.complete_onboarding()
+	SaveManager.data["highest_level_unlocked"] = 4   # vc12: otomatik pencere ilk 3 level'dan sonra
 	main._ads.set_onboarding_completed(true)
 	main._check_daily_reward()
 	main._show_tab(0)

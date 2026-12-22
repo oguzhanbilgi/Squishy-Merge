@@ -28,9 +28,18 @@ extends RefCounted
 const SOURCE_TUTORIAL: String = "tutorial"
 const SOURCE_SKIP: String = "skip"
 
+## vc12 (owner 2026-12-22): ilk bu kadar level KESİNTİSİZ — nötr yaş ekranı, otomatik günlük pencere, bildirim izni ve
+## değerlendirme istemi bu level'lar bitince başlar. Yaş çözülene kadar reklam / UMP / analitik gönderimi zaten kapalıdır.
+const UNINTERRUPTED_LEVELS: int = 3
+
 
 static func is_completed() -> bool:
 	return SaveManager.onboarding_completed()
+
+
+## Oyuncu ilk kesintisiz level'ları bitirdi mi (`UNINTERRUPTED_LEVELS`). Yalnız OKUR.
+static func first_levels_done() -> bool:
+	return SaveManager.highest_level_unlocked() > UNINTERRUPTED_LEVELS
 
 
 ## Tutorial'ın tamamlandığı yerel takvim günü (YYYY-MM-DD), ya da boş:
