@@ -142,6 +142,12 @@ static func plan() -> Dictionary:
 	return {"schedule": true, "delay": delay_seconds(local_now(), claimed), "reason": "claimed" if claimed else "open"}
 
 
+## vc12: günlük bildirimin metni — bildirimin düşeceği günde dönüş hediyesi varsa onu söyler, yoksa genel metin.
+static func daily_text(delay: int) -> String:
+	var fires: int = Time.get_unix_time_from_datetime_dict(local_now()) + delay
+	return "NOTIF_GIFT_READY" if DailyRewards.gift_due_on(Time.get_date_string_from_unix_time(fires)) else "NOTIF_DAILY_READY"
+
+
 ## vc10: Meydan Okuma hatırlatıcısı — aynı kapılar (Ayarlar anahtarı, onboarding). Bugünün meydan okuması bitmişse yarın 13:00;
 ## değilse bugün 13:00 en az 2 saat uzaktaysa bugün, yoksa yarın. YALNIZ OKUR: gün `DailyRewards.day_key()` (efektif gün,
 ## saat geri alma korumalı); `DailyChallenge.current_day()` kayda gün gözlemi yazdığı için burada çağrılmaz.
@@ -191,7 +197,7 @@ func refresh() -> void:
 	var p: Dictionary = plan()
 	if bool(p["schedule"]):
 		var data := NotificationData.new().set_id(NOTIFICATION_ID).set_channel_id(CHANNEL_ID).set_title(title) \
-			.set_content(Localization.t("NOTIF_DAILY_READY")).set_small_icon_name(NotificationScheduler.DEFAULT_ICON_NAME) \
+			.set_content(Localization.t(daily_text(int(p["delay"])))).set_small_icon_name(NotificationScheduler.DEFAULT_ICON_NAME) \
 			.set_delay(int(p["delay"]))
 		_pending = _scheduler.schedule(data) == OK
 	var c: Dictionary = challenge_plan()

@@ -498,10 +498,11 @@ func hide_result() -> void:
 ## (testler, araçlar) altı parametreyle çalışmaya devam eder.
 ## `next_level` (owner 2026-11-03): > 0 ise kazanma sonucunda kahraman "▶ SONRAKİ BÖLÜM [next_level]" (Main karar
 ## verir: kazanılan sabit level + açık bir sonraki level; sonsuz / meydan okuma / son level'da 0).
+## `extra_note` (vc12): başlığın altındaki teşvik satırının yerine geçen çeviri anahtarı (Main karar verir; "" = yok).
 func show_result(level: LevelData, won: bool, score: int, stars: int,
 		rewards: Array[ChestReward], new_record: bool,
 		newly_unlocked: bool = false, reached_tier: int = 0, progress: Dictionary = {},
-		next_level: int = 0) -> void:
+		next_level: int = 0, extra_note: String = "") -> void:
 	_sequence_id += 1
 	var sequence: int = _sequence_id
 	_stop_ambient()
@@ -512,6 +513,9 @@ func show_result(level: LevelData, won: bool, score: int, stars: int,
 	_progress = progress.duplicate(true)
 	_next_level = maxi(next_level, 0) if won and not level.is_endless else 0
 	_configure(level, won, score, stars, rewards, new_record, newly_unlocked, reached_tier)
+	if extra_note != "":
+		_encourage.text = Localization.t(extra_note)
+		_encourage.visible = true
 	_build_cards(rewards)
 	_progress_strip.present(_progress)
 	visible = true

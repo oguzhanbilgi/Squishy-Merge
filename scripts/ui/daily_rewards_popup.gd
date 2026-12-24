@@ -260,6 +260,7 @@ func _build_cards() -> void:
 	_free_status = free_parts["status"]
 	_free_status_label = free_parts["status_label"]
 	_free_note = free_parts["note"]
+	_free_note.add_theme_font_size_override("font_size", 18)   # yalnız dönüş hediyesi notu (vc12)
 	_cards_host.add_child(_free_card)
 
 	_dough = UiKit.button(Localization.t(AD_BUTTON), &"ButtonPrimary", "movie")
@@ -505,7 +506,9 @@ func refresh(provider_ready: bool, provider_note: String = "") -> void:
 	var free_ok: bool = bool(state["free_chest_available"])
 	_set_status(_free_status, _free_status_label, Localization.t(STATUS_READY if free_ok else STATUS_CLAIMED), free_ok)
 	_free.disabled = not free_ok or _free_sent
-	_set_note(_free_note, "", false)
+	# vc12 dönüş hediyesi: ilk gün "yarın", hediye günü "bugün" (yalnız doğruyken).
+	_set_note(_free_note, Localization.t("GIFT_TODAY") if DailyRewards.gift_due()
+		else (Localization.t("GIFT_TOMORROW") if DailyRewards.gift_is_tomorrow() else ""), true)
 
 	# B) +150 Hamur (reklam; owner kararı 2026-10-28: 3/gün — kalan hak sandık kartı gibi "n / 3" rozette).
 	var dough_left: int = int(state["ad_dough_remaining"])

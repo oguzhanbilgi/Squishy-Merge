@@ -28,14 +28,22 @@ const EXHAUSTED_BONUS_DOUGH: int = 15
 
 ## Kura. `owned_ids`: oyuncunun sahip olduğu skin id'leri (String); kayıt
 ## okunmaz, çağıran verir (test edilebilirlik).
-static func roll(rng: RandomNumberGenerator, owned_ids: Array) -> DailyChestReward:
+## `guaranteed_skin` (vc12, dönüş hediyesi): %30 kurası atlanır; çekilen rarity tükenmişse sahip olunmayan en yaygın
+## rarity'ye düşer — hepsi sende değilse yeni parça KESİN çıkar.
+static func roll(rng: RandomNumberGenerator, owned_ids: Array, guaranteed_skin: bool = false) -> DailyChestReward:
 	var reward := DailyChestReward.new()
 	reward.base_dough = GUARANTEED_DOUGH
-	if rng.randi_range(1, 100) > SKIN_CHANCE_PERCENT:
+	if not guaranteed_skin and rng.randi_range(1, 100) > SKIN_CHANCE_PERCENT:
 		return reward
 	reward.skin_rolled = true
 	reward.rarity = int(roll_rarity(rng))
 	var pool: Array[SkinData] = unowned_by_rarity(reward.rarity as SkinData.Rarity, owned_ids)
+	if guaranteed_skin and pool.is_empty():
+		for rarity: int in SkinData.Rarity.values():
+			pool = unowned_by_rarity(rarity as SkinData.Rarity, owned_ids)
+			if not pool.is_empty():
+				reward.rarity = rarity
+				break
 	if pool.is_empty():
 		reward.skin_exhausted = true
 		reward.bonus_dough = EXHAUSTED_BONUS_DOUGH

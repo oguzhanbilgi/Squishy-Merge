@@ -140,9 +140,9 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 | 5 | Tier 6'ya ulaş | Orta |
 | 6 | Tier 7'ye ulaş | Orta |
 | 7 | Tier 7'ye ulaş | Dar |
-| 8 | Tier 7 + skor ≥ 6750 | Dar |
-| 9 | Tier 8'e ulaş | Dar |
-| 10 | Tier 8 + skor ≥ 5000 | En dar |
+| 8 | Tier 7 + skor ≥ 6500 (vc12; önce 6750) | Dar (440; önce 420) |
+| 9 | Tier 8'e ulaş | Geniş (600, vc12; önce 420) |
+| 10 | Tier 8 + skor ≥ 5000 | Orta-geniş (520, vc12; önce 370) |
 
 > **Süre baskısı YOK (owner kararı, M8).** Hiçbir level'da süre veya hamle
 > limiti yok; tek başarısızlık koşulu taşma. *(TASK/047: bırakış bütçesi YALNIZ ayrı, isteğe
@@ -153,6 +153,10 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 > **vc12 (owner 2026-12-22): L1–L3 hedefi +1 tier.** İlk bölümler birkaç birleşmede bitiyordu. Bot, medyan oyun içi
 > süre / birleşme: L1 3 sn / 2 → **6 sn / 8**, L2 2 sn / 2 → **6 sn / 7**, L3 5 sn / 7 → **13 sn / 23**; kazanma üçünde de
 > **%100** (yeni: L1 ve L2 n=20, L3 n=30; eski: n=6). L3'ün kabı 600 → **630**: 600 / tier 6 L17'nin kopyası olurdu. İnsan botdan yavaş oynar.
+>
+> **vc12 (owner 2026-12-24): L8–L10 yumuşatıldı.** İlk tier 8 denemesinde her iki round'dan biri kaybediliyordu. Bot,
+> eski → yeni kazanma: L8 %70 → **%90** (n=60), L9 %43 → **%83** (n=60), L10 %43 → **%69** (n=90); medyan 38 / 45 / 44 sn.
+> Eğri hâlâ yükselir (L7 %97 → L10 %69). Aşağıdaki M8 tablosu ve "zorluk L8–L10'da" notu tarihçedir.
 >
 > **Zorluk ayarı (M8):** L4 tier 5→6, L6 tier 6→7, L8'e L10 desenindeki gibi
 > skor eşiği (6750) eklendi. Headless bot ölçümleri:
@@ -185,7 +189,7 @@ zorluk dengelemesi — üst tier'lar sadece merge ile elde edilir.
 ### 3.1 Level 11–30 (owner kararı 2026-10-28)
 
 Aynı kurallar (süre / hamle limiti yok, tek başarısızlık taşma; yıldız eşikleri hedef tier'dan, §5.1), aynı
-kaldıraçlar: **kap genişliği + skor eşiği** (hedef tier az etkili). Hiçbir level L10'dan (%43) zor değil; zor
+kaldıraçlar: **kap genişliği + skor eşiği** (hedef tier az etkili). Hiçbir level eski L10'dan (%43; vc12'de %69) zor değil; zor
 level'ların arkasından nefes level'ı gelir. Sonsuz mod **Level 3** tamamlanınca açılır (§4; vc12'ye kadar Level 10).
 Headless bot (`tools/bot_test.tscn`, revive reddedilir), **n=10** — kaba ölçüm, ±15 puan gürültü (aynı 480/tier 8
 kurulumu L18'de %50, L27'de %70 ölçtü — L27 2026-11-01'de 500 px oldu, aşağıdaki not):
@@ -238,6 +242,14 @@ yeni level eklenebilmeli (data-driven, owner'ın istediği gibi).
 > değiştirmiyor. En dar kap (370 px) tier 8'in 200 px çapına 170 px,
 > iki tier-7'nin yan yana 324 px'ine 46 px pay bırakıyor — M8'den önce
 > bu paylar sırasıyla 106 px ve **-54 px** (yani sığmıyordu) idi.
+
+### 3.2 Üst üste kaybedene yardım (vc12, owner kararı 2026-12-24)
+
+Aynı sabit level **2 kez üst üste** kaybedilince sonraki denemelerde kap **+120 px** genişler (en çok **660**), level
+kazanılınca biter. Hedef, skor eşiği, yıldız kuralı ve ekonomi aynen. Gizli değildir: ikinci kayıp ekranı "Bir dahaki
+denemede kabın daha geniş!" der. Sonsuz mod, meydan okuma ve yarıda bırakılan round dışında. Sayaç `user://loss_help.cfg`
+(oyun kaydına dokunulmaz; oyunu kapatıp dönen oyuncu yardımı kaybetmez). Kod: `scripts/game/loss_help.gd`. Bot: L10
+%69 → **%83** (n=30), L8 %90 → **%93** (n=30).
 
 ## 4. Sonsuz mod
 
@@ -598,6 +610,14 @@ Sonuç: skin yok **+15** · yeni skin **+15 + skin** · kura tuttu/tükendi **+3
 yeniden kura çekmez. Değerler `DailyChestLoot` / `DailyRewards` sabitlerinde,
 veri odaklı tek yer.
 
+**Dönüş hediyesi (vc12, owner kararı 2026-12-24):** tutorial gününden SONRAKİ bir günde açılan İLK ücretsiz sandıkta
+yeni bir koleksiyon parçası **kesin** çıkar (kura atlanır, rarity oranları aynı; o rarity tükenmişse sahip olunmayan en
+yaygın rarity). **Bir kez**; Hamur ve kotalar aynen. Koleksiyonu dolu olana ve tutorial günü bilinmeyen eski kayda söz
+verilmez. Oyuncu bunu üç yerde görür: ilk gün Level 3'ten sonraki kazanma sonuçlarında ve pencerenin ücretsiz sandık
+kartında "Yarın gel: kesin yeni bir Squishy!", hediye günü kartta "Bugünün hediyesi…". Günlük bildirim de o gün
+hediyeyi söyler (§5.4.2). Gerekçe: her gün aynı +15 geliyordu, 2. gün için özel bir neden yoktu. Durum
+`user://welcome_gift.cfg`; kod `DailyRewards.gift_*`.
+
 **Pencere ve giriş:** "GÜNLÜK ÖDÜLLER" TEK penceredir: üstte günlük giriş
 ödülü (§5.4: "N. GÜN · +15 HAMUR · ALINDI" + seri şeridi; ödül pencereden
 önce yazılmış gelir), altında üç kart. Günde bir kez otomatik açılır
@@ -633,6 +653,9 @@ oyun dilinde, tek kanal "Günlük ödüller"). Sunucu / push yok — cihazda zam
   bekliyor." (1909) ve **7 gün** sonra "Yeni haftalık etkinlik başladı. Gel bir rozet kazan!" (1910), yerel 19:00, birer kez,
   "Günlük ödüller" kanalında. Her oturumda ileri kayar; hiç dönmeyen oyuncu toplam en çok **4** bildirim alır, sonra sessizlik.
   Gerekçe: 22 Kas – 19 Ara 33 oyuncudan 20'si oyunu kaldırdı, 1. hafta geri dönüş ~%16. `DailyReminder.comeback_plan()`.
+- **vc12 — hediye metni (2026-12-24):** günlük bildirimin (1907) düşeceği günde dönüş hediyesi (§5.4.1) varsa metin
+  "Hediyen hazır: ücretsiz sandıkta yeni bir Squishy seni bekliyor!" olur; bildirim sayısı ve saati değişmez.
+  `DailyReminder.daily_text()`.
 - **Play izinleri:** eklenti AAR'ının bildirdiği kısıtlı iki izin **SCHEDULE_EXACT_ALARM** ve
   **REQUEST_IGNORE_BATTERY_OPTIMIZATIONS** birleşik manifest'ten silinir (`addons/squishy_release`,
   `tools:node="remove"`); hatırlatıcı kesin olmayan alarmla gelir (birkaç dakika kayabilir).
@@ -1916,6 +1939,9 @@ dikeyde ≤ %4 sıkıştırılır, düğümler aynı dönüşümle).
   inilmez**, uzak yapılandırma yok. Aktif süre sayılmaz: arka plan / ekran
   kapalı, UMP formu, ödüllü ya da geçiş reklamı ekranda, onboarding
   tamamlanmamış, reklamsız yaş bandı. Oyun içi normal pencereler sayılır.
+- **İlk gün yok (vc12, owner 2026-12-24):** tutorial'ın bitirildiği takvim gününde geçiş reklamı hiç gösterilmez
+  (`Onboarding.is_first_day()`, Main'in tek çağrı noktası); sayaçlar işler. Banner ve oyuncunun seçtiği ödüllü
+  reklamlar aynen. Sıklık değerleri değişmedi. Bedeli: yeni oyuncu başına ilk günün birkaç gösterimi.
 - **Gösterim yeri — yalnız doğal mola:** round KESİN bitti + devam kararları
   tamamlandı + sonuç ekranından ÖNCE. Aktif oyunun ortasında, devam teklifinde,
   ödüllü reklamda, sandık reveal'inde, UMP formunda, tutorial'da ASLA.

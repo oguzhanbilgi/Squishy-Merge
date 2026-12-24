@@ -42,6 +42,11 @@ static func first_levels_done() -> bool:
 	return SaveManager.highest_level_unlocked() > UNINTERRUPTED_LEVELS
 
 
+## Bugün tutorial'ın bitirildiği gün mü (vc12: ilk gün geçiş reklamı yok). Günü bilinmeyen eski kayıtta false.
+static func is_first_day() -> bool:
+	return is_completed() and not completed_day().is_empty() and DailyRewards.day_key() == completed_day()
+
+
 ## Tutorial'ın tamamlandığı yerel takvim günü (YYYY-MM-DD), ya da boş:
 ## "tamamlanmadı" (onboarding false) ya da "eski/yerleşik kayıt" (§14).
 static func completed_day() -> String:

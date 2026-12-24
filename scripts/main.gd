@@ -1886,6 +1886,8 @@ func _refresh_shell_dough() -> void:
 ## akışta boş — DropBag birebir eskisi gibi çalışır.
 func _start_level(level: LevelData, tutorial_queue: Array[int] = []) -> void:
 	_endless_record_kept = false
+	# vc12 (owner 2026-12-24, GAME_DESIGN §3.2): üst üste kaybedilen level'da kap genişler; değilse level aynen.
+	level = LossHelp.apply(level)
 	_begin_round(level, RoundKind.NORMAL)
 	if _analytics != null:
 		_analytics.level_start(level)
@@ -2428,6 +2430,7 @@ func _on_round_finished(won: bool) -> void:
 	if is_tutorial_active():
 		_tutorial.finish_for_round_end()
 
+	LossHelp.note_round(_current_level, won)
 	var score: int = GameState.score
 	var merges: int = GameState.merge_count
 	# Owner kararı 2026-11-01 (GAME_DESIGN §5.1, seçenek b): skor hedefli level'da 3★ devamsız kazanmayı ister —
@@ -2518,7 +2521,8 @@ func _on_round_finished(won: bool) -> void:
 	# Fırlatma aralığı (TASK/048): reklam SDK'ya verildiği an geri alınamaz — bu round, mola `_present_result`'ta
 	# bitene dek ekranın sahibi kalır; aradaki round değişimi ertelenir (`_defer_round_change`).
 	_round_break_generation = generation
-	if _ads != null and _ads.try_show_interstitial("round_finish", present):
+	# vc12 (owner 2026-12-24, §12.2): oyuncunun ilk gününde zorunlu geçiş reklamı yok; sayaçlar işler.
+	if _ads != null and not Onboarding.is_first_day() and _ads.try_show_interstitial("round_finish", present):
 		return
 	present.call()
 
@@ -2571,7 +2575,7 @@ func _present_result(seq: int, generation: int, won: bool, score: int, stars: in
 	_result_seq += 1
 	_set_ad_surface(MonetizationManager.Surface.RESULT)
 	_result.show_result(_current_level, won, score, stars, rewards, new_record,
-		newly_unlocked, reached_tier, progress, _result_next_level(won))
+		newly_unlocked, reached_tier, progress, _result_next_level(won), _result_extra_note(won))
 	# Owner kararı 2026-10-28: kazanılan sabit level → "x2 +N" (yalnız reklam hazırken görünür; hazırlık değişince
 	# `_on_rewarded_availability_changed` tazeler). Tutorial'dan doğan round reklamsız (onboarding → sağlayıcı hazır değil).
 	_clear_result_double()
@@ -2711,6 +2715,18 @@ func _on_exit_pressed() -> void:
 # BÖLÜM'e basan oyuncuya hiç sorulmuyordu). İzin: sistem penceresi SONUCUN üstünde açılır, cevap gelince N+1 başlar;
 # cevap sinyali gelmezse ikinci basış başlatır. Değerlendirme: o seferlik HARİTA yolu. Aynı basışta ikisi birden yok.
 # Gösterilmez: son level (30 — sonrası yok), sonsuz, meydan okuma (kendi sonuç kipi), kayıp.
+
+## vc12 (owner 2026-12-24): sabit level sonucunun tek ek satırı (çeviri anahtarı, "" = yok). Kayıpta: sonraki denemede kap
+## genişleyecekse söylenir (§3.2). Kazanmada: ilk gün, ilk kesintisiz level'lar bitince yarınki hediye (§5.4.1).
+func _result_extra_note(won: bool) -> String:
+	if _current_level == null or _current_level.is_endless:
+		return ""
+	if won:
+		return "GIFT_TOMORROW" if Onboarding.first_levels_done() and DailyRewards.gift_is_tomorrow() else ""
+	# Geniş kapla kaybeden zaten geniş kapta: "daha geniş" yeniden vaat edilmez.
+	return "RES_WIDER_JAR" if not _current_level.has_meta(LossHelp.BASE_META) \
+		and LossHelp.apply(_current_level).has_meta(LossHelp.BASE_META) else ""
+
 
 ## Bu sonuçta SONRAKİ BÖLÜM sunulacak level numarası (0 = yok).
 func _result_next_level(won: bool) -> int:

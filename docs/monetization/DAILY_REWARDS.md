@@ -73,6 +73,9 @@ pencere REKLAM İZLE → Main._request_daily_rewarded(kind)   (token++, gün ana
 
 ## 4. Günlük sandık loot reçetesi (DAILY profili — `DailyChestLoot`)
 
+*(vc12, owner 2026-12-24: tutorial gününden sonraki ilk ücretsiz sandıkta yeni parça kesin çıkar, bir kez —
+`DailyRewards.gift_*`, `DailyChestLoot.roll(…, true)`. GAME_DESIGN §5.4.1.)*
+
 | adım | değer |
 |---|---|
 | garanti Hamur | **+15** (`GUARANTEED_DOUGH`) |

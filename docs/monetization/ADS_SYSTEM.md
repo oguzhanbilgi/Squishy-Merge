@@ -1014,6 +1014,9 @@ yazılıyordu.
 
 ### 18.3 Politika — `scripts/ads/ad_policy.gd` (sayıların tek ayar yeri)
 
+*(vc12, owner 2026-12-24: tutorial'ın bitirildiği takvim gününde geçiş reklamı hiç denenmez — `Onboarding.is_first_day()`,
+Main'in tek çağrı noktası; sıklık sayıları aynen. GAME_DESIGN §12.2.)*
+
 Zorunlu (oyuncunun seçmediği) geçiş reklamı yalnız doğal molada — normal round KESİN bitti, devam kararları tamamlandı,
 sonuç ekranından ÖNCE (`Main._on_round_finished` tek çağrı noktası) — ve hepsi doğruyken:
 

@@ -309,12 +309,18 @@ func _tutorial() -> void:
 	_c("P5: güvenli round sınırında monetizasyon açıldı", ads.onboarding_completed() and ads.sdk_ready())
 	ads._tick_active(2000.0)
 	outcome = await _finish_round(_main._board)
-	_c("P5: açılıştan sonraki İLK normal round (+2000 sn): geçiş reklamı YOK — tutorial'dan yetişme yok (not_eligible)",
-		not outcome["shown"] and outcome["reason"] == "not_eligible" and ads.interstitial_rounds() == 1)
+	_c("P5: açılıştan sonraki İLK normal round (+2000 sn): geçiş reklamı YOK — tutorial'dan yetişme yok (uygun değil)",
+		not outcome["shown"] and outcome["result"] and not ads.interstitial_eligible() and ads.interstitial_rounds() == 1)
 	_main._start_level(_level(3))
 	await _settle(3)
 	outcome = await _finish_round(_main._board)
-	_c("P5: ikinci normal round → ilk zorunlu geçiş reklamı", outcome["shown"])
+	_c("P5: ikinci normal round, uygun + hazır ama İLK GÜN (vc12) → geçiş reklamı YOK, uygunluk korunur, sonuç hemen",
+		not outcome["shown"] and outcome["result"] and ads.interstitial_eligible() and ads.is_interstitial_ready())
+	SaveManager.data["onboarding_completed_day"] = "2026-01-01"   # tutorial günü geride kaldı
+	_main._start_level(_level(3))
+	await _settle(3)
+	outcome = await _finish_round(_main._board)
+	_c("P5: ilk gün geçince ilk zorunlu geçiş reklamı", outcome["shown"])
 	_sections_done += 1
 
 

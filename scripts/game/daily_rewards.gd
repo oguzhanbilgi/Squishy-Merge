@@ -138,6 +138,43 @@ static func mark_popup_seen() -> void:
 	SaveManager.mark_daily_popup_seen(day_key())
 
 
+# --- Dönüş hediyesi (vc12, owner 2026-12-24 — GAME_DESIGN §5.4.1) ---------------------------
+#
+# Tutorial gününden SONRAKİ bir günde açılan İLK ücretsiz sandıkta yeni bir Squishy kesin çıkar; bir kez. Sandığın kendisi,
+# kotası ve Hamur'u aynen. Durum ayrı dosyada (oyun kaydına dokunulmaz) ve tutorial gününe bağlı: ilerleme sıfırlanırsa
+# hediye yeniden gelir. Tutorial günü bilinmeyen eski kayıtta hediye yok.
+
+const GIFT_PATH: String = "user://welcome_gift.cfg"
+
+
+static func gift_claimed() -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(GIFT_PATH) == OK and String(cfg.get_value("gift", "claimed_for", "")) == Onboarding.completed_day()
+
+
+## `key` gününde açılacak ücretsiz sandık hediyeli mi (koleksiyon doluysa söz verilmez).
+static func gift_due_on(key: String) -> bool:
+	var first: String = Onboarding.completed_day()
+	return Onboarding.is_completed() and not first.is_empty() and key > first and not gift_claimed() \
+		and SaveManager.owned_skins().size() < SkinLibrary.total_count()
+
+
+## Bugün hediye günü mü (ücretsiz sandık hâlâ açıkken).
+static func gift_due() -> bool:
+	return free_chest_available() and gift_due_on(day_key())
+
+
+## İlk gün: "yarın" sözü verilebilir mi ("gün+" her zaman bugünden sonradır; tarih hesabı gerekmez).
+static func gift_is_tomorrow() -> bool:
+	return Onboarding.is_first_day() and gift_due_on(day_key() + "+")
+
+
+static func _mark_gift_claimed() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("gift", "claimed_for", Onboarding.completed_day())
+	cfg.save(GIFT_PATH)
+
+
 # --- Transaction'lar --------------------------------------------------------------------
 
 ## Ücretsiz sandık: kota var → kura → kayıt (tek yazma) → değişmez sonuç.
@@ -148,11 +185,14 @@ static func claim_free_chest() -> DailyChestReward:
 	var key: String = day_key()
 	if bool(SaveManager.daily_rewards_state(key)["free_chest_claimed"]):
 		return null
-	var reward: DailyChestReward = DailyChestLoot.roll(_rng_instance(), SaveManager.owned_skins())
+	var gift: bool = gift_due_on(key)
+	var reward: DailyChestReward = DailyChestLoot.roll(_rng_instance(), SaveManager.owned_skins(), gift)
 	reward.source = "free"
 	reward.day_key = key
 	if not SaveManager.claim_daily_free_chest(key, reward.dough(), reward.skin.id if reward.skin != null else &""):
 		return null
+	if gift:
+		_mark_gift_claimed()
 	AdEvents.emit(&"daily_free_chest_claimed", {"day_key": key, "dough": reward.dough()})
 	_emit_result(reward)
 	return reward

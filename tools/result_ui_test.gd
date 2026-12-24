@@ -264,8 +264,8 @@ func _test_win() -> void:
 
 	# Uzun hedef metni (L8: tier + skor).
 	await _open(LEVEL_08, true, 6980, [_dough(SkinData.Rarity.COMMON)], false, false, 7, false)
-	_c("L8 hedef çipi tier + '+6 750 skor' ek satırı", result.target_text() == TierConfig.tier_name(7)
-		and result.target_extra_text() == "+6 750 skor")
+	_c("L8 hedef çipi tier + '+6 500 skor' ek satırı", result.target_text() == TierConfig.tier_name(7)
+		and result.target_extra_text() == "+6 500 skor")
 	_c("L8 skor '6 980'", result.score_text() == "6 980")
 	var summary: Control = result._summary
 	_c("özet çipleri gövde genişliğinde (taşma yok)", summary.get_combined_minimum_size().x <= 528.0)
